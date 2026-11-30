@@ -359,7 +359,7 @@ def status():
     out += ["", "Instagram (jo YouTube par gaye, unme se):"] + [f" {CH_LABEL[n]}: YouTube {c[n][0]} · Instagram {c[n][1]} · baaki {c[n][2]}" for n in CHANNELS]
     out += [f" (Instagram = Publora schedule {len(i)} + haath se post {len(man)})"]
     out += ["", f"Instagram schedule hue: {len(i)}",
-            f"YouTube sign-in: {', '.join(CH_LABEL[t] for t in toks) or 'koi nahi'}" + ("" if len(toks) == 3 else "  ⚠ baaki channels ka sign-in chahiye (yt_auth.py)"),
+            f"YouTube sign-in: {', '.join(CH_LABEL[t] + ' (' + str(int((time.time() - (HERE / 'tokens' / f'yt_{t}.json').stat().st_mtime) / 86400)) + ' din purana)' for t in toks) or 'koi nahi'}" + ("" if len(toks) == 3 else "  ⚠ baaki channels ka sign-in chahiye (yt_auth.py)") + ("  ⚠ 6+ din purana token expire ho sakta hai: Google app 'Testing' mode mein 7 din mein expire karta hai" if any(time.time() - (HERE / 'tokens' / f'yt_{t}.json').stat().st_mtime > 6 * 86400 for t in toks) else ""),
             f"Publora key: {'haan' if (HERE / 'publora_key.txt').exists() else 'NAHI'}", ""]
     nxt = next((t for t in todo if t[0] == "5"), next((t for t in todo if t[0] == "6"), todo[-1] if todo else None))    # oldest unfinished v2 week first
     out.append("👉 Agla kaam: " + (f"{WEEKS[nxt[0]][0]} ke {nxt[1]} video baaki hain. YouTube ▶ {WEEKS[nxt[0]][0]} dabao." if nxt else "YouTube par kuch baaki nahi."))
