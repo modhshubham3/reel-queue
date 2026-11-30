@@ -1,0 +1,193 @@
+﻿id,channel,file,title,description,tags,publish_at,made_for_kids,synthetic
+i53p1,interview,videos/part-v3-lastseat-1.mp4,"Ek seat, do ticket! Lost update kya hai (Part 1/3) #SQL #Shorts","Part 1/3. Agla part jaldi aa raha hai. Follow karo.
+
+Optimistic concurrency ek bus ki aakhri seat se: version column, WHERE version = 7, zero rows matlab conflict. SQL Server rowversion bhi.
+
+Behaviour shown for SQL Server (from the documentation).
+
+Subscribe to Chai Dev | Interview Prep for one concept at a time. Instagram: @interview.chai
+
+AI-made explainer (AI voice).
+
+#SQL #SQLServer #Database #Interview #Shorts","optimistic concurrency,lost update,rowversion,SQL Server,Entity Framework,concurrency token,pessimistic locking,database interview",2026-12-05 12:30,no,yes
+i53p2,interview,videos/part-v3-lastseat-2.mp4,"Ek seat, do ticket! Lost update kya hai (Part 2/3) #SQL #Shorts","Part 2/3. Agla part jaldi aa raha hai. Follow karo.
+
+Optimistic concurrency ek bus ki aakhri seat se: version column, WHERE version = 7, zero rows matlab conflict. SQL Server rowversion bhi.
+
+Behaviour shown for SQL Server (from the documentation).
+
+Subscribe to Chai Dev | Interview Prep for one concept at a time. Instagram: @interview.chai
+
+AI-made explainer (AI voice).
+
+#SQL #SQLServer #Database #Interview #Shorts","optimistic concurrency,lost update,rowversion,SQL Server,Entity Framework,concurrency token,pessimistic locking,database interview",2026-12-05 14:30,no,yes
+i53p3,interview,videos/part-v3-lastseat-3.mp4,"Ek seat, do ticket! Lost update kya hai (Part 3/3) #SQL #Shorts","Part 3/3. Poori kahani yahi thi.
+
+Optimistic concurrency ek bus ki aakhri seat se: version column, WHERE version = 7, zero rows matlab conflict. SQL Server rowversion bhi.
+
+Behaviour shown for SQL Server (from the documentation).
+
+Subscribe to Chai Dev | Interview Prep for one concept at a time. Instagram: @interview.chai
+
+AI-made explainer (AI voice).
+
+#SQL #SQLServer #Database #Interview #Shorts","optimistic concurrency,lost update,rowversion,SQL Server,Entity Framework,concurrency token,pessimistic locking,database interview",2026-12-05 16:30,no,yes
+i56p1,interview,videos/part-v3-password-1.mp4,"Database leak, phir bhi password safe? (Part 1/3) #Security #Shorts","Part 1/3. Agla part jaldi aa raha hai. Follow karo.
+
+Password encrypt nahi, hash hota hai: salt, bcrypt cost factor, aur do trap (kamzor password, logs mein password).
+
+Subscribe to Chai Dev | Interview Prep for one concept at a time. Instagram: @interview.chai
+
+AI-made explainer (AI voice).
+
+#Security #Backend #WebDev #Interview #Shorts","password hashing,salt,bcrypt,Argon2,hashing vs encryption,rainbow table,web security,backend interview",2026-12-06 12:30,no,yes
+i56p2,interview,videos/part-v3-password-2.mp4,"Database leak, phir bhi password safe? (Part 2/3) #Security #Shorts","Part 2/3. Agla part jaldi aa raha hai. Follow karo.
+
+Password encrypt nahi, hash hota hai: salt, bcrypt cost factor, aur do trap (kamzor password, logs mein password).
+
+Subscribe to Chai Dev | Interview Prep for one concept at a time. Instagram: @interview.chai
+
+AI-made explainer (AI voice).
+
+#Security #Backend #WebDev #Interview #Shorts","password hashing,salt,bcrypt,Argon2,hashing vs encryption,rainbow table,web security,backend interview",2026-12-06 14:30,no,yes
+i56p3,interview,videos/part-v3-password-3.mp4,"Database leak, phir bhi password safe? (Part 3/3) #Security #Shorts","Part 3/3. Poori kahani yahi thi.
+
+Password encrypt nahi, hash hota hai: salt, bcrypt cost factor, aur do trap (kamzor password, logs mein password).
+
+Subscribe to Chai Dev | Interview Prep for one concept at a time. Instagram: @interview.chai
+
+AI-made explainer (AI voice).
+
+#Security #Backend #WebDev #Interview #Shorts","password hashing,salt,bcrypt,Argon2,hashing vs encryption,rainbow table,web security,backend interview",2026-12-06 16:30,no,yes
+k52p1,kahani,videos/part-v3-chidiya-1.mp4,Ek chidiya ne haathi ko kaise haraaya? (Part 1/3) #Panchatantra #Shorts,"Part 1/3. Agla part jaldi aa raha hai. Follow karo.
+
+Chidiya aur haathi, Panchatantra: kathphodwa, makkhi aur mendhak ne milkar ghamandi haathi ko sabak sikhaaya.
+
+Katha ka ek prachalit roop.
+
+Roz ek nayi kahani. Subscribe karo: Kahaniyon Wali Raat. Instagram: @kahaniyon.wali.raat
+
+AI se bana animation (AI awaaz).
+
+#Panchatantra #Kahani #Shorts #HindiStories #Dosti","Panchatantra,chidiya aur haathi,chidiya ki kahani,Hindi kahani,dosti ki kahani,moral story",2026-12-05 17:00,no,yes
+k52p2,kahani,videos/part-v3-chidiya-2.mp4,Ek chidiya ne haathi ko kaise haraaya? (Part 2/3) #Panchatantra #Shorts,"Part 2/3. Agla part jaldi aa raha hai. Follow karo.
+
+Chidiya aur haathi, Panchatantra: kathphodwa, makkhi aur mendhak ne milkar ghamandi haathi ko sabak sikhaaya.
+
+Katha ka ek prachalit roop.
+
+Roz ek nayi kahani. Subscribe karo: Kahaniyon Wali Raat. Instagram: @kahaniyon.wali.raat
+
+AI se bana animation (AI awaaz).
+
+#Panchatantra #Kahani #Shorts #HindiStories #Dosti","Panchatantra,chidiya aur haathi,chidiya ki kahani,Hindi kahani,dosti ki kahani,moral story",2026-12-05 19:00,no,yes
+k52p3,kahani,videos/part-v3-chidiya-3.mp4,Ek chidiya ne haathi ko kaise haraaya? (Part 3/3) #Panchatantra #Shorts,"Part 3/3. Poori kahani yahi thi.
+
+Chidiya aur haathi, Panchatantra: kathphodwa, makkhi aur mendhak ne milkar ghamandi haathi ko sabak sikhaaya.
+
+Katha ka ek prachalit roop.
+
+Roz ek nayi kahani. Subscribe karo: Kahaniyon Wali Raat. Instagram: @kahaniyon.wali.raat
+
+AI se bana animation (AI awaaz).
+
+#Panchatantra #Kahani #Shorts #HindiStories #Dosti","Panchatantra,chidiya aur haathi,chidiya ki kahani,Hindi kahani,dosti ki kahani,moral story",2026-12-05 21:00,no,yes
+k59p1,kahani,videos/part-v3-aam-1.mp4,"Sone ke aam bat rahe the, Tenali chup tha (Part 1/3) #Kahani #Shorts","Part 1/3. Agla part jaldi aa raha hai. Follow karo.
+
+Tenali Rama aur sone ke aam: laalach ko usi ka aaina dikhaaya. Tenali Rama ki lok-katha.
+
+Katha ka ek prachalit roop.
+
+Roz ek nayi kahani. Subscribe karo: Kahaniyon Wali Raat. Instagram: @kahaniyon.wali.raat
+
+AI se bana animation (AI awaaz).
+
+#TenaliRama #Kahani #Shorts #HindiStories #MoralStory","Tenali Rama,Tenali Raman,Tenali Rama ki kahani,sone ke aam,Hindi kahani,moral story",2026-12-06 17:00,no,yes
+k59p2,kahani,videos/part-v3-aam-2.mp4,"Sone ke aam bat rahe the, Tenali chup tha (Part 2/3) #Kahani #Shorts","Part 2/3. Agla part jaldi aa raha hai. Follow karo.
+
+Tenali Rama aur sone ke aam: laalach ko usi ka aaina dikhaaya. Tenali Rama ki lok-katha.
+
+Katha ka ek prachalit roop.
+
+Roz ek nayi kahani. Subscribe karo: Kahaniyon Wali Raat. Instagram: @kahaniyon.wali.raat
+
+AI se bana animation (AI awaaz).
+
+#TenaliRama #Kahani #Shorts #HindiStories #MoralStory","Tenali Rama,Tenali Raman,Tenali Rama ki kahani,sone ke aam,Hindi kahani,moral story",2026-12-06 19:00,no,yes
+k59p3,kahani,videos/part-v3-aam-3.mp4,"Sone ke aam bat rahe the, Tenali chup tha (Part 3/3) #Kahani #Shorts","Part 3/3. Poori kahani yahi thi.
+
+Tenali Rama aur sone ke aam: laalach ko usi ka aaina dikhaaya. Tenali Rama ki lok-katha.
+
+Katha ka ek prachalit roop.
+
+Roz ek nayi kahani. Subscribe karo: Kahaniyon Wali Raat. Instagram: @kahaniyon.wali.raat
+
+AI se bana animation (AI awaaz).
+
+#TenaliRama #Kahani #Shorts #HindiStories #MoralStory","Tenali Rama,Tenali Raman,Tenali Rama ki kahani,sone ke aam,Hindi kahani,moral story",2026-12-06 21:00,no,yes
+g47p1,gta,videos/part-v3-rubberband-1.mp4,Car 5 meter peeche kyun khinchi? (Part 1/3) #GameDev #Shorts,"Part 1/3. Agla part jaldi aa raha hai. Follow karo.
+
+Online game mein car aage jaakar peeche kyun khinchti hai: client-side prediction aur server reconciliation (rubber-banding). Demo animation, numbers are examples.
+
+How games commonly work, shown with an original animation. Not official; no Rockstar code is shown. Numbers on screen are demo examples.
+
+Follow for how games really work. Instagram: @bawaalmoments
+
+AI-made explainer (AI voice).
+
+#GameDev #Shorts #HowGamesWork #Netcode #GameDesign","rubber banding,client side prediction,server reconciliation,netcode,online games,how games work",2026-12-05 15:00,no,yes
+g47p2,gta,videos/part-v3-rubberband-2.mp4,Car 5 meter peeche kyun khinchi? (Part 2/3) #GameDev #Shorts,"Part 2/3. Agla part jaldi aa raha hai. Follow karo.
+
+Online game mein car aage jaakar peeche kyun khinchti hai: client-side prediction aur server reconciliation (rubber-banding). Demo animation, numbers are examples.
+
+How games commonly work, shown with an original animation. Not official; no Rockstar code is shown. Numbers on screen are demo examples.
+
+Follow for how games really work. Instagram: @bawaalmoments
+
+AI-made explainer (AI voice).
+
+#GameDev #Shorts #HowGamesWork #Netcode #GameDesign","rubber banding,client side prediction,server reconciliation,netcode,online games,how games work",2026-12-05 17:00,no,yes
+g47p3,gta,videos/part-v3-rubberband-3.mp4,Car 5 meter peeche kyun khinchi? (Part 3/3) #GameDev #Shorts,"Part 3/3. Poori kahani yahi thi.
+
+Online game mein car aage jaakar peeche kyun khinchti hai: client-side prediction aur server reconciliation (rubber-banding). Demo animation, numbers are examples.
+
+How games commonly work, shown with an original animation. Not official; no Rockstar code is shown. Numbers on screen are demo examples.
+
+Follow for how games really work. Instagram: @bawaalmoments
+
+AI-made explainer (AI voice).
+
+#GameDev #Shorts #HowGamesWork #Netcode #GameDesign","rubber banding,client side prediction,server reconciliation,netcode,online games,how games work",2026-12-05 19:00,no,yes
+g53p1,gta,videos/part-v3-hitbox-1.mp4,"Goli 2 ungli door, phir bhi hit? (Part 1/3) #GameDev #Shorts","Part 1/3. Agla part jaldi aa raha hai. Follow karo.
+
+Hitbox vs model: goli dikhne wale character se nahi, chhupe gole, dabbe aur capsule se takraati hai. Demo animation, numbers are examples.
+
+How games commonly work, shown with an original animation. Not official; no Rockstar code is shown. Numbers on screen are demo examples.
+
+Follow for how games really work. Instagram: @bawaalmoments
+
+AI-made explainer (AI voice).
+
+#GameDev #Shorts #HowGamesWork #GameDesign #Shooter","hitbox,hit detection,shooter games,game design,how games work",2026-12-06 15:00,no,yes
+g53p2,gta,videos/part-v3-hitbox-2.mp4,"Goli 2 ungli door, phir bhi hit? (Part 2/3) #GameDev #Shorts","Part 2/3. Agla part jaldi aa raha hai. Follow karo.
+
+Hitbox vs model: goli dikhne wale character se nahi, chhupe gole, dabbe aur capsule se takraati hai. Demo animation, numbers are examples.
+
+How games commonly work, shown with an original animation. Not official; no Rockstar code is shown. Numbers on screen are demo examples.
+
+Follow for how games really work. Instagram: @bawaalmoments
+
+AI-made explainer (AI voice).
+
+#GameDev #Shorts #HowGamesWork #GameDesign #Shooter","hitbox,hit detection,shooter games,game design,how games work",2026-12-06 17:00,no,yes
+g53p3,gta,videos/part-v3-hitbox-3.mp4,"Goli 2 ungli door, phir bhi hit? (Part 3/3) #GameDev #Shorts","Part 3/3. Poori kahani yahi thi.
+
+Hitbox vs model: goli dikhne wale character se nahi, chhupe gole, dabbe aur capsule se takraati hai. Demo animation, numbers are examples.
+
+How games commonly work, shown with an original animation. Not official; no Rockstar code is shown. Numbers on screen are demo examples.
+
+Follow for how games really work. Instagram: @bawaalmoments
+
+AI-made explainer (AI voice).
+
+#GameDev #Shorts #HowGamesWork #GameDesign #Shooter","hitbox,hit detection,shooter games,game design,how games work",2026-12-06 19:00,no,yes
