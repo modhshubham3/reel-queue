@@ -50,7 +50,8 @@ WEEK4 = HERE.parent / "week4"; Q4 = str(WEEK4 / "queue.csv")
 WEEK5 = HERE.parent / "week5"; Q5 = str(WEEK5 / "queue.csv")
 WEEK6 = HERE.parent / "week6"; Q6 = str(WEEK6 / "queue.csv")
 WEEK7 = HERE.parent / "week7"; Q7 = str(WEEK7 / "queue.csv")
-WEEKS = {"1": ("Week 1", Q), "2": ("Week 2", Q2), "3": ("Week 3", Q3), "4": ("Week 4", Q4), "5": ("Week 5 (v2)", Q5), "6": ("Week 6 (lambi kahani)", Q6), "7": ("Week 7 (Shorts parts)", Q7)}
+WEEK8 = HERE.parent / "week8"; Q8 = str(WEEK8 / "queue.csv")
+WEEKS = {"1": ("Week 1", Q), "2": ("Week 2", Q2), "3": ("Week 3", Q3), "4": ("Week 4", Q4), "5": ("Week 5 (v2)", Q5), "6": ("Week 6 (lambi kahani)", Q6), "7": ("Week 7 (Shorts parts)", Q7), "8": ("Week 8 (Shorts parts)", Q8)}
 
 # ---------------------------------------------------------------- sending videos to the phone
 def send_video(path, caption=""):
@@ -348,7 +349,7 @@ def status():
     toks = [n for n in CHANNELS if (HERE / "tokens" / f"yt_{n}.json").exists()]
     out = ["📊 STATUS", "", "YouTube (upload ho gaye / kul):"]
     todo = []
-    for n in ("1", "2", "3", "4", "5", "6", "7"):
+    for n in ("1", "2", "3", "4", "5", "6", "7", "8"):
         p = week_progress(n)
         if p is None: out.append(f" {WEEKS[n][0]}: queue file nahi mili"); continue
         d, t, per = p
@@ -423,6 +424,8 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
     "yt6upload": (True, ["yt_publish.py", Q6], "YouTube Week 6 upload (schedule ke saath)"),
     "yt7check": (False, ["yt_publish.py", Q7, "--dry-run"], "YouTube Week 7 check"),
     "yt7upload": (True, ["yt_publish.py", Q7], "YouTube Week 7 upload (schedule ke saath)"),
+    "yt8check": (False, ["yt_publish.py", Q8, "--dry-run"], "YouTube Week 8 check"),
+    "yt8upload": (True, ["yt_publish.py", Q8], "YouTube Week 8 upload (schedule ke saath)"),
     "stats": (False, ["yt_stats.py"], "YouTube numbers (views, likes, comments)"),
     "ythash": (True, ["yt_hashtags.py", Q], "YouTube: purane videos mein hashtags"),
     "igcheck": (False, ["ig_publish.py", M, "--dry-run"], "Instagram check"),
@@ -437,6 +440,7 @@ EXPLAIN = {  # one plain sentence shown before the Haan/Nahi question
     "yt2upload": "Week 2 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge.",
     "yt3upload": "Week 3 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge (28 Nov se 2 Dec). Jo ho chuke wo dobara nahi jayenge.",
     "yt5upload": "Week 5 (naye v2 style) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
+    "yt8upload": "Week 8 (6 kahaniyan x 3 Shorts parts, 5-6 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge. Pehle YouTube sign-in (token) taaza hona chahiye.",
     "yt7upload": "Week 7 (3 kahaniyon ke 4-4 Shorts parts, 29 Nov) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. YouTube ka upload quota ~6 video/din hai: quota khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt6upload": "Week 6 (lambi kahani style, 13-17 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
     "yt4upload": "Week 4 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge (3 Dec se 7 Dec). Jo ho chuke wo dobara nahi jayenge.",
@@ -456,7 +460,7 @@ def show_menu(prefix=""):
          [[("📊 Status: kya ho chuka", "/status")], [("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [("⚙️ Aur options", "/more")]])
 
 def show_youtube():
-    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (Shorts parts, 12)", "/week 7")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
+    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
 
 def show_week(n):
     if n not in WEEKS: return show_youtube()
@@ -479,12 +483,12 @@ def show_instagram():
           [("🤖 Auto ON", "/igauto on"), ("Auto OFF", "/igauto off")], [b_menu()[0]]])
 
 def show_more():
-    send("Aur options:", [[("🔄 Naye scripts download (/update)", "/update")], [("⬇️ Week 7 videos download", "/w7get")], [("📈 YouTube numbers (stats)", "/stats")], [("🔗 Friday app pairing", "/friday")], [("⬇️ Week 2 videos download", "/w2get")], [("🏷️ Purane YouTube videos mein hashtags", "/ythash")], [("❌ Cancel", "/cancel"), b_menu()[0]]])
+    send("Aur options:", [[("🔄 Naye scripts download (/update)", "/update")], [("⬇️ Week 7 videos download", "/w7get"), ("⬇️ Week 8 videos", "/w8get")], [("📈 YouTube numbers (stats)", "/stats")], [("🔗 Friday app pairing", "/friday")], [("⬇️ Week 2 videos download", "/w2get")], [("🏷️ Purane YouTube videos mein hashtags", "/ythash")], [("❌ Cancel", "/cancel"), b_menu()[0]]])
 
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -538,6 +542,7 @@ def handle(text):
         else: run(p[1], p[2])
     elif cmd == "w2get": get_week2()
     elif cmd == "w7get": get_week("7")
+    elif cmd == "w8get": get_week("8")
     elif cmd == "friday": bridge_pairing()
     elif cmd == "yt2now":
         ask(["yt_publish.py", Q2, "--now"] + (["--per-channel", arg] if arg.isdigit() else []), "YouTube Week 2 TURANT PUBLIC",
