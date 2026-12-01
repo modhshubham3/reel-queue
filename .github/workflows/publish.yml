@@ -1,7 +1,9 @@
 name: publish-reels
 on:
-  schedule:
-    - cron: "*/30 * * * *"     # every 30 minutes (GitHub may delay by a few minutes)
+  # PAUSED: the every-30-minutes schedule failed each time because the Instagram tokens (secrets IG_TOKEN_*) do not exist yet
+  # (Meta developer registration not finished). Un-comment these two lines once the three secrets are saved in the repo settings.
+  # schedule:
+  #   - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       only:
