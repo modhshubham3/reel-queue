@@ -27,6 +27,8 @@ load_env()
 TOKEN = os.environ.get("BOT_TOKEN", ""); CHAT = str(os.environ.get("CHAT_ID", "")).strip()
 API = os.environ.get("TELEGRAM_API", "https://api.telegram.org") + f"/bot{TOKEN}/"
 http = requests.Session(); pending = {}; busy = threading.Lock()
+_tls = threading.local()
+def cur_chat(): return getattr(_tls, "chat", None) or CHAT   # who the current command came from (threads started for a helper must set it again)
 
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 def tg(method, **kw):
@@ -37,7 +39,7 @@ def send(text, buttons=None, html_mode=False):
     if html_mode and len(text) > 3900: html_mode = False; text = re.sub(r"<[^>]+>", "", text)   # never cut a tag in half
     chunks = [text[i:i + 3900] for i in range(0, max(len(text), 1), 3900)]
     for n, c in enumerate(chunks):
-        data = {"chat_id": CHAT, "text": c}
+        data = {"chat_id": cur_chat(), "text": c}
         if html_mode: data["parse_mode"] = "HTML"
         if buttons and n == len(chunks) - 1:
             data["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d} for l, d in row] for row in buttons]})
@@ -62,7 +64,7 @@ def send_video(path, caption=""):
     if not p.exists(): send(f"Video nahi mila: {p.name}"); return False
     if p.stat().st_size > 49 * 1024 * 1024: send(f"{p.name} 49 MB se bada hai, Telegram bot isse nahi bhej sakta."); return False
     with open(p, "rb") as fh:
-        r = http.post(API + "sendVideo", data={"chat_id": CHAT, "caption": caption[:1000], "supports_streaming": "true"},
+        r = http.post(API + "sendVideo", data={"chat_id": cur_chat(), "caption": caption[:1000], "supports_streaming": "true"},
                       files={"video": (p.name, fh, "video/mp4")}, timeout=600).json()
     if not r.get("ok"): send(f"{p.name} nahi gaya: {str(r.get('description'))[:120]}")
     return bool(r.get("ok"))
@@ -177,16 +179,22 @@ def all_rows():
         for r in qrows(WEEKS[n][1]):
             rid = (r.get("id") or "").strip()
             if rid and rid not in seen: r = dict(r); r["_path"] = base / r["file"].strip(); r["_week"] = n; seen[rid] = r
-    return sorted(seen.values(), key=lambda r: (r["_week"], (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # week 1 first, then by YouTube slot
+    return sorted(seen.values(), key=lambda r: (int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # week 1 first, then by YouTube slot
 
 def ig_done_ids():
     """-> (publora_ids, manual_ids). Publora = scheduled/posted by ig_publish.py, manual = you tapped Done"""
     return set(jload(HERE / "ig_uploaded.json")), set(jload(IGM))
 
+IGSKIP = HERE / "ig_skip.json"
+def ig_skip():
+    """weeks that never go to Instagram. Default: week 6 (3-minute versions of stories that exist as Shorts parts in weeks 7-9: would be posted twice). Owner: /igskip"""
+    d = jload(IGSKIP); return set(d.get("weeks", ["6"]))
+
 def ig_pending(ch=None):
-    """videos that are already on YouTube but not on Instagram yet (not in Publora, not marked done)"""
-    yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man
-    return [r for r in all_rows() if r["id"].strip() in yt and r["id"].strip() not in skip and (not ch or r["channel"].strip() == ch)]
+    """videos that are already on YouTube but not on Instagram yet (not in Publora, not marked done), NEWEST week first, parts in order"""
+    yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
+    rows = [r for r in all_rows() if r["id"].strip() in yt and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
+    return sorted(rows, key=lambda r: (-int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
 
@@ -214,7 +222,7 @@ def ig_mark(ids, on=True):
 
 def ig_counts():
     """-> {channel: (on YouTube, on Instagram, still to post on Instagram)}"""
-    yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); ig = pub | man; rows = all_rows(); out = {}
+    yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); ig = pub | man; sw = ig_skip(); rows = [r for r in all_rows() if r["_week"] not in sw]; out = {}
     for ch in CHANNELS:
         ids = [r["id"].strip() for r in rows if r["channel"].strip() == ch]
         out[ch] = (sum(i in yt for i in ids), sum(i in ig for i in ids), sum(i in yt and i not in ig for i in ids))
@@ -231,7 +239,9 @@ def show_igman(ch=""):
          [[(str(k), f"/igsend {ch} {k}") for k in (1, 3, 5) if k < left] + [(f"Sab {left}" if left <= 10 else "10", f"/igsend {ch} {min(left, 10)}")], [("📋 List dekho", f"/iglist {ch}"), ("⬅️ Wapas", "/igman")]])
 
 def ig_send(ch, n):
+    chat = cur_chat()          # the thread below must answer the same chat (owner or helper)
     def work():
+        _tls.chat = chat
         if not video_lock.acquire(blocking=False): send("Videos pehle se bhej raha hoon, thoda ruko."); return
         try:
             pend = ig_pending(ch)
@@ -495,12 +505,12 @@ def show_instagram():
           [("🤖 Auto ON", "/igauto on"), ("Auto OFF", "/igauto off")], [b_menu()[0]]])
 
 def show_more():
-    send("Aur options:", [[("🔄 Naye scripts download (/update)", "/update")], [("⬇️ Week 7 videos download", "/w7get"), ("⬇️ Week 8 videos", "/w8get")], [("📈 YouTube numbers (stats)", "/stats")], [("🔗 Friday app pairing", "/friday")], [("⬇️ Week 2 videos download", "/w2get")], [("🏷️ Purane YouTube videos mein hashtags", "/ythash")], [("❌ Cancel", "/cancel"), b_menu()[0]]])
+    send("Aur options:", [[("🔄 Naye scripts download (/update)", "/update")], [("⬇️ Week 7 videos download", "/w7get"), ("⬇️ Week 8 videos", "/w8get")], [("📈 YouTube numbers (stats)", "/stats")], [("🔗 Friday app pairing", "/friday")], [("👩 Instagram helper (biwi/dost)", "/helper")], [("⬇️ Week 2 videos download", "/w2get")], [("🏷️ Purane YouTube videos mein hashtags", "/ythash")], [("❌ Cancel", "/cancel"), b_menu()[0]]])
 
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -537,7 +547,67 @@ def update():
     if all("FAIL" not in x for x in ok): os._exit(3)   # supervisor (run_studio_bot.bat) restarts with the new code
 
 # ---------------------------------------------------------------- command handling (typed text and button taps both land here)
+# ---------------------------------------------------------------- helpers (e.g. the person who posts the Instagram videos by hand)
+HELPERS = HERE / "helpers.json"
+HELPER_CMDS = {"igman", "igsend", "igdone", "igundo", "iglist", "igdoneall"}
+def helpers(): return jload(HERE / "helpers.json")
+def helper_name(cid): return helpers().get(str(cid), "Helper")
+
+def tg_text(chat_id, text):
+    try: tg("sendMessage", data={"chat_id": chat_id, "text": text}, t=30)
+    except Exception as e: log(f"send to {chat_id} failed: {str(e)[:80]}")
+
+def notify_owner(text):
+    old = getattr(_tls, "chat", None); _tls.chat = CHAT
+    try: send(text)
+    finally: _tls.chat = old
+
+def helper_menu(prefix=""):
+    c = ig_counts()
+    send((prefix + "\n\n" if prefix else "") + "Namaste 🙏 Ye Instagram post karne ka helper hai.\nChannel chuno: video + caption + pehla comment aayega. Video phone mein save karo, Instagram par post karo, phir ✅ dabao.\nRoz ka target: har channel ke 3-4 video.",
+         [[(f"📲 {CH_LABEL[n]} ({c[n][2]} baaki)", f"/igman {n}")] for n in CHANNELS] + [[("📊 Kitna baaki", "/status")]])
+
+def helper_status():
+    c = ig_counts()
+    send("📊 Instagram par kitna baaki:\n" + "\n".join(f" {CH_LABEL[n]}: {c[n][2]} baaki (ho chuke {c[n][1]})" for n in CHANNELS), [[(f"📲 {CH_LABEL[n]}", f"/igman {n}") for n in CHANNELS]])
+
 def handle(text):
+    """owner: everything. helper: only the Instagram hand-posting commands, answers go to the helper's own chat, the owner is told what was marked done."""
+    t = text.strip(); cmd, _, arg = t.partition(" "); cmd = cmd.lower().split("@")[0].lstrip("/"); arg = arg.strip()
+    if cur_chat() == CHAT: return _handle(text)
+    if cmd in ("start", "menu", "help", "instagram", "youtube", "more"): return helper_menu()
+    if cmd == "status": return helper_status()
+    if cmd not in HELPER_CMDS: return send("Ye aapke liye nahi hai. Neeche se Instagram wala button dabao.", [[("📲 Instagram post", "/igman")]])
+    ids = (json.loads(IGB.read_text()) if IGB.exists() else []) if cmd == "igdoneall" else [i for i in re.split(r"[\s,]+", arg) if i] if cmd == "igdone" else []
+    me = helper_name(cur_chat())
+    _handle(text)
+    if ids: notify_owner(f"👩 {me} ne Instagram par post mark kiya: {', '.join(ids)}  (baaki: " + ", ".join(f"{CH_LABEL[n]} {ig_counts()[n][2]}" for n in CHANNELS) + ")")
+
+UNK = {}
+def unknown_chat(chat_id, who):
+    """a stranger opened the bot: tell them their chat id (to give to the owner), tell the owner how to allow them. Once an hour per chat."""
+    if time.time() - UNK.get(chat_id, 0) < 3600: return
+    UNK[chat_id] = time.time()
+    tg_text(chat_id, f"Ye private bot hai. Aapki chat ID: {chat_id}\nYe ID bot ke malik ko bhejo, wo aapko jod denge.")
+    notify_owner(f"🔔 Koi naya chat bot ke paas aaya: {who[:30]} (ID {chat_id}). Instagram helper banana hai to bhejo:\n/helper add {chat_id} {who[:20]}")
+
+def process_update(u):
+    """one Telegram update: owner and helpers are served, everyone else only gets their chat id"""
+    cq = u.get("callback_query")
+    msg = (cq.get("message") if cq else u.get("message")) or {}
+    chat = msg.get("chat") or {}; cid = str(chat.get("id")); hs = helpers()
+    if cid != CHAT and cid not in hs:
+        if not cq and chat.get("type") == "private" and msg.get("text"): unknown_chat(cid, (chat.get("first_name") or chat.get("username") or "Naam nahi"))
+        return
+    _tls.chat = cid
+    if cq:                                  # a button tap
+        try: tg("answerCallbackQuery", data={"callback_query_id": cq.get("id")}, t=15)
+        except Exception: pass
+        log(f"button ({cid}): {str(cq.get('data'))[:40]}"); handle(cq.get("data") or ""); return
+    if not msg.get("text"): return
+    log(f"cmd ({cid}): {msg['text'][:40]}"); handle(msg["text"])
+
+def _handle(text):
     t = text.strip(); cmd, _, arg = t.partition(" "); cmd = cmd.lower().split("@")[0].lstrip("/"); arg = arg.strip()
     if cmd in ("start", "menu"): show_menu()
     elif cmd == "help": send(HELP, [b_menu()])
@@ -555,6 +625,21 @@ def handle(text):
     elif cmd == "w2get": get_week2()
     elif cmd == "w7get": get_week("7")
     elif cmd == "w8get": get_week("8")
+    elif cmd == "helper":
+        h = helpers(); sub, _, rest = arg.partition(" "); sub = sub.lower()
+        if sub == "add":
+            cid, _, nm = rest.strip().partition(" ")
+            if not cid.lstrip("-").isdigit(): send("ID likho, jaise:  /helper add 123456789 Naam")
+            else:
+                h[cid] = nm.strip() or "Helper"; HELPERS.write_text(json.dumps(h, ensure_ascii=False))
+                send(f"✅ {h[cid]} (ID {cid}) ab Instagram helper hai: sirf video + caption + Done. Upload ya baaki kuch wo nahi kar sakte/sakti.", [[("👩 Helpers", "/helper"), b_menu()[0]]])
+                tg_text(cid, "Aap jud gaye ✅ /menu bhejo.")
+        elif sub == "remove" and rest.strip() in h:
+            nm = h.pop(rest.strip()); HELPERS.write_text(json.dumps(h, ensure_ascii=False)); send(f"🗑️ {nm} ko hata diya.", [[("👩 Helpers", "/helper")]])
+        else: send("👩 Instagram helpers:\n" + ("\n".join(f" {v}: {k}" for k, v in h.items()) or " (koi nahi)") + "\n\nJodne ke liye helper ko is bot mein /start bhejne bolo, aapko uski ID mil jayegi, phir:\n/helper add ID Naam\nHatane ke liye: /helper remove ID", [[b_menu()[0]]])
+    elif cmd == "igskip":
+        if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
+        send("Instagram par in weeks ke video NAHI jayenge: " + (", ".join(sorted(ig_skip(), key=int)) or "(koi nahi)") + "\nBadalne ke liye: /igskip 1,2,6   (sab dobara chalu: /igskip none)", [[("📲 Manual post", "/igman"), b_menu()[0]]])
     elif cmd == "friday": bridge_pairing()
     elif cmd == "yt2now":
         ask(["yt_publish.py", Q2, "--now"] + (["--per-channel", arg] if arg.isdigit() else []), "YouTube Week 2 TURANT PUBLIC",
@@ -632,15 +717,8 @@ def main():
                 offset = u["update_id"] + 1
                 try: OFF.write_text(str(offset))   # remember BEFORE handling (at-most-once)
                 except Exception: pass
-                cq = u.get("callback_query")
-                if cq:                              # a button tap
-                    if str(((cq.get("message") or {}).get("chat") or {}).get("id")) != CHAT: continue
-                    try: tg("answerCallbackQuery", data={"callback_query_id": cq.get("id")}, t=15)
-                    except Exception: pass
-                    log(f"button: {str(cq.get('data'))[:40]}"); handle(cq.get("data") or ""); continue
-                m = u.get("message") or {}
-                if str((m.get("chat") or {}).get("id")) != CHAT or not m.get("text"): continue
-                log(f"cmd: {m['text'][:40]}"); handle(m["text"])
+                try: process_update(u)
+                finally: _tls.chat = None
         except Exception as e: log(f"poll error: {e}"); time.sleep(5)
 
 if __name__ == "__main__": main()
