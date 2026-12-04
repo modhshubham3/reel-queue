@@ -265,6 +265,11 @@ def ig_done_cmd(arg, on=True):
     rows = {r["id"].strip(): r for r in all_rows()}; ids = [i for i in re.split(r"[\s,]+", arg) if i]
     bad = [i for i in ids if i not in rows]; ids = [i for i in ids if i in rows]
     if not ids: send("Aise video ID nahi mila: " + (", ".join(bad) or "(ID likho, jaise /igdone i39)"), [[("📲 Manual post", "/igman")]]); return
+    was = set(jload(IGM)); fresh = [i for i in ids if (i not in was) == on]       # ids that really change (done -> done is nothing)
+    if not fresh:
+        ch0 = rows[ids[0]]["channel"].strip()
+        send(("ℹ️ Pehle se done hai: " if on else "ℹ️ Ye baaki hi tha: ") + ", ".join(ids) + f"\n{CH_LABEL.get(ch0, ch0)}: Instagram par baaki {ig_counts()[ch0][2]}", [[(f"📲 {CH_LABEL.get(ch0, ch0)}: agla", f"/igman {ch0}")]]); return
+    ids = fresh
     ig_mark(ids, on); c = ig_counts(); ch = rows[ids[0]]["channel"].strip()
     send(("✅ Done mark kiya: " if on else "↩️ Wapas baaki kiya: ") + ", ".join(ids) + (f"\n(ID nahi mile: {', '.join(bad)})" if bad else "") + f"\n{CH_LABEL.get(ch, ch)}: Instagram par baaki {c[ch][2]}",
          [[(f"📲 {CH_LABEL.get(ch, ch)}: agla", f"/igman {ch}"), ("📊 Status", "/status")]])
@@ -562,6 +567,17 @@ def notify_owner(text):
     try: send(text)
     finally: _tls.chat = old
 
+_notes = {"ids": [], "who": "", "timer": None}; _notes_lock = threading.Lock()
+def _flush_notes():
+    with _notes_lock:
+        ids, who = _notes["ids"], _notes["who"]; _notes["ids"] = []; _notes["timer"] = None
+    if ids: notify_owner(f"👩 {who} ne Instagram par {len(ids)} video post mark kiye: {', '.join(ids)}\n(baaki: " + ", ".join(f"{CH_LABEL[n]} {ig_counts()[n][2]}" for n in CHANNELS) + ")")
+def queue_note(who, ids, delay=45):
+    with _notes_lock:
+        _notes["who"] = who; _notes["ids"] += [i for i in ids if i not in _notes["ids"]]
+        if _notes["timer"]: _notes["timer"].cancel()
+        t = threading.Timer(delay, _flush_notes); t.daemon = True; _notes["timer"] = t; t.start()
+
 def helper_menu(prefix=""):
     c = ig_counts()
     send((prefix + "\n\n" if prefix else "") + "Namaste 🙏 Ye Instagram post karne ka helper hai.\nChannel chuno: video + caption + pehla comment aayega. Video phone mein save karo, Instagram par post karo, phir ✅ dabao.\nRoz ka target: har channel ke 3-4 video.",
@@ -579,9 +595,10 @@ def handle(text):
     if cmd == "status": return helper_status()
     if cmd not in HELPER_CMDS: return send("Ye aapke liye nahi hai. Neeche se Instagram wala button dabao.", [[("📲 Instagram post", "/igman")]])
     ids = (json.loads(IGB.read_text()) if IGB.exists() else []) if cmd == "igdoneall" else [i for i in re.split(r"[\s,]+", arg) if i] if cmd == "igdone" else []
-    me = helper_name(cur_chat())
+    me = helper_name(cur_chat()); before = set(jload(IGM))
     _handle(text)
-    if ids: notify_owner(f"👩 {me} ne Instagram par post mark kiya: {', '.join(ids)}  (baaki: " + ", ".join(f"{CH_LABEL[n]} {ig_counts()[n][2]}" for n in CHANNELS) + ")")
+    new = [i for i in ids if i in set(jload(IGM)) and i not in before]            # only what really changed just now
+    if new: queue_note(me, new)
 
 UNK = {}
 def unknown_chat(chat_id, who):
