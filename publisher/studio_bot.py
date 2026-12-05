@@ -43,7 +43,8 @@ def send(text, buttons=None, html_mode=False):
         if html_mode: data["parse_mode"] = "HTML"
         if buttons and n == len(chunks) - 1:
             data["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d} for l, d in row] for row in buttons]})
-        tg("sendMessage", data=data, t=30)
+        r = tg("sendMessage", data=data, t=30)
+    return ((r or {}).get("result") or {}).get("message_id")
 
 WEEK2 = HERE.parent / "week2"; Q2 = str(WEEK2 / "queue.csv")
 WEEK3 = HERE.parent / "week3"; Q3 = str(WEEK3 / "queue.csv")
@@ -251,8 +252,9 @@ def ig_send(ch, n):
             for r in take:
                 rid = r["id"].strip(); cap, com = ig_text(r)
                 if not send_video(r["_path"], f"📲 {rid} · {CH_LABEL[ch]}\n{clean_title(r)}"): send(f"⚠ {rid}: video nahi gaya, isko chhod diya (upar wala message dekho)."); continue
-                send(f"<b>{html.escape(rid)}</b> · {html.escape(clean_title(r))}\n\n📝 <b>CAPTION</b> (tap karke copy):\n<code>{html.escape(cap)}</code>\n\n💬 <b>PEHLA COMMENT</b> (post ke baad daalo):\n<code>{html.escape(com)}</code>\n\n⚠ Post karte waqt Instagram mein 'AI label' ON karo.",
-                     [[("✅ Post kar diya", f"/igdone {rid}")]], html_mode=True)
+                mid = send(f"<b>{html.escape(rid)}</b> · {html.escape(clean_title(r))}\n\n📝 <b>CAPTION</b> (tap karke copy):\n<code>{html.escape(cap)}</code>\n\n💬 <b>PEHLA COMMENT</b> (post ke baad daalo):\n<code>{html.escape(com)}</code>\n\n⚠ Post karte waqt Instagram mein 'AI label' ON karo.",
+                     post_button(rid, False), html_mode=True)
+                m = jload(IGMSG); m[rid] = [chat, mid]; IGMSG.write_text(json.dumps(m))
                 done_now.append(rid)
             IGB.write_text(json.dumps(done_now))
             if done_now: send(f"✅ {len(done_now)} video bheje.\nHar video post karne ke baad uske neeche ✅ dabao, ya sab ek saath post kar chuke ho to neeche wala button.",
@@ -261,16 +263,30 @@ def ig_send(ch, n):
         finally: video_lock.release()
     threading.Thread(target=work, daemon=True).start()
 
+IGMSG = HERE / "ig_msgs.json"      # video id -> [chat, message id] of the caption message that carries its Done button
+def post_button(rid, done): return [[("✅ Posted (wapas karna ho to dabao)" if done else "✅ Post kar diya", f"/igundo {rid}" if done else f"/igdone {rid}")]]
+def refresh_buttons(ids, done):
+    """flip the button of each video's own message in place (no new message)"""
+    m = jload(IGMSG)
+    for i in ids:
+        if i in m:
+            try: tg("editMessageReplyMarkup", data={"chat_id": m[i][0], "message_id": m[i][1], "reply_markup": json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d} for l, d in row] for row in post_button(i, done)]})}, t=20)
+            except Exception: pass
+def in_button(): return getattr(_tls, "cb", None) is not None     # this command came from tapping a button
+def toast(text): _tls.toast = text                                # small popup on the button instead of a chat message
+
 def ig_done_cmd(arg, on=True):
     rows = {r["id"].strip(): r for r in all_rows()}; ids = [i for i in re.split(r"[\s,]+", arg) if i]
     bad = [i for i in ids if i not in rows]; ids = [i for i in ids if i in rows]
     if not ids: send("Aise video ID nahi mila: " + (", ".join(bad) or "(ID likho, jaise /igdone i39)"), [[("📲 Manual post", "/igman")]]); return
     was = set(jload(IGM)); fresh = [i for i in ids if (i not in was) == on]       # ids that really change (done -> done is nothing)
     if not fresh:
-        ch0 = rows[ids[0]]["channel"].strip()
+        ch0 = rows[ids[0]]["channel"].strip(); refresh_buttons(ids, on)
+        if in_button(): toast("Pehle se Posted ✅" if on else "Ye baaki hi tha"); return
         send(("ℹ️ Pehle se done hai: " if on else "ℹ️ Ye baaki hi tha: ") + ", ".join(ids) + f"\n{CH_LABEL.get(ch0, ch0)}: Instagram par baaki {ig_counts()[ch0][2]}", [[(f"📲 {CH_LABEL.get(ch0, ch0)}: agla", f"/igman {ch0}")]]); return
     ids = fresh
-    ig_mark(ids, on); c = ig_counts(); ch = rows[ids[0]]["channel"].strip()
+    ig_mark(ids, on); c = ig_counts(); ch = rows[ids[0]]["channel"].strip(); refresh_buttons(ids, on)
+    if in_button(): toast(("Posted ✅" if on else "Wapas baaki ↩️") + f"  (baaki {c[ch][2]})"); return
     send(("✅ Done mark kiya: " if on else "↩️ Wapas baaki kiya: ") + ", ".join(ids) + (f"\n(ID nahi mile: {', '.join(bad)})" if bad else "") + f"\n{CH_LABEL.get(ch, ch)}: Instagram par baaki {c[ch][2]}",
          [[(f"📲 {CH_LABEL.get(ch, ch)}: agla", f"/igman {ch}"), ("📊 Status", "/status")]])
 
@@ -618,9 +634,14 @@ def process_update(u):
         return
     _tls.chat = cid
     if cq:                                  # a button tap
-        try: tg("answerCallbackQuery", data={"callback_query_id": cq.get("id")}, t=15)
-        except Exception: pass
-        log(f"button ({cid}): {str(cq.get('data'))[:40]}"); handle(cq.get("data") or ""); return
+        _tls.cb = (cid, msg.get("message_id")); _tls.toast = ""
+        log(f"button ({cid}): {str(cq.get('data'))[:40]}")
+        try: handle(cq.get("data") or "")
+        finally:
+            try: tg("answerCallbackQuery", data={"callback_query_id": cq.get("id"), "text": _tls.toast or ""}, t=15)
+            except Exception: pass
+            _tls.cb = None
+        return
     if not msg.get("text"): return
     log(f"cmd ({cid}): {msg['text'][:40]}"); handle(msg["text"])
 
@@ -674,7 +695,12 @@ def _handle(text):
     elif cmd == "igundo": ig_done_cmd(arg, on=False)
     elif cmd == "igdoneall":
         ids = json.loads(IGB.read_text()) if IGB.exists() else []
-        if ids: ig_done_cmd(" ".join(ids)); IGB.write_text("[]")
+        if ids:
+            ig_done_cmd(" ".join(ids)); IGB.write_text("[]")
+            if in_button():     # the "Sab post ho gaye" message itself turns into the confirmation
+                cb = _tls.cb
+                try: tg("editMessageText", data={"chat_id": cb[0], "message_id": cb[1], "text": f"✅ {len(ids)} video Posted mark ho gaye.", "reply_markup": json.dumps({"inline_keyboard": [[{"text": "📲 Aur chahiye", "callback_data": "/igman"}, {"text": "🏠 Menu", "callback_data": "/menu"}]]})}, t=20)
+                except Exception: pass
         else: send("Abhi koi bheja hua batch nahi hai. Video ke neeche ✅ dabao ya /igdone ID likho.", [[("📲 Manual post", "/igman")]])
     elif cmd == "iglist": ig_list(arg.lower())
     elif cmd == "igpost":    # "/igpost 3": publish the next N not-yet-posted videos RIGHT NOW (never re-publishes scheduled ones)
