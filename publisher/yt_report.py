@@ -60,6 +60,15 @@ def build():
         wk = {}
         for v in allaged: wk.setdefault(int(v["week"].replace("week", "") or 0), []).append(v["views"])
         out.append("Week-wise avg: " + " | ".join(f"W{w}: {avg(x)} ({len(x)})" for w, x in sorted(wk.items()) if len(x) >= 3))
+    hv = jload(HERE / "hook_variants.json").get("ids", [])     # Test A: videos whose first 3 seconds were rewritten (cold-open hook)
+    if hv:
+        rows = []
+        for rid in hv:
+            v = st["videos"].get(rid)
+            if not v: rows.append(f"{rid}: abhi upload nahi"); continue
+            base = avg([w["views"] for w in allaged if w.get("ch") == v.get("ch") and w["id"] not in hv]) if allaged else 0
+            rows.append(f"{rid} ({LABEL.get(v.get('ch'), '')}): {v['views']} views" + ("" if age_days(v, now) >= MIN_AGE_DAYS else f" (abhi {int(age_days(v, now))} din ka, {MIN_AGE_DAYS} din tak ruko)") + f" vs lane avg {base}")
+        out.append("\n🧪 Hook test (naye pehle 3 second): " + " | ".join(rows))
     ig = jload(HERE / "ig_stats.json")
     if ig: out.append("\nInstagram (haath se bhare, " + "; ".join(f"{LABEL.get(c, c)}: {d.get('followers', '?')} followers, {d.get('views30', '?')} views/30din ({d.get('at', '')})" for c, d in ig.items()) + ")")
     # --- the verdict: rules only, each one says the number it is based on
