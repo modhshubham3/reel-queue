@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_stats.py", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_stats.py", "yt_report.py", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -320,6 +320,10 @@ def bridge_pairing():
 
 def sign(secret, mid, ts, cmd): return hmac.new(secret.encode(), f"{mid}|{ts}|{cmd}".encode(), hashlib.sha256).hexdigest()
 
+def jload_text(p):
+    try: return Path(p).read_text(encoding="utf-8")
+    except Exception: return ""
+
 def bridge_status():
     c = ig_counts(); weeks = {}
     for n in WEEKS:
@@ -328,7 +332,7 @@ def bridge_status():
     st = jload(HERE / "yt_stats.json"); ch = st.get("channels", {})
     return {"v": 1, "ts": int(time.time()), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "weeks": weeks,
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(),
-            "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
+            "report": (jload_text(HERE / "yt_report.txt") or "")[:1500], "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
 
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
@@ -336,7 +340,8 @@ def bridge_loop():
     while True:
         try:
             if time.time() - last_pub > 120:
-                body = json.dumps(bridge_status(), ensure_ascii=False, separators=(",", ":"))
+                stt = bridge_status(); body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
+                while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
                 requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time()
             r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
             for line in r.text.splitlines():
@@ -357,6 +362,24 @@ def bridge_loop():
                     send(f"🤖 Friday app ne bheja: {cmd}"); handle(cmd if cmd.startswith("/") else "/" + cmd); last_pub = 0.0
         except Exception as e: log(f"bridge error: {str(e)[:120]}")
         time.sleep(20)
+
+def make_report(refresh=False):
+    """-> the report text. refresh=True first pulls fresh YouTube numbers (yt_stats.py)."""
+    if refresh and (HERE / "tokens").exists():
+        try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        except Exception as e: log(f"stats refresh failed: {str(e)[:80]}")
+    r = subprocess.run([sys.executable, str(HERE / "yt_report.py")], cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+    return (r.stdout or r.stderr or "report nahi bana").strip()
+
+def report_loop():
+    """every day at 21:00 (laptop time): fresh numbers + the analysis, sent to the owner"""
+    while True:
+        try:
+            now = datetime.now(); nxt = now.replace(hour=21, minute=0, second=0, microsecond=0)
+            if nxt <= now: nxt = nxt + __import__("datetime").timedelta(days=1)
+            time.sleep(max(60, (nxt - now).total_seconds()))
+            _tls.chat = CHAT; send(make_report(refresh=True), [[("📈 Dobara", "/report"), b_menu()[0]]]); _tls.chat = None
+        except Exception as e: log(f"report loop error: {str(e)[:100]}"); time.sleep(600)
 
 def stats_loop():
     """real YouTube numbers every 3 hours (read-only, ~a few quota units); also on /stats"""
@@ -500,7 +523,7 @@ def upload_cmd(n): return "/ytupload" if n == "1" else f"/yt{n}upload"
 
 def show_menu(prefix=""):
     send((prefix + "\n\n" if prefix else "") + "Kya karna hai? Button dabao 👇\n(Kuch bhi upload hone se pehle main 'Haan / Nahi' poochhunga.)",
-         [[("📊 Status: kya ho chuka", "/status")], [("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [("⚙️ Aur options", "/more")]])
+         [[("📊 Status: kya ho chuka", "/status"), ("📈 Report", "/report")], [("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [("⚙️ Aur options", "/more")]])
 
 def show_youtube():
     send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🧩 Week 9 (parts, 84)", "/week 9"), ("🆕 Week 10 (1-min Shorts)", "/week 10")], [("🆕 Week 11 (1-min, 30)", "/week 11")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
@@ -531,7 +554,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -663,6 +686,16 @@ def _handle(text):
     elif cmd == "w2get": get_week2()
     elif cmd == "w7get": get_week("7")
     elif cmd == "w8get": get_week("8")
+    elif cmd == "report":
+        send("📈 Numbers nikal raha hoon (1-2 minute)...") if arg.lower() == "fresh" else None
+        def _work(): send(make_report(refresh=(arg.lower() == "fresh")), [[("🔄 Naye numbers", "/report fresh"), b_menu()[0]]])
+        threading.Thread(target=_work, daemon=True).start()
+    elif cmd == "igset":     # Instagram numbers by hand until the Instagram API is connected:  /igset interview 51 14800
+        a = arg.split()
+        if len(a) == 3 and a[0].lower() in CHANNELS and a[1].isdigit() and a[2].isdigit():
+            d = jload(HERE / "ig_stats.json"); d[a[0].lower()] = {"followers": int(a[1]), "views30": int(a[2]), "at": datetime.now().strftime("%d %b")}
+            (HERE / "ig_stats.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8"); send(f"✅ {CH_LABEL[a[0].lower()]}: {a[1]} followers, {a[2]} views (30 din) save. /report mein dikhega.", [[("📈 Report", "/report")]])
+        else: send("Aise likho:  /igset interview 51 14800\n(channel, followers, pichhle 30 din ke views)", [[b_menu()[0]]])
     elif cmd == "helper":
         h = helpers(); sub, _, rest = arg.partition(" "); sub = sub.lower()
         if sub == "add":
@@ -746,6 +779,7 @@ def main():
     threading.Thread(target=watch_new_videos, daemon=True).start()
     threading.Thread(target=bridge_loop, daemon=True).start()
     threading.Thread(target=stats_loop, daemon=True).start()
+    threading.Thread(target=report_loop, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None
