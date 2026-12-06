@@ -43,7 +43,8 @@ def send(text, buttons=None, html_mode=False):
         if html_mode: data["parse_mode"] = "HTML"
         if buttons and n == len(chunks) - 1:
             data["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d} for l, d in row] for row in buttons]})
-        tg("sendMessage", data=data, t=30)
+        r = tg("sendMessage", data=data, t=30)
+    return ((r or {}).get("result") or {}).get("message_id")
 
 WEEK2 = HERE.parent / "week2"; Q2 = str(WEEK2 / "queue.csv")
 WEEK3 = HERE.parent / "week3"; Q3 = str(WEEK3 / "queue.csv")
@@ -57,7 +58,8 @@ WEEK9 = HERE.parent / "week9"; Q9 = str(WEEK9 / "queue.csv")   # laptop Claude: 
 WEEK10 = HERE.parent / "week10"; Q10 = str(WEEK10 / "queue.csv")   # laptop Claude: NEW ~1 min Shorts (5 beats each), made 1 Dec 2026, from 17 Dec
 WEEK11 = HERE.parent / "week11"; Q11 = str(WEEK11 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 3 Dec 2026, 21-30 Dec
 WEEK12 = HERE.parent / "week12"; Q12 = str(WEEK12 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 4 Dec 2026, 31 Dec - 9 Jan
-WEEKS = {"1": ("Week 1", Q), "2": ("Week 2", Q2), "3": ("Week 3", Q3), "4": ("Week 4", Q4), "5": ("Week 5 (v2)", Q5), "6": ("Week 6 (lambi kahani)", Q6), "7": ("Week 7 (Shorts parts)", Q7), "8": ("Week 8 (Shorts parts)", Q8), "9": ("Week 9 (Shorts parts)", Q9), "10": ("Week 10 (naye 1-min Shorts)", Q10), "11": ("Week 11 (30 naye 1-min Shorts)", Q11), "12": ("Week 12 (30 naye 1-min Shorts)", Q12)}
+WEEK13 = HERE.parent / "week13"; Q13 = str(WEEK13 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 6 Dec 2026, 10-19 Jan
+WEEKS = {"1": ("Week 1", Q), "2": ("Week 2", Q2), "3": ("Week 3", Q3), "4": ("Week 4", Q4), "5": ("Week 5 (v2)", Q5), "6": ("Week 6 (lambi kahani)", Q6), "7": ("Week 7 (Shorts parts)", Q7), "8": ("Week 8 (Shorts parts)", Q8), "9": ("Week 9 (Shorts parts)", Q9), "10": ("Week 10 (naye 1-min Shorts)", Q10), "11": ("Week 11 (30 naye 1-min Shorts)", Q11), "12": ("Week 12 (30 naye 1-min Shorts)", Q12), "13": ("Week 13 (30 naye 1-min Shorts)", Q13)}
 
 # ---------------------------------------------------------------- sending videos to the phone
 def send_video(path, caption=""):
@@ -252,8 +254,9 @@ def ig_send(ch, n):
             for r in take:
                 rid = r["id"].strip(); cap, com = ig_text(r)
                 if not send_video(r["_path"], f"📲 {rid} · {CH_LABEL[ch]}\n{clean_title(r)}"): send(f"⚠ {rid}: video nahi gaya, isko chhod diya (upar wala message dekho)."); continue
-                send(f"<b>{html.escape(rid)}</b> · {html.escape(clean_title(r))}\n\n📝 <b>CAPTION</b> (tap karke copy):\n<code>{html.escape(cap)}</code>\n\n💬 <b>PEHLA COMMENT</b> (post ke baad daalo):\n<code>{html.escape(com)}</code>\n\n⚠ Post karte waqt Instagram mein 'AI label' ON karo.",
-                     [[("✅ Post kar diya", f"/igdone {rid}")]], html_mode=True)
+                mid = send(f"<b>{html.escape(rid)}</b> · {html.escape(clean_title(r))}\n\n📝 <b>CAPTION</b> (tap karke copy):\n<code>{html.escape(cap)}</code>\n\n💬 <b>PEHLA COMMENT</b> (post ke baad daalo):\n<code>{html.escape(com)}</code>\n\n⚠ Post karte waqt Instagram mein 'AI label' ON karo.",
+                     post_button(rid, False), html_mode=True)
+                m = jload(IGMSG); m[rid] = [chat, mid]; IGMSG.write_text(json.dumps(m))
                 done_now.append(rid)
             IGB.write_text(json.dumps(done_now))
             if done_now: send(f"✅ {len(done_now)} video bheje.\nHar video post karne ke baad uske neeche ✅ dabao, ya sab ek saath post kar chuke ho to neeche wala button.",
@@ -262,11 +265,30 @@ def ig_send(ch, n):
         finally: video_lock.release()
     threading.Thread(target=work, daemon=True).start()
 
+IGMSG = HERE / "ig_msgs.json"      # video id -> [chat, message id] of the caption message that carries its Done button
+def post_button(rid, done): return [[("✅ Posted (wapas karna ho to dabao)" if done else "✅ Post kar diya", f"/igundo {rid}" if done else f"/igdone {rid}")]]
+def refresh_buttons(ids, done):
+    """flip the button of each video's own message in place (no new message)"""
+    m = jload(IGMSG)
+    for i in ids:
+        if i in m:
+            try: tg("editMessageReplyMarkup", data={"chat_id": m[i][0], "message_id": m[i][1], "reply_markup": json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d} for l, d in row] for row in post_button(i, done)]})}, t=20)
+            except Exception: pass
+def in_button(): return getattr(_tls, "cb", None) is not None     # this command came from tapping a button
+def toast(text): _tls.toast = text                                # small popup on the button instead of a chat message
+
 def ig_done_cmd(arg, on=True):
     rows = {r["id"].strip(): r for r in all_rows()}; ids = [i for i in re.split(r"[\s,]+", arg) if i]
     bad = [i for i in ids if i not in rows]; ids = [i for i in ids if i in rows]
     if not ids: send("Aise video ID nahi mila: " + (", ".join(bad) or "(ID likho, jaise /igdone i39)"), [[("📲 Manual post", "/igman")]]); return
-    ig_mark(ids, on); c = ig_counts(); ch = rows[ids[0]]["channel"].strip()
+    was = set(jload(IGM)); fresh = [i for i in ids if (i not in was) == on]       # ids that really change (done -> done is nothing)
+    if not fresh:
+        ch0 = rows[ids[0]]["channel"].strip(); refresh_buttons(ids, on)
+        if in_button(): toast("Pehle se Posted ✅" if on else "Ye baaki hi tha"); return
+        send(("ℹ️ Pehle se done hai: " if on else "ℹ️ Ye baaki hi tha: ") + ", ".join(ids) + f"\n{CH_LABEL.get(ch0, ch0)}: Instagram par baaki {ig_counts()[ch0][2]}", [[(f"📲 {CH_LABEL.get(ch0, ch0)}: agla", f"/igman {ch0}")]]); return
+    ids = fresh
+    ig_mark(ids, on); c = ig_counts(); ch = rows[ids[0]]["channel"].strip(); refresh_buttons(ids, on)
+    if in_button(): toast(("Posted ✅" if on else "Wapas baaki ↩️") + f"  (baaki {c[ch][2]})"); return
     send(("✅ Done mark kiya: " if on else "↩️ Wapas baaki kiya: ") + ", ".join(ids) + (f"\n(ID nahi mile: {', '.join(bad)})" if bad else "") + f"\n{CH_LABEL.get(ch, ch)}: Instagram par baaki {c[ch][2]}",
          [[(f"📲 {CH_LABEL.get(ch, ch)}: agla", f"/igman {ch}"), ("📊 Status", "/status")]])
 
@@ -363,7 +385,7 @@ def status():
     toks = [n for n in CHANNELS if (HERE / "tokens" / f"yt_{n}.json").exists()]
     out = ["📊 STATUS", "", "YouTube (upload ho gaye / kul):"]
     todo = []
-    for n in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"):
+    for n in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"):
         p = week_progress(n)
         if p is None: out.append(f" {WEEKS[n][0]}: queue file nahi mili"); continue
         d, t, per = p
@@ -448,6 +470,8 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
     "yt11upload": (True, ["yt_publish.py", Q11], "YouTube Week 11 upload (schedule ke saath)"),
     "yt12check": (False, ["yt_publish.py", Q12, "--dry-run"], "YouTube Week 12 check"),
     "yt12upload": (True, ["yt_publish.py", Q12], "YouTube Week 12 upload (schedule ke saath)"),
+    "yt13check": (False, ["yt_publish.py", Q13, "--dry-run"], "YouTube Week 13 check"),
+    "yt13upload": (True, ["yt_publish.py", Q13], "YouTube Week 13 upload (schedule ke saath)"),
     "stats": (False, ["yt_stats.py"], "YouTube numbers (views, likes, comments)"),
     "ythash": (True, ["yt_hashtags.py", Q], "YouTube: purane videos mein hashtags"),
     "igcheck": (False, ["ig_publish.py", M, "--dry-run"], "Instagram check"),
@@ -466,6 +490,7 @@ EXPLAIN = {  # one plain sentence shown before the Haan/Nahi question
     "yt10upload": "Week 10 (naye ~1 minute ke Shorts, 5 beats, har channel ka 1 roz, 17 Dec se) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt11upload": "Week 11 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 21-30 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt12upload": "Week 12 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 31 Dec - 9 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt13upload": "Week 13 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 10-19 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt8upload": "Week 8 (6 kahaniyan x 3 Shorts parts, 5-6 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge. Pehle YouTube sign-in (token) taaza hona chahiye.",
     "yt7upload": "Week 7 (3 kahaniyon ke 4-4 Shorts parts, 29 Nov) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. YouTube ka upload quota ~6 video/din hai: quota khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt6upload": "Week 6 (lambi kahani style, 13-17 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
@@ -486,7 +511,7 @@ def show_menu(prefix=""):
          [[("📊 Status: kya ho chuka", "/status")], [("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [("⚙️ Aur options", "/more")]])
 
 def show_youtube():
-    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🧩 Week 9 (parts, 84)", "/week 9"), ("🆕 Week 10 (1-min Shorts)", "/week 10")], [("🆕 Week 11 (1-min, 30)", "/week 11"), ("🆕 Week 12 (1-min, 30)", "/week 12")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
+    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🧩 Week 9 (parts, 84)", "/week 9"), ("🆕 Week 10 (1-min Shorts)", "/week 10")], [("🆕 Week 11 (1-min, 30)", "/week 11"), ("🆕 Week 12 (1-min, 30)", "/week 12")], [("🆕 Week 13 (1-min, 30)", "/week 13")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
 
 def show_week(n):
     if n not in WEEKS: return show_youtube()
@@ -566,6 +591,17 @@ def notify_owner(text):
     try: send(text)
     finally: _tls.chat = old
 
+_notes = {"ids": [], "who": "", "timer": None}; _notes_lock = threading.Lock()
+def _flush_notes():
+    with _notes_lock:
+        ids, who = _notes["ids"], _notes["who"]; _notes["ids"] = []; _notes["timer"] = None
+    if ids: notify_owner(f"👩 {who} ne Instagram par {len(ids)} video post mark kiye: {', '.join(ids)}\n(baaki: " + ", ".join(f"{CH_LABEL[n]} {ig_counts()[n][2]}" for n in CHANNELS) + ")")
+def queue_note(who, ids, delay=45):
+    with _notes_lock:
+        _notes["who"] = who; _notes["ids"] += [i for i in ids if i not in _notes["ids"]]
+        if _notes["timer"]: _notes["timer"].cancel()
+        t = threading.Timer(delay, _flush_notes); t.daemon = True; _notes["timer"] = t; t.start()
+
 def helper_menu(prefix=""):
     c = ig_counts()
     send((prefix + "\n\n" if prefix else "") + "Namaste 🙏 Ye Instagram post karne ka helper hai.\nChannel chuno: video + caption + pehla comment aayega. Video phone mein save karo, Instagram par post karo, phir ✅ dabao.\nRoz ka target: har channel ke 3-4 video.",
@@ -583,9 +619,10 @@ def handle(text):
     if cmd == "status": return helper_status()
     if cmd not in HELPER_CMDS: return send("Ye aapke liye nahi hai. Neeche se Instagram wala button dabao.", [[("📲 Instagram post", "/igman")]])
     ids = (json.loads(IGB.read_text()) if IGB.exists() else []) if cmd == "igdoneall" else [i for i in re.split(r"[\s,]+", arg) if i] if cmd == "igdone" else []
-    me = helper_name(cur_chat())
+    me = helper_name(cur_chat()); before = set(jload(IGM))
     _handle(text)
-    if ids: notify_owner(f"👩 {me} ne Instagram par post mark kiya: {', '.join(ids)}  (baaki: " + ", ".join(f"{CH_LABEL[n]} {ig_counts()[n][2]}" for n in CHANNELS) + ")")
+    new = [i for i in ids if i in set(jload(IGM)) and i not in before]            # only what really changed just now
+    if new: queue_note(me, new)
 
 UNK = {}
 def unknown_chat(chat_id, who):
@@ -605,9 +642,14 @@ def process_update(u):
         return
     _tls.chat = cid
     if cq:                                  # a button tap
-        try: tg("answerCallbackQuery", data={"callback_query_id": cq.get("id")}, t=15)
-        except Exception: pass
-        log(f"button ({cid}): {str(cq.get('data'))[:40]}"); handle(cq.get("data") or ""); return
+        _tls.cb = (cid, msg.get("message_id")); _tls.toast = ""
+        log(f"button ({cid}): {str(cq.get('data'))[:40]}")
+        try: handle(cq.get("data") or "")
+        finally:
+            try: tg("answerCallbackQuery", data={"callback_query_id": cq.get("id"), "text": _tls.toast or ""}, t=15)
+            except Exception: pass
+            _tls.cb = None
+        return
     if not msg.get("text"): return
     log(f"cmd ({cid}): {msg['text'][:40]}"); handle(msg["text"])
 
@@ -661,7 +703,12 @@ def _handle(text):
     elif cmd == "igundo": ig_done_cmd(arg, on=False)
     elif cmd == "igdoneall":
         ids = json.loads(IGB.read_text()) if IGB.exists() else []
-        if ids: ig_done_cmd(" ".join(ids)); IGB.write_text("[]")
+        if ids:
+            ig_done_cmd(" ".join(ids)); IGB.write_text("[]")
+            if in_button():     # the "Sab post ho gaye" message itself turns into the confirmation
+                cb = _tls.cb
+                try: tg("editMessageText", data={"chat_id": cb[0], "message_id": cb[1], "text": f"✅ {len(ids)} video Posted mark ho gaye.", "reply_markup": json.dumps({"inline_keyboard": [[{"text": "📲 Aur chahiye", "callback_data": "/igman"}, {"text": "🏠 Menu", "callback_data": "/menu"}]]})}, t=20)
+                except Exception: pass
         else: send("Abhi koi bheja hua batch nahi hai. Video ke neeche ✅ dabao ya /igdone ID likho.", [[("📲 Manual post", "/igman")]])
     elif cmd == "iglist": ig_list(arg.lower())
     elif cmd == "igpost":    # "/igpost 3": publish the next N not-yet-posted videos RIGHT NOW (never re-publishes scheduled ones)
