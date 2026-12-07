@@ -60,7 +60,8 @@ WEEK11 = HERE.parent / "week11"; Q11 = str(WEEK11 / "queue.csv")   # laptop Clau
 WEEK12 = HERE.parent / "week12"; Q12 = str(WEEK12 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 4 Dec 2026, 31 Dec - 9 Jan
 WEEK13 = HERE.parent / "week13"; Q13 = str(WEEK13 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 6 Dec 2026, 10-19 Jan
 WEEK14 = HERE.parent / "week14"; Q14 = str(WEEK14 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 7 Dec 2026, 20-29 Jan
-WEEKS = {"1": ("Week 1", Q), "2": ("Week 2", Q2), "3": ("Week 3", Q3), "4": ("Week 4", Q4), "5": ("Week 5 (v2)", Q5), "6": ("Week 6 (lambi kahani)", Q6), "7": ("Week 7 (Shorts parts)", Q7), "8": ("Week 8 (Shorts parts)", Q8), "9": ("Week 9 (Shorts parts)", Q9), "10": ("Week 10 (naye 1-min Shorts)", Q10), "11": ("Week 11 (30 naye 1-min Shorts)", Q11), "12": ("Week 12 (30 naye 1-min Shorts)", Q12), "13": ("Week 13 (30 naye 1-min Shorts)", Q13), "14": ("Week 14 (30 naye 1-min Shorts)", Q14)}
+WEEK15 = HERE.parent / "week15"; Q15 = str(WEEK15 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 7-8 Dec 2026, 30 Jan - 8 Feb 2027
+WEEKS = {"1": ("Week 1", Q), "2": ("Week 2", Q2), "3": ("Week 3", Q3), "4": ("Week 4", Q4), "5": ("Week 5 (v2)", Q5), "6": ("Week 6 (lambi kahani)", Q6), "7": ("Week 7 (Shorts parts)", Q7), "8": ("Week 8 (Shorts parts)", Q8), "9": ("Week 9 (Shorts parts)", Q9), "10": ("Week 10 (naye 1-min Shorts)", Q10), "11": ("Week 11 (30 naye 1-min Shorts)", Q11), "12": ("Week 12 (30 naye 1-min Shorts)", Q12), "13": ("Week 13 (30 naye 1-min Shorts)", Q13), "14": ("Week 14 (30 naye 1-min Shorts)", Q14), "15": ("Week 15 (30 naye 1-min Shorts)", Q15)}
 
 # ---------------------------------------------------------------- sending videos to the phone
 def send_video(path, caption=""):
@@ -386,7 +387,7 @@ def status():
     toks = [n for n in CHANNELS if (HERE / "tokens" / f"yt_{n}.json").exists()]
     out = ["📊 STATUS", "", "YouTube (upload ho gaye / kul):"]
     todo = []
-    for n in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"):
+    for n in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"):
         p = week_progress(n)
         if p is None: out.append(f" {WEEKS[n][0]}: queue file nahi mili"); continue
         d, t, per = p
@@ -475,6 +476,8 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
     "yt13upload": (True, ["yt_publish.py", Q13], "YouTube Week 13 upload (schedule ke saath)"),
     "yt14check": (False, ["yt_publish.py", Q14, "--dry-run"], "YouTube Week 14 check"),
     "yt14upload": (True, ["yt_publish.py", Q14], "YouTube Week 14 upload (schedule ke saath)"),
+    "yt15check": (False, ["yt_publish.py", Q15, "--dry-run"], "YouTube Week 15 check"),
+    "yt15upload": (True, ["yt_publish.py", Q15], "YouTube Week 15 upload (schedule ke saath)"),
     "stats": (False, ["yt_stats.py"], "YouTube numbers (views, likes, comments)"),
     "ythash": (True, ["yt_hashtags.py", Q], "YouTube: purane videos mein hashtags"),
     "igcheck": (False, ["ig_publish.py", M, "--dry-run"], "Instagram check"),
@@ -495,6 +498,7 @@ EXPLAIN = {  # one plain sentence shown before the Haan/Nahi question
     "yt12upload": "Week 12 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 31 Dec - 9 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt13upload": "Week 13 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 10-19 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt14upload": "Week 14 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 20-29 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt15upload": "Week 15 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 30 Jan - 8 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt8upload": "Week 8 (6 kahaniyan x 3 Shorts parts, 5-6 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge. Pehle YouTube sign-in (token) taaza hona chahiye.",
     "yt7upload": "Week 7 (3 kahaniyon ke 4-4 Shorts parts, 29 Nov) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. YouTube ka upload quota ~6 video/din hai: quota khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
     "yt6upload": "Week 6 (lambi kahani style, 13-17 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
@@ -515,7 +519,7 @@ def show_menu(prefix=""):
          [[("📊 Status: kya ho chuka", "/status")], [("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [("⚙️ Aur options", "/more")]])
 
 def show_youtube():
-    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🧩 Week 9 (parts, 84)", "/week 9"), ("🆕 Week 10 (1-min Shorts)", "/week 10")], [("🆕 Week 11 (1-min, 30)", "/week 11"), ("🆕 Week 12 (1-min, 30)", "/week 12")], [("🆕 Week 13 (1-min, 30)", "/week 13"), ("🆕 Week 14 (1-min, 30)", "/week 14")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
+    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🧩 Week 9 (parts, 84)", "/week 9"), ("🆕 Week 10 (1-min Shorts)", "/week 10")], [("🆕 Week 11 (1-min, 30)", "/week 11"), ("🆕 Week 12 (1-min, 30)", "/week 12")], [("🆕 Week 13 (1-min, 30)", "/week 13"), ("🆕 Week 14 (1-min, 30)", "/week 14"), ("🆕 Week 15 (1-min, 30)", "/week 15")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
 
 def show_week(n):
     if n not in WEEKS: return show_youtube()
