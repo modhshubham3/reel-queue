@@ -210,10 +210,11 @@ def ig_skip():
     d = jload(IGSKIP); return set(d.get("weeks", ["6"]))
 
 def ig_pending(ch=None):
-    """videos that are already on YouTube but not on Instagram yet (not in Publora, not marked done), NEWEST week first, parts in order"""
+    """videos that are made (file on the laptop, or already on YouTube) but not on Instagram yet (not in Publora, not marked done).
+    Same order as YouTube: oldest week first, then by publish slot, parts in order. Instagram no longer waits for the YouTube upload."""
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
-    rows = [r for r in all_rows() if r["id"].strip() in yt and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
-    return sorted(rows, key=lambda r: (-int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))
+    rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
+    return sorted(rows, key=lambda r: (int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
 
@@ -244,7 +245,8 @@ def ig_counts():
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); ig = pub | man; sw = ig_skip(); rows = [r for r in all_rows() if r["_week"] not in sw]; out = {}
     for ch in CHANNELS:
         ids = [r["id"].strip() for r in rows if r["channel"].strip() == ch]
-        out[ch] = (sum(i in yt for i in ids), sum(i in ig for i in ids), sum(i in yt and i not in ig for i in ids))
+        ready = {r["id"].strip() for r in rows if r["channel"].strip() == ch and (r["id"].strip() in yt or r["_path"].exists())}   # bana hua video: YouTube pe ho ya na ho
+        out[ch] = (sum(i in yt for i in ids), sum(i in ig for i in ids), sum(i in ready and i not in ig for i in ids))
     return out
 
 def show_igman(ch=""):
@@ -371,7 +373,10 @@ def dash_data():
     weeks = {}
     for n in WEEKS:
         pr = week_progress(n)
-        if pr: weeks[n] = {"name": WEEKS[n][0], "done": pr[0], "total": pr[1], "per": {c: list(x) for c, x in pr[2].items()}, "upload": upload_cmd(n).lstrip("/"), "check": check_cmd(n).lstrip("/")}
+        if pr:
+            _d = sorted((r.get("publish_at") or "").strip()[:10] for r in qrows(WEEKS[n][1]) if (r.get("publish_at") or "").strip())
+            weeks[n] = {"name": WEEKS[n][0], "done": pr[0], "total": pr[1], "per": {c: list(x) for c, x in pr[2].items()}, "upload": upload_cmd(n).lstrip("/"), "check": check_cmd(n).lstrip("/"),
+                        "from": _d[0] if _d else "", "to": _d[-1] if _d else ""}
     c = ig_counts(); toks = {}
     for n in CHANNELS:
         f = HERE / "tokens" / f"yt_{n}.json"
