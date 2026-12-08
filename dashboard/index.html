@@ -201,20 +201,22 @@ async function waitAck(rec){
   rec.state = "jawab nahi aaya (laptop/bot band?)"; store("studio_cmds", CMDS); render();
 }
 
-let loading = false;
+let loading = false, DIAG = {};
 async function load(quiet){
   if (!PAIR){ render(); return; }
   if (loading) return; loading = true; if (!quiet) toast("Data la raha hoon…", 1500);
+  DIAG = {at: Date.now()};
   try{
-    const st = await latest("status"); if (st){ try{ STATUS = JSON.parse(st.message); store("studio_status", STATUS); }catch(e){} }
-    const m = await latest("data");
+    const st = await latest("status"); DIAG.status = st ? "mila ("+ago(st.time)+")" : "khali: laptop ne abhi tak kuch nahi bheja";
+    if (st){ try{ STATUS = JSON.parse(st.message); store("studio_status", STATUS); }catch(e){} }
+    const m = await latest("data"); DIAG.data = m ? (m.attachment ? "file mili ("+ago(m.time)+")" : "message mila, file nahi") : "khali: naya bot (/update) abhi nahi chala";
     if (m){
       let d = null;
       if (m.attachment && m.attachment.url){ const r = await fetch(m.attachment.url, {cache:"no-store"}); if (r.ok) d = await r.json(); }
       else { try{ d = JSON.parse(m.message); }catch(e){} }
       if (d && d.v >= 2){ DATA = d; store("studio_data", d); }
     }
-  }catch(e){ if (!quiet) toast("Load nahi hua: "+e.message+" (purana data dikha raha hoon)"); }
+  }catch(e){ DIAG.err = e.message; if (!quiet) toast("Load nahi hua: "+e.message+" (purana data dikha raha hoon)"); }
   loading = false; render();
 }
 
@@ -293,7 +295,15 @@ function render(){
   for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "t-"+TAB);
   const el = $("#t-"+TAB);
   if (!PAIR){ el.innerHTML = `<div class="card empty"><p>Pehle laptop bot se jodo.</p><button class="btn primary" onclick="openPair()">Jodo</button><p class="muted" style="margin-top:14px">Telegram mein <b>/friday</b> bhejo, aayi hui line yahan paste karo.</p></div>`; return; }
-  if (!DATA && TAB !== "log"){ el.innerHTML = `<div class="card empty"><p>Abhi data nahi aaya. Laptop par bot chal raha ho to ~10 minute mein aa jayega.</p><button class="btn" onclick="load()">Dobara try</button></div>`; return; }
+  if (!DATA && TAB !== "log"){ const u = `${PAIR.host}/${PAIR.topic}-status/json?poll=1&since=latest`;
+    el.innerHTML = `<div class="card"><p style="margin-top:0"><b>Abhi data nahi aaya.</b></p>
+      <div class="kv" style="margin-bottom:12px"><span>Laptop status</span><span>${esc(DIAG.status||"…")}</span><span>Dashboard data</span><span>${esc(DIAG.data||"…")}</span>${DIAG.err?`<span>Error</span><span class="bad-t">${esc(DIAG.err)}</span>`:""}<span>Topic</span><span>${esc(PAIR.topic.slice(0,14))}…</span></div>
+      <ol class="muted" style="padding-left:18px;margin:0 0 12px">
+        <li>Laptop par bot chal raha hai? Telegram mein <b>/status</b> bhejo, jawab aaye to chal raha hai.</li>
+        <li>Telegram mein <b>/update</b> bhejo (naya bot code), phir 2 minute ruko.</li>
+        <li>Telegram <b>/friday</b> wali line dobara ⚙ mein paste karo (purani line galat ho sakti hai).</li>
+        <li>"Error" mein <i>Failed to fetch</i> ho to ad-blocker / Brave shield is site ke liye band karo.</li></ol>
+      <div class="row"><button class="btn primary" onclick="load()">Dobara try</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Raw status kholo</a></div></div>`; return; }
   ({home:renderHome, videos:renderVideos, analysis:renderAnalysis, post:renderPost, log:renderLog})[TAB](el);
 }
 
