@@ -677,14 +677,18 @@ function renderPost(el){
         <div style="display:grid;gap:8px;min-width:0"><b><i class="sw" style="display:inline-block;background:${COLOR[c]};margin-right:6px"></i>${LABEL[c]}</b>
           <div class="psteps"><div class="pstep"><b>${nf(t)}</b>bana</div><span class="parr">→</span><div class="pstep"><b>${nf(y)}</b>YouTube</div><span class="parr">→</span><div class="pstep"><b>${nf(posted)}</b>Insta</div>
           <button class="btn sm ${left?"primary":""}" ${left?"":"disabled"} onclick="sendCmd('igsend ${c} 3','${LABEL[c]}: 3 video Telegram pe')">📲 ${left ? nf(left)+" Insta baaki · 3 bhejo" : "Insta done"}</button></div></div></div>`; }).join("")}</div>`;
+  const VV = DATA.videos || [];
   const wk = k => { const w = W[k], pct = Math.round(w.done/Math.max(w.total,1)*100);
-    const stt = w.done >= w.total ? `<span class="st st-done">✓ Poora</span>` : (w.to && w.to < today) ? `<span class="st st-old">🕒 Purani dates → nayi date milegi</span>` : `<span class="st st-todo">⏳ ${w.total-w.done} baaki</span>`;
+    const wv = VV.filter(v => String(v.week).replace(/\D/g,"") === String(k)), nPub = wv.filter(v => v.privacy === "public").length, nSch = wv.length - nPub;
+    const allLive = w.done >= w.total && nSch === 0 && nPub >= w.total;
+    const stt = allLive ? `<span class="st st-done">🌍 Sab public</span>` : w.done >= w.total ? `<span class="st st-todo">🕒 Upload ho gaye · ${nSch || "kuch"} scheduled</span>` : (w.to && w.to < today) ? `<span class="st st-old">🕒 Purani dates → nayi date milegi</span>` : `<span class="st st-todo">⏳ ${w.total-w.done} baaki</span>`;
     return `<div class="card week"><div class="wk">${ring(w.done, w.total, w.done>=w.total?"var(--good)":"var(--accent)", 52)}<div style="display:grid;gap:3px;min-width:0"><div class="top"><b>${esc(w.name)}</b><span class="muted">${w.done}/${w.total}</span></div>
       <div class="wk-dates">📅 ${w.from ? fdate(w.from)+" – "+fdate(w.to) : "–"} &nbsp; ${stt}</div></div></div>
       <div class="prog"><i style="width:${pct}%"></i></div>
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
       ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
-      <div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ Abhi public (har channel 1)</button></div></div>`; };
+      ${wv.length ? `<div class="muted" style="font-size:12px">🌍 ${nPub} public · 🕒 ${nSch} scheduled (apni date pe khud public honge)</div>` : ""}
+      ${allLive ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ Abhi public (har channel 1)</button></div>`}</div>`; };
   el.innerHTML = `
     ${head("⇪", "Post", "Bana → YouTube → Instagram: sab ek jagah", "linear-gradient(135deg,#7a5cff,#ff6fb5)")}
     ${isBusy() ? `<div class="card"><b class="warn-t">Bot par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
@@ -695,7 +699,7 @@ function renderPost(el){
     ${pending.length ? pending.map(wk).join("") : `<div class="card empty">Sab weeks YouTube par ja chuke ✅</div>`}
     <div class="muted" style="margin:-4px 0 10px">YouTube ek din mein ~6 upload deta hai (quota). Limit aaye to kal dobara dabao: jo ja chuke wo dobara nahi jayenge.</div>
     <div class="muted" style="margin:0 0 10px">📲 Instagram: "3 bhejo" dabao → video + caption Telegram pe aayenge → Instagram pe post karo → Telegram mein "Post kar diya".</div>
-    <details><summary>Poore ho chuke weeks (${done.length})</summary>${done.map(wk).join("")}</details>`;
+    <details><summary>YouTube pe upload ho chuke weeks (${done.length})</summary>${done.map(wk).join("")}</details>`;
 }
 function confirmUpload(k){
   const w = DATA.weeks[k], left = w.total - w.done;
