@@ -596,7 +596,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -710,8 +710,40 @@ def process_update(u):
     if not msg.get("text"): return
     log(f"cmd ({cid}): {msg['text'][:40]}"); handle(msg["text"])
 
+LOGIN = {}   # YouTube sign-in from the phone: /login <channel> -> link; the pasted localhost address comes back here
+def login_start(ch):
+    if ch not in CHANNELS: return send("Kaunsa channel?", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in CHANNELS]])
+    if not (HERE / "client_secret.json").exists(): return send("client_secret.json laptop par nahi mila, login nahi ho sakta.")
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    flow = InstalledAppFlow.from_client_secrets_file(str(HERE / "client_secret.json"), ["https://www.googleapis.com/auth/youtube"])
+    flow.redirect_uri = "http://localhost:8080/"
+    url, _ = flow.authorization_url(prompt="consent select_account", access_type="offline")
+    LOGIN.clear(); LOGIN.update(ch=ch, flow=flow, until=time.time() + 900)
+    send(f"🔑 {CH_LABEL[ch]} channel ka YouTube login (15 minute ke andar):\n\n1. Ye link kholo:\n{url}\n\n"
+         f"2. Wo Google account chuno jisme {CH_LABEL[ch]} channel hai.\n"
+         "3. 'Google hasn't verified this app' aaye: Advanced → Go to ... (unsafe). Ye aapka hi app hai.\n4. Continue / Allow dabao.\n"
+         "5. Aakhri page 'site can't be reached' dikhayega: theek hai. Address bar ka POORA address (localhost:8080/?state=...&code=...) copy karke yahin bhej do.")
+def login_finish(text):
+    if not LOGIN or time.time() > LOGIN.get("until", 0): LOGIN.clear(); return send("Login ka time nikal gaya. Dobara: /login <channel>", [b_menu()])
+    ch = LOGIN["ch"]
+    try:
+        os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+        LOGIN["flow"].fetch_token(authorization_response=text.strip()); creds = LOGIN["flow"].credentials
+        (HERE / "tokens").mkdir(exist_ok=True); (HERE / "tokens" / f"yt_{ch}.json").write_text(creds.to_json())
+    except Exception as e:
+        return send(f"❌ Login fail: {str(e)[:200]}\nDobara: /login {ch}", [b_menu()])
+    finally: LOGIN.clear()
+    title = "?"
+    try:
+        from googleapiclient.discovery import build
+        title = build("youtube", "v3", credentials=creds).channels().list(part="snippet", mine=True).execute()["items"][0]["snippet"]["title"]
+    except Exception as e: log(f"login title: {str(e)[:80]}")
+    send(f"✅ {CH_LABEL[ch]} login ho gaya: YouTube channel '{title}'. Token agle 7 din chalega.\n(Galat channel? Dobara /login {ch} aur dusra account chuno.)", [[("🔑 Agla login", "/login"), b_menu()[0]]])
+
 def _handle(text):
     t = text.strip(); cmd, _, arg = t.partition(" "); cmd = cmd.lower().split("@")[0].lstrip("/"); arg = arg.strip()
+    if "code=" in t and "localhost" in t: return login_finish(t)
+    if cmd == "login": return login_start(arg.lower() or next((c for c in CHANNELS if not (HERE / "tokens" / f"yt_{c}.json").exists() or time.time() - (HERE / "tokens" / f"yt_{c}.json").stat().st_mtime > 5 * 86400), ""))
     if cmd in ("start", "menu"): show_menu()
     elif cmd == "help": send(HELP, [b_menu()])
     elif cmd == "status": send(status(), [[("▶️ YouTube", "/youtube"), b_menu()[0]]])
@@ -812,7 +844,7 @@ def _handle(text):
             send(f"'{t[:30]}' samajh nahi aaya. Upload karna hai? Neeche se week chuno, galat command se bachne ke liye.", [[("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [b_menu()[0]]])
         else: show_menu("Ye samajh nahi aaya.")
 
-BOT_COMMANDS = [("menu", "Main buttons"), ("status", "Kya ho chuka, kya baaki"), ("youtube", "YouTube upload"), ("instagram", "Instagram"), ("more", "Aur options"), ("cancel", "Rok do"), ("help", "Madad")]
+BOT_COMMANDS = [("menu", "Main buttons"), ("login", "YouTube login (phone se)"), ("status", "Kya ho chuka, kya baaki"), ("youtube", "YouTube upload"), ("instagram", "Instagram"), ("more", "Aur options"), ("cancel", "Rok do"), ("help", "Madad")]
 
 def main():
     if not TOKEN or not CHAT: raise SystemExit("bot.env mein BOT_TOKEN aur CHAT_ID chahiye (bot.env.example dekho).")
