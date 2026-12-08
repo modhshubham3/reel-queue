@@ -366,6 +366,19 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:]}
 
+BRIDGE_ERR = {}
+def dash_check():
+    """/dashcheck: run every dashboard step once and say which one breaks"""
+    out = ["🩺 Dashboard check"]; t, k = bridge_conf(); out.append(f"Topic: {t[:14]}… (dashboard ⚙ mein yahi hona chahiye)")
+    for name, fn in (("status banana", bridge_status), ("data banana", dash_data)):
+        try: body = json.dumps(fn(), ensure_ascii=False); out.append(f"✅ {name}: {len(body)//1024} KB")
+        except Exception as e: out.append(f"❌ {name}: {type(e).__name__}: {str(e)[:200]}"); body = None
+    try:
+        r = requests.post(f"{BRIDGE_HOST}/{t}-status", data=json.dumps({"v": 1, "ts": int(time.time()), "check": True}).encode(), headers={"Cache": "yes"}, timeout=20)
+        out.append(f"{'✅' if r.ok else '❌'} {BRIDGE_HOST} tak pahunch: HTTP {r.status_code} {'' if r.ok else r.text[:150]}")
+    except Exception as e: out.append(f"❌ {BRIDGE_HOST} tak nahi pahunch paaya (internet/ISP block?): {type(e).__name__}: {str(e)[:200]}")
+    send("\n".join(out), [b_menu()])
+
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
     topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = 0.0; since = "5m"
@@ -402,7 +415,12 @@ def bridge_loop():
                     if up and act: send(f"🖥 Dashboard se upload shuru: {act[2]}"); run(act[1], act[2])
                     elif up: send(f"🖥 Dashboard: '{cmd}' naam ka upload nahi mila.")
                     else: send(f"🤖 App/Dashboard ne bheja: {cmd}"); handle(cmd if cmd.startswith("/") else "/" + cmd)
-        except Exception as e: log(f"bridge error: {str(e)[:120]}")
+        except Exception as e:
+            log(f"bridge error: {str(e)[:120]}")
+            if not BRIDGE_ERR.get("sent"):        # tell the owner once, so a silent dashboard has a visible reason
+                BRIDGE_ERR["sent"] = True
+                try: _tls.chat = CHAT; send(f"⚠ Dashboard bridge error (dashboard ko data nahi ja raha): {str(e)[:300]}\nJaanch: /dashcheck"); _tls.chat = None
+                except Exception: pass
         time.sleep(20)
 
 def make_report(refresh=False):
@@ -596,7 +614,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -786,6 +804,7 @@ def _handle(text):
         if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
         send("Instagram par in weeks ke video NAHI jayenge: " + (", ".join(sorted(ig_skip(), key=int)) or "(koi nahi)") + "\nBadalne ke liye: /igskip 1,2,6   (sab dobara chalu: /igskip none)", [[("📲 Manual post", "/igman"), b_menu()[0]]])
     elif cmd == "friday": bridge_pairing()
+    elif cmd == "dashcheck": threading.Thread(target=dash_check, daemon=True).start()
     elif cmd == "yt2now":
         ask(["yt_publish.py", Q2, "--now"] + (["--per-channel", arg] if arg.isdigit() else []), "YouTube Week 2 TURANT PUBLIC",
             "⚠ Week 2: " + (f"har channel ke agle {arg} video" if arg.isdigit() else "saare baaki video") + " abhi PUBLIC ho jayenge (schedule nahi).")
