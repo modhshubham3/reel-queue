@@ -208,6 +208,8 @@ section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.ani
 .appc summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}.appc summary::-webkit-details-marker{display:none}
 .aico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:20px;flex:none}
 .appc[open]{border-color:#3a4256}.appc .kv{margin-top:12px}
+.hqrow{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.hqrow:last-child{border-bottom:0}
+.mini2{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;min-width:34px;height:32px;display:inline-grid;place-items:center;color:var(--text);font-size:14px;padding:0 8px}
 .kchip{font-size:11px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;display:inline-block;margin:1px 0}
 nav button{padding-left:0;padding-right:0}
 .fnd{background:linear-gradient(160deg,color-mix(in srgb,var(--f) 10%,var(--surface-1)),var(--surface-1) 65%);border:1px solid var(--line);border-left:4px solid var(--f);border-radius:16px;padding:12px 13px;display:grid;gap:6px}
@@ -754,6 +756,7 @@ function renderApps(el){
       <div class="kpi" style="--k:var(--warning)"><i>🔑</i>${N(km.length)}<span>alag keys/secrets</span></div>
       <div class="kpi" style="--k:var(--critical)"><i>⚠️</i>${N(flags.length)}<span>dhyan dene wali baatein</span></div>
     </div>
+    <a class="btn primary" style="display:block;text-align:center;margin:4px 0 10px" href="studio.apk" download>📲 Android app (APK) download</a>
     <h2>🧠 AI Hub <span class="h2-sub">saare apps ka ek AI</span></h2>
     <div class="card">
       ${HUBH && HUBH.providers ? `<div class="psteps" style="margin-bottom:10px">${prov.map(([n,p])=>`<div class="pstep" style="min-width:86px"><b style="font-size:14px">${p.configured?"✅":"⬜"} ${n}</b>${p.free?"free":"paid"}</div>`).join("")}</div>
@@ -762,9 +765,11 @@ function renderApps(el){
       <ol class="ideas" style="margin-top:10px">
         <li>Vercel → <b>health-app</b> → Settings → Environment Variables: <b>GEMINI_API_KEY_2</b> aur <b>OPENROUTER_API_KEY</b> ki value copy karo (ye dono wahan readable hain).</li>
         <li>Vercel → <b>shubham-ai-hub</b> → Environment Variables mein daalo: <code>GEMINI_API_KEY</code>, <code>OPENROUTER_API_KEY</code>, aur <code>HUB_TOKENS</code> = <code>studio:</code> + koi lamba random password.</li>
-        <li>Redeploy dabao. Phir yahan ⚙ mein wahi password daalo → Coach asli AI ban jayega.</li></ol>
+        <li>Redeploy dabao. Phir yahan 🔑 mein wahi password daalo → Coach asli AI ban jayega.</li>
+        <li><b>Control Room ke liye</b> hub mein 3 aur: <code>GITHUB_TOKEN</code> (GitHub → Settings → Developer settings → Fine-grained token: All repositories · Actions: Read & write · Contents: Read · Metadata: Read), <code>VERCEL_TOKEN</code> (Vercel → Account Settings → Tokens, scope: apni team), <code>VERCEL_TEAM_ID</code> = <code>team_xPZIMWQqw9L4rla2viHqe9p5</code>. Redeploy.</li></ol>
       <div class="row" style="margin-top:8px"><button class="btn" onclick="hubHealth()">↻ Hub check</button><button class="btn" onclick="setHubToken()">🔑 Hub token (is phone pe)</button></div>
     </div>
+    ${hqSection()}
     ${flags.length ? `<h2>⚠️ Dhyan do</h2><div class="fgrid">${flags.map(([a,f])=>`<div class="fnd" style="--f:var(--warning)"><div class="fnd-h"><span class="fnd-i">${a.ico}</span><b>${esc(a.n)}</b></div><div class="fnd-w">${esc(f)}</div></div>`).join("")}</div>` : ""}
     <h2>📦 Saare apps</h2>
     <div class="fgrid">${APPS.map(a=>`<details class="card appc"><summary><span class="aico">${a.ico}</span><span style="flex:1;min-width:0"><b>${esc(a.n)}</b><br><span class="muted" style="font-size:12px">${esc(a.where)}</span></span>${a.ai.length?`<span class="st st-todo">AI</span>`:""}${a.flags.length?`<span class="st st-old">⚠ ${a.flags.length}</span>`:""}</summary>
@@ -785,6 +790,62 @@ async function hubAsk(q){
   const j = await r.json().catch(()=>({}));
   if (!r.ok) throw new Error(j.error || ("hub "+r.status));
   return {text:j.text, provider:j.provider};
+}
+
+/* ================= HQ CONTROL: GitHub Actions + Vercel, live (via AI Hub server; tokens server pe hi) ================= */
+let HQD = null, HQF = store("studio_hqf") || "all";
+async function hqLoad(fresh){
+  const tok = store("studio_hub"); if (!tok){ HQD = {err:"Pehle Hub token daalo (upar 🔑)."}; if (TAB==="apps") render(); return; }
+  HQD = {...(HQD||{}), loading:1}; if (TAB==="apps") render();
+  try{ const r = await fetch(HUB_URL+"/api/hq/overview"+(fresh?"?fresh=1":""), {headers:{authorization:"Bearer "+tok}}); const j = await r.json(); HQD = r.ok ? j : {err:j.error||r.status}; }
+  catch(e){ HQD = {err:e.message}; }
+  if (TAB==="apps") render();
+}
+async function hqAct(body, label){
+  const tok = store("studio_hub"); if (!tok) return toast("Hub token nahi");
+  toast(label+"…");
+  try{ const r = await fetch(HUB_URL+"/api/hq/action", {method:"POST", headers:{authorization:"Bearer "+tok, "content-type":"application/json"}, body:JSON.stringify(body)}); const j = await r.json();
+    toast(r.ok ? "✅ "+label+" ho gaya" : "❌ "+(j.error||r.status), 5000); if (r.ok) setTimeout(()=>hqLoad(true), 4000); }
+  catch(e){ toast("❌ "+e.message, 5000); }
+}
+const runIco = x => x.status !== "completed" ? "🟡" : x.conclusion === "success" ? "🟢" : x.conclusion === "failure" ? "🔴" : x.conclusion === "cancelled" ? "⚪" : "🟠";
+const depIco = s => s === "READY" ? "🟢" : s === "ERROR" ? "🔴" : s === "CANCELED" ? "⚪" : "🟡";
+const tago = t => { const s = (Date.now() - (typeof t === "number" ? t : Date.parse(t)))/1000; return s < 3600 ? Math.round(s/60)+"m" : s < 86400 ? Math.round(s/3600)+"h" : Math.round(s/86400)+"d"; };
+function hqSection(){
+  if (!store("studio_hub")) return `<h2>🎛 Control Room</h2><div class="card muted">Saare GitHub Actions, jobs, Vercel deployments aur environments yahin dikhenge aur yahin se chalenge. Pehle upar AI Hub ka token daalo, phir neeche ke 2 tokens hub mein.</div>`;
+  if (!HQD) { hqLoad(); return `<h2>🎛 Control Room</h2><div class="card muted">Load ho raha hai…</div>`; }
+  const G = HQD.github || [], V = HQD.vercel || [];
+  const runs = G.flatMap(r => r.runs.map(x => ({...x, repo:r.full, rname:r.name}))).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+  const fail = runs.filter(x=>x.status==="completed" && x.conclusion==="failure"), live = runs.filter(x=>x.status!=="completed");
+  const latestFail = G.filter(r => r.runs[0] && r.runs[0].conclusion === "failure");
+  const vbad = V.filter(p => p.deps[0] && p.deps[0].state === "ERROR");
+  const flt = {all:runs, fail, live}[HQF] || runs;
+  const chip = (k,l)=>`<button class="chip ${HQF===k?"on":""}" onclick="HQF='${k}';store('studio_hqf','${k}');render()">${l}</button>`;
+  return `<h2>🎛 Control Room <span class="h2-sub">${HQD.at ? "updated "+tago(HQD.at)+" pehle" : ""}</span></h2>
+    ${HQD.err ? `<div class="card bad-t">${esc(HQD.err)}</div>` : ""}
+    ${(HQD.errors||[]).length ? `<div class="card muted">⚠ ${HQD.errors.map(esc).join(" · ")}</div>` : ""}
+    <div class="kpis">
+      <div class="kpi" style="--k:var(--accent)"><i>📁</i>${N(G.length)}<span>GitHub repos</span></div>
+      <div class="kpi" style="--k:${latestFail.length?"var(--critical)":"var(--good)"}"><i>${latestFail.length?"🔴":"🟢"}</i>${N(latestFail.length)}<span>repos jinka last run fail</span></div>
+      <div class="kpi" style="--k:var(--warning)"><i>🟡</i>${N(live.length)}<span>abhi chal rahe jobs</span></div>
+      <div class="kpi" style="--k:${vbad.length?"var(--critical)":"#7a5cff"}"><i>▲</i>${N(V.length)}<span>Vercel projects${vbad.length?` · ${vbad.length} ERROR`:""}</span></div>
+    </div>
+    <div class="row" style="margin:4px 0 8px"><button class="btn sm" onclick="hqLoad(true)">↻ Refresh</button></div>
+    <h2>⚙️ GitHub Actions</h2>
+    <div class="chips">${chip("all","Sab ("+runs.length+")")}${chip("fail","🔴 Fail ("+fail.length+")")}${chip("live","🟡 Chal rahe ("+live.length+")")}</div>
+    <div class="card">${flt.length ? flt.slice(0,40).map(x=>`<div class="hqrow"><span>${runIco(x)}</span><div style="min-width:0"><b>${esc(x.rname)}</b> · ${esc(x.name)}<div class="muted" style="font-size:12px">${esc(x.title||x.event)} · ${esc(x.branch||"")} · ${tago(x.at)} pehle</div></div>
+      <div class="row" style="gap:4px;flex-wrap:nowrap">${x.status!=="completed" ? `<button class="mini2" onclick="hqAct({type:'cancel',repo:'${esc(x.repo)}',run:${x.id}},'Cancel')">■</button>` : `<button class="mini2" title="Dobara chalao" onclick="hqAct({type:'${x.conclusion==="failure"?"rerun_failed":"rerun"}',repo:'${esc(x.repo)}',run:${x.id}},'Rerun')">↻</button>`}<a class="mini2" href="${esc(x.url)}" target="_blank" rel="noopener">↗</a></div></div>`).join("") : `<div class="empty">Kuch nahi.</div>`}</div>
+    <h2>▶️ Workflows chalao <span class="h2-sub">jinme "Run" ka option hai</span></h2>
+    <div class="fgrid">${G.filter(r=>r.workflows.length).map(r=>`<details class="card appc"><summary><span class="aico">📁</span><span style="flex:1;min-width:0"><b>${esc(r.name)}</b><br><span class="muted" style="font-size:12px">${r.workflows.length} workflows · push ${tago(r.pushed)} pehle</span></span>${r.runs[0] ? runIco(r.runs[0]) : ""}</summary>
+      ${r.workflows.map(w=>`<div class="hqrow"><span>${w.state==="active"?"⚙️":"⏸"}</span><div style="min-width:0"><b>${esc(w.name)}</b><div class="muted" style="font-size:11px">${esc(w.path)}</div></div><button class="mini2" onclick="if(confirm('${esc(r.name)}: ${esc(w.name)} chalau?'))hqAct({type:'dispatch',repo:'${esc(r.full)}',workflow:'${esc(w.path.split("/").pop())}'},'${esc(w.name)} start')">▶</button></div>`).join("")}</details>`).join("") || `<div class="card muted">Koi workflow nahi.</div>`}</div>
+    <h2>▲ Vercel projects + environments</h2>
+    <div class="fgrid">${V.map(p=>{ const d = p.deps[0];
+      return `<details class="card appc"><summary><span class="aico">▲</span><span style="flex:1;min-width:0"><b>${esc(p.name)}</b><br><span class="muted" style="font-size:12px">${d ? depIco(d.state)+" "+esc(d.state)+" · "+tago(d.at)+" pehle" : "koi deploy nahi"} · ${p.env.length} env</span></span></summary>
+        ${p.deps.map(x=>`<div class="hqrow"><span>${depIco(x.state)}</span><div style="min-width:0">${esc(x.msg||x.id)}<div class="muted" style="font-size:11px">${esc(x.target||"preview")} · ${tago(x.at)} pehle</div></div><a class="mini2" href="${esc(x.url)}" target="_blank" rel="noopener">↗</a></div>`).join("")}
+        ${d ? `<button class="btn sm" style="margin:8px 0" onclick="if(confirm('${esc(p.name)} dobara deploy karu?'))hqAct({type:'redeploy',deployment:'${esc(d.id)}',name:'${esc(p.name)}'},'${esc(p.name)} redeploy')">🚀 Redeploy</button>` : ""}
+        <div class="muted" style="font-size:12px;margin-top:4px">Environment variables (sirf naam):</div>
+        <div>${p.env.length ? p.env.map(e=>`<code class="kchip" title="${esc((e.target||[]).join(", "))}">${e.type==="sensitive"?"🔒":e.type==="encrypted"?"⚠️":""}${esc(e.key)}</code>`).join(" ") : "–"}</div>
+        ${p.env.some(e=>e.type==="encrypted") ? `<div class="warn-t" style="font-size:12px;margin-top:6px">⚠️ wali keys readable hain: Vercel mein inhe Sensitive banao.</div>` : ""}</details>`; }).join("") || `<div class="card muted">${HQD.loading ? "Load ho raha hai…" : "Vercel token daalne ke baad dikhega."}</div>`}</div>`;
 }
 
 /* ---------- Home v9 blocks ---------- */
