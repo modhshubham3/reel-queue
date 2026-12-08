@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Studio Dashboard</title>
 <meta name="theme-color" content="#121212">
-<meta name="description" content="Your 3 channels: numbers, analysis and YouTube uploads, through your laptop bot.">
+<meta name="description" content="Your 3 channels: numbers, analysis and YouTube uploads, through your studio bot (cloud or laptop).">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -122,7 +122,7 @@ details summary{cursor:pointer;color:var(--text-2);font-size:13px}
 <div class="toast" id="toast"></div>
 
 <dialog id="pairDlg">
-  <h3 style="margin:0 0 6px">Laptop bot se jodo</h3>
+  <h3 style="margin:0 0 6px">Bot se jodo</h3>
   <p class="muted" style="margin:0 0 12px">Telegram bot mein <b>/friday</b> bhejo. Jo line aayegi (<code>friday-pair:…</code>) wo yahan paste karo. Ye sirf is phone mein save hoti hai.</p>
   <textarea id="pairIn" placeholder="friday-pair:friday-xxxx:abcd1234…"></textarea>
   <details style="margin-top:10px"><summary>Advanced</summary>
@@ -153,6 +153,7 @@ const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf = n => n == null ? "–" : Number(n).toLocaleString("en-IN");
 const sgn = n => (n > 0 ? "+" : "") + nf(n);
+const isCloud = () => !!((typeof STATUS!=="undefined" && STATUS && STATUS.cloud) || (typeof DATA!=="undefined" && DATA && DATA.cloud));
 const ago = ts => { if (!ts) return "–"; const s = Date.now()/1000 - ts; if (s < 90) return "abhi"; if (s < 3600) return Math.round(s/60)+" min pehle"; if (s < 86400) return Math.round(s/3600)+" ghante pehle"; return Math.round(s/86400)+" din pehle"; };
 function store(k, v){ try{ if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
 function toast(msg, ms=3200){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display="none", ms); }
@@ -185,12 +186,13 @@ async function sendCmd(cmd, label){
   try{
     const r = await fetch(`${PAIR.host}/${PAIR.topic}-cmd`, {method:"POST", body: JSON.stringify({id, ts, cmd, sig})});
     if (!r.ok) throw new Error("ntfy "+r.status);
-    toast("Laptop ko bheja: "+(label||cmd)+" (≈20 sec mein chalega)");
+    toast("Bot ko bheja: "+(label||cmd)+(isCloud() ? " (cloud bot agli baar jaagte hi chalayega, ≤30 min)" : " (≈20 sec mein chalega)"));
   }catch(e){ rec.state = "fail: "+e.message; store("studio_cmds", CMDS); toast("Bhej nahi paaya: "+e.message); render(); return; }
   render(); waitAck(rec);
 }
 async function waitAck(rec){
-  for (let i = 0; i < 18; i++){
+  const n = isCloud() ? 1 : 18;   // cloud bot answers on its next wake-up; load() re-checks open commands
+  for (let i = 0; i < n; i++){
     await new Promise(r=>setTimeout(r, 5000));
     try{
       const r = await fetch(`${PAIR.host}/${PAIR.topic}-ack/json?poll=1&since=${rec.ts-5}`, {cache:"no-store"});
@@ -198,16 +200,28 @@ async function waitAck(rec){
       if (hit){ rec.state = hit.ok ? "chal gaya ✓" : "mana kiya: "+hit.msg; store("studio_cmds", CMDS); render(); if (hit.ok) setTimeout(()=>load(true), 25000); return; }
     }catch(e){}
   }
-  rec.state = "jawab nahi aaya (laptop/bot band?)"; store("studio_cmds", CMDS); render();
+  rec.state = isCloud() ? "intezaar: cloud bot agli baar jaagte hi chalayega" : "jawab nahi aaya (laptop/bot band?)"; store("studio_cmds", CMDS); render();
 }
 
 let loading = false, DIAG = {};
+async function recheckAcks(){
+  const open = CMDS.filter(c => c.state && !/✓|mana|fail/.test(c.state) && Date.now()/1000 - c.ts < 6*3600);
+  if (!PAIR || !open.length) return;
+  try{
+    const r = await fetch(`${PAIR.host}/${PAIR.topic}-ack/json?poll=1&since=${Math.min(...open.map(c=>c.ts))-5}`, {cache:"no-store"});
+    const acks = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(JSON.parse(l).message)}catch(e){return null}}).filter(Boolean);
+    let ch = false;
+    for (const c of open){ const h = acks.find(a=>a.id===c.id); if (h){ c.state = h.ok ? "chal gaya ✓" : "mana kiya: "+h.msg; ch = true; } }
+    if (ch){ store("studio_cmds", CMDS); render(); }
+  }catch(e){}
+}
 async function load(quiet){
+  recheckAcks();
   if (!PAIR){ render(); return; }
   if (loading) return; loading = true; if (!quiet) toast("Data la raha hoon…", 1500);
   DIAG = {at: Date.now()};
   try{
-    const st = await latest("status"); DIAG.status = st ? "mila ("+ago(st.time)+")" : "khali: laptop ne abhi tak kuch nahi bheja";
+    const st = await latest("status"); DIAG.status = st ? "mila ("+ago(st.time)+")" : "khali: bot ne abhi tak kuch nahi bheja";
     if (st){ try{ STATUS = JSON.parse(st.message); store("studio_status", STATUS); }catch(e){} }
     const m = await latest("data"); DIAG.data = m ? (m.attachment ? "file mili ("+ago(m.time)+")" : "message mila, file nahi") : "khali: naya bot (/update) abhi nahi chala";
     if (m){
@@ -289,17 +303,18 @@ const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
 let TAB = store("studio_tab") || "home", VF = {ch:"all", sort:"views", q:""};
 function render(){
   const fresh = STATUS && STATUS.ts ? (Date.now()/1000 - STATUS.ts) : 1e9;
-  $("#liveDot").className = "dot " + (!PAIR ? "" : fresh < 400 ? "on" : fresh < 3600 ? "warn" : "off");
-  $("#liveTxt").textContent = !PAIR ? "jodo" : fresh < 400 ? (STATUS.busy ? "laptop: kaam chal raha" : "laptop online") : "laptop " + ago(STATUS && STATUS.ts);
+  const okAge = isCloud() ? 2700 : 400, who = isCloud() ? "cloud" : "laptop";
+  $("#liveDot").className = "dot " + (!PAIR ? "" : fresh < okAge ? "on" : fresh < (isCloud() ? 4*3600 : 3600) ? "warn" : "off");
+  $("#liveTxt").textContent = !PAIR ? "jodo" : fresh < okAge ? (STATUS.busy ? who+": kaam chal raha" : who+" online") : who + " " + ago(STATUS && STATUS.ts);
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.t === TAB);
   for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "t-"+TAB);
   const el = $("#t-"+TAB);
-  if (!PAIR){ el.innerHTML = `<div class="card empty"><p>Pehle laptop bot se jodo.</p><button class="btn primary" onclick="openPair()">Jodo</button><p class="muted" style="margin-top:14px">Telegram mein <b>/friday</b> bhejo, aayi hui line yahan paste karo.</p></div>`; return; }
+  if (!PAIR){ el.innerHTML = `<div class="card empty"><p>Pehle bot se jodo.</p><button class="btn primary" onclick="openPair()">Jodo</button><p class="muted" style="margin-top:14px">Telegram mein <b>/friday</b> bhejo, aayi hui line yahan paste karo.</p></div>`; return; }
   if (!DATA && TAB !== "log"){ const u = `${PAIR.host}/${PAIR.topic}-status/json?poll=1&since=latest`;
     el.innerHTML = `<div class="card"><p style="margin-top:0"><b>Abhi data nahi aaya.</b></p>
       <div class="kv" style="margin-bottom:12px"><span>Laptop status</span><span>${esc(DIAG.status||"…")}</span><span>Dashboard data</span><span>${esc(DIAG.data||"…")}</span>${DIAG.err?`<span>Error</span><span class="bad-t">${esc(DIAG.err)}</span>`:""}<span>Topic</span><span>${esc(PAIR.topic.slice(0,14))}…</span></div>
       <ol class="muted" style="padding-left:18px;margin:0 0 12px">
-        <li>Laptop par bot chal raha hai? Telegram mein <b>/status</b> bhejo, jawab aaye to chal raha hai.</li>
+        <li>Telegram mein <b>/status</b> bhejo. Cloud bot har ~30 min mein jawab deta hai. Pairing line naye bot ki honi chahiye (Telegram <b>/friday</b>).</li>
         <li>Telegram mein <b>/update</b> bhejo (naya bot code), phir 2 minute ruko.</li>
         <li>Telegram <b>/friday</b> wali line dobara ⚙ mein paste karo (purani line galat ho sakti hai).</li>
         <li>"Error" mein <i>Failed to fetch</i> ho to ad-blocker / Brave shield is site ke liye band karo.</li></ol>
@@ -328,7 +343,7 @@ function renderHome(el){
   const hot = [...(D.videos||[])].sort((a,b)=>b.d24-a.d24).filter(v=>v.d24>0).slice(0,5);
   const anyOld = Object.values(D.tokens||{}).some(t=>t==null || t>6);
   el.innerHTML = `
-    ${anyOld ? `<div class="card" style="border-color:#5a2222"><b class="bad-t">⚠ YouTube sign-in purana / missing.</b><div class="muted">Laptop par <code>python yt_auth.py &lt;channel&gt;</code> chalao, warna upload fail honge. Pakka fix: Google Cloud mein OAuth app "Publish" karo.</div></div>` : ""}
+    ${anyOld ? `<div class="card" style="border-color:#5a2222"><b class="bad-t">⚠ YouTube sign-in purana / missing.</b><div class="muted">Telegram mein <b>/login &lt;channel&gt;</b> bhejo (kahani / interview / gta), warna upload fail honge. Pakka fix: Google Cloud mein OAuth app "Publish" karo.</div></div>` : ""}
     <h2>Channels</h2><div class="grid3">${cards}</div>
     <div class="row" style="margin:4px 0 6px"><button class="btn primary" onclick="sendCmd('stats','Naye YouTube numbers')">Naye numbers lao</button><button class="btn" onclick="sendCmd('report fresh','Fresh report')">Fresh report</button></div>
     <div class="muted">Numbers: ${esc(D.stats_at||"–")} · data: ${ago(D.ts)}</div>
@@ -381,7 +396,7 @@ function renderAnalysis(el){
     <div class="card">${buckets.length ? hbars(buckets.map(b=>({...b, label:b.label}))) + `<div class="muted" style="margin-top:6px">${buckets.map(b=>b.label+": "+b.n).join(" · ")} videos. Kam videos wale bucket pe bharosa mat karo.</div>` : `<div class="empty">3 din se purane public videos abhi nahi.</div>`}</div>
     <h2>Week (format) vs views</h2>
     <div class="card">${wrows.length ? hbars(wrows) : `<div class="empty">–</div>`}</div>
-    <h2>Report (laptop ka analysis)</h2>
+    <h2>Report (bot ka analysis)</h2>
     <div class="card"><pre class="report">${esc(DATA.report || "Report abhi nahi bani. 'Fresh report' dabao.")}</pre></div>
     <div class="row"><button class="btn" onclick="sendCmd('report fresh','Fresh report')">Fresh report banao</button></div>
     <h2>Instagram numbers (haath se)</h2>
@@ -405,7 +420,7 @@ function renderPost(el){
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
       ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${DATA.busy?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}</div>`; };
   el.innerHTML = `
-    ${DATA.busy ? `<div class="card"><b class="warn-t">Laptop par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
+    ${DATA.busy ? `<div class="card"><b class="warn-t">Bot par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
     <h2>YouTube: baaki weeks</h2>
     ${pending.length ? pending.map(wk).join("") : `<div class="card empty">Sab weeks YouTube par ja chuke ✅</div>`}
     <div class="muted" style="margin:-4px 0 10px">YouTube ek din mein ~6 upload deta hai (quota). Limit aaye to kal dobara dabao: jo ja chuke wo dobara nahi jayenge.</div>
@@ -426,7 +441,7 @@ function renderLog(el){
   el.innerHTML = `
     <h2>Mere bheje hukum</h2>
     <div class="card">${CMDS.length ? CMDS.slice(0,15).map(c=>`<div class="log"><time>${new Date(c.ts*1000).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</time>${esc(c.label)} · <span class="${/✓/.test(c.state)?"up":/mana|fail|nahi/.test(c.state)?"bad-t":"muted"}">${esc(c.state)}</span></div>`).join("") : `<div class="empty">Abhi kuch nahi bheja.</div>`}</div>
-    <h2>Laptop bot ke message</h2>
+    <h2>Bot ke message</h2>
     <div class="card">${L.length ? L.map(m=>`<div class="log"><time>${new Date(m.t*1000).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</time>${esc(m.m)}</div>`).join("") : `<div class="empty">Abhi koi message nahi.</div>`}</div>`;
 }
 
