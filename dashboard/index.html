@@ -501,7 +501,8 @@ function renderPost(el){
     return `<div class="card week"><div class="top"><b>${esc(w.name)}</b><span class="muted">${w.done}/${w.total}</span></div>
       <div class="prog"><i style="width:${pct}%"></i></div>
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
-      ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${DATA.busy?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}</div>`; };
+      ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${DATA.busy?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
+      <div class="row" style="margin-top:6px"><button class="btn" ${DATA.busy?"disabled":""} onclick="goPublic('${k}')">⚡ Abhi public (har channel 1)</button></div></div>`; };
   el.innerHTML = `
     ${DATA.busy ? `<div class="card"><b class="warn-t">Bot par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
     <h2>YouTube: baaki weeks</h2>
@@ -516,6 +517,10 @@ function renderPost(el){
 function confirmUpload(k){
   const w = DATA.weeks[k], left = w.total - w.done;
   ask(`${w.name}: YouTube upload`, `${left} video baaki hain. Jo abhi YouTube par nahi gaye wo schedule ke saath upload honge (quota ~6/din). Telegram aur Log mein progress dikhegi.`, ()=>sendCmd(w.upload, `${w.name} upload`));
+}
+function goPublic(k){
+  const w = (DATA.weeks||{})[k] || {name:"Week "+k};
+  ask("⚡ Abhi public?", `${w.name}: har channel (Interview, Kahani, GTA) ka AGLA 1 video abhi public hoga. Jo schedule pe tha wo turant live, jo upload nahi hua wo upload hoke live. Ye wapas nahi hota. Ek saath bahut saare public karna reach kharab karta hai: roz 1 hi dabao.`, () => sendCmd(`ytgo ${k} 1`, `${w.name}: abhi public`));
 }
 function ask(title, text, yes){ const d=$("#confirmDlg"); $("#cfTitle").textContent=title; $("#cfText").textContent=text; $("#cfYes").onclick=()=>{d.close(); yes();}; $("#cfNo").onclick=()=>d.close(); d.showModal(); }
 

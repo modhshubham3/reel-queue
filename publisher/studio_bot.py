@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -321,7 +321,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload)$")
+BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} [1-3])$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -426,6 +426,9 @@ def bridge_loop():
                 except Exception: pass
                 if ok:
                     last_cmd = time.time(); last_pub = 0.0; last_data = 0.0
+                    go = re.fullmatch(r"/?ytgo (\d{1,2}) ([1-3])", cmd)
+                    if go and go.group(1) in WEEKS:     # the dashboard already asked "sure?": run without a second Telegram confirm
+                        send(f"🖥 Dashboard: {WEEKS[go.group(1)][0]}, har channel ke {go.group(2)} video ABHI PUBLIC"); run(["yt_go_public.py", WEEKS[go.group(1)][1], go.group(2)], f"{WEEKS[go.group(1)][0]}: abhi public"); continue
                     up = BRIDGE_UPLOAD.match(cmd); act = ACTIONS.get(up.group(1)) if up else None
                     if up and act: send(f"🖥 Dashboard se upload shuru: {act[2]}"); run(act[1], act[2])
                     elif up: send(f"🖥 Dashboard: '{cmd}' naam ka upload nahi mila.")
@@ -661,7 +664,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"ytgo", "dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -896,6 +899,10 @@ def _handle(text):
     elif cmd == "ytpub":     # "/ytpub 3": videos already uploaded as SCHEDULED become public right now (no re-upload)
         w = arg.strip()
         if w in WEEKS: ask(["yt_make_public.py", WEEKS[w][1]], f"YouTube {WEEKS[w][0]}: ABHI PUBLIC", f"⚠ {WEEKS[w][0]} ke jo video schedule ke saath upload hue the (abhi private), wo TURANT PUBLIC ho jayenge. Schedule ka time ignore hoga. Ye wapas nahi hota (chaho to Studio mein dobara private kar sakte ho).")
+        else: show_youtube()
+    elif cmd == "ytgo":      # "/ytgo 12 1": next video of each channel in week 12 goes public right now
+        w, _, k = arg.partition(" "); k = k.strip() if k.strip() in ("1", "2", "3") else "1"
+        if w in WEEKS: ask(["yt_go_public.py", WEEKS[w][1], k], f"{WEEKS[w][0]}: abhi public", f"⚡ {WEEKS[w][0]}: har channel ka agla {k} video ABHI PUBLIC hoga (schedule wala bhi). Wapas nahi hota.")
         else: show_youtube()
     elif cmd == "ytpubcheck":
         w = arg.strip()
