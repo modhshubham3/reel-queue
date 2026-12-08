@@ -427,8 +427,9 @@ function renderHome(el){
 }
 function igSection(D){
   const igs = D.ig_stats || {}, api = CH.some(c => (igs[c]||{}).api);
-  if (!api) return `<h2>📸 Instagram</h2><div class="card igcta"><b>Instagram ke asli numbers jodo</b><div class="muted">Abhi sirf "kitne post hue" dikhta hai. Graph API judne ke baad har reel ke views, reach, likes aur followers yahan apne aap aayenge.</div>
-    <div class="igmini">${CH.map(c => { const g = (D.ig||{})[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${nf(g.ig)}</b><span>posted · ${nf(g.left)} baaki</span></div>`; }).join("")}</div></div>`;
+  if (!api) return `<h2>📸 Instagram</h2><div class="card igcta"><b>Instagram</b><div class="muted">Followers/views abhi haath se (/igset). Meta API judte hi har reel ke views, reach aur likes yahan apne aap aayenge.</div>
+    <div class="igmini">${CH.map(c => { const g = (D.ig||{})[c] || {}, m = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${m.followers != null ? kfmt(m.followers) : nf(g.ig)}</b><span>${m.followers != null ? `followers · ${kfmt(m.views30)} views/30d · ${esc(m.at||"")}<br>` : ""}${nf(g.ig)} posted · ${nf(g.left)} baaki</span></div>`; }).join("")}</div>
+    <div class="muted" style="margin-top:10px">Numbers update: Telegram mein <b>/igset</b> (teeno ek line mein). Bot har hafte yaad dilayega.</div></div>`;
   const reels = CH.flatMap(c => ((igs[c]||{}).media || []).map(m => ({...m, ch:c}))).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0, 8);
   return `<h2>📸 Instagram <span class="h2-sub">${esc(Object.values(igs).map(x=>x.at).filter(Boolean).sort().pop() || "")}</span></h2>
     <div class="igmini card">${CH.map(c => { const g = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${kfmt(g.followers)}</b><span>followers · ${kfmt(g.views30)} views/30d${g.reach30 != null ? " · reach "+kfmt(g.reach30) : ""}</span></div>`; }).join("")}</div>

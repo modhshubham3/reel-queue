@@ -311,7 +311,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload)$")
+BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -436,6 +436,12 @@ def make_report(refresh=False):
     r = subprocess.run([sys.executable, str(HERE / "yt_report.py")], cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
     return (r.stdout or r.stderr or "report nahi bana").strip()
 
+IG_ASK_TEXT = ("📸 Instagram numbers (1 minute):\nInstagram app → har account → Professional dashboard → Followers aur 'Views' (last 30 days).\n\n"
+               "Teeno ek saath, is order mein (Interview, Kahani, GTA), followers phir views:\n/igset 51 14800 120 30000 9 900\n\nYa ek-ek:  /igset kahani 120 30000")
+def ig_reminder_due():
+    d = jload(HERE / "ig_stats.json")
+    return not d or any(time.time() - (d.get(c) or {}).get("ts", 0) > 6.5 * 86400 for c in CHANNELS if not (d.get(c) or {}).get("api"))
+
 def report_loop():
     """every day at 21:00 (laptop time): fresh numbers + the analysis, sent to the owner"""
     while True:
@@ -443,7 +449,9 @@ def report_loop():
             now = datetime.now(); nxt = now.replace(hour=21, minute=0, second=0, microsecond=0)
             if nxt <= now: nxt = nxt + __import__("datetime").timedelta(days=1)
             time.sleep(max(60, (nxt - now).total_seconds()))
-            _tls.chat = CHAT; send(make_report(refresh=True), [[("📈 Dobara", "/report"), b_menu()[0]]]); _tls.chat = None
+            _tls.chat = CHAT; send(make_report(refresh=True), [[("📈 Dobara", "/report"), b_menu()[0]]])
+            if ig_reminder_due(): send("⏰ Hafte ka Instagram update ka time.\n\n" + IG_ASK_TEXT)   # weekly nudge until the Graph API does it
+            _tls.chat = None
         except Exception as e: log(f"report loop error: {str(e)[:100]}"); time.sleep(600)
 
 def stats_loop():
@@ -791,12 +799,17 @@ def _handle(text):
         send("📈 Numbers nikal raha hoon (1-2 minute)...") if arg.lower() == "fresh" else None
         def _work(): send(make_report(refresh=(arg.lower() == "fresh")), [[("🔄 Naye numbers", "/report fresh"), b_menu()[0]]])
         threading.Thread(target=_work, daemon=True).start()
-    elif cmd == "igset":     # Instagram numbers by hand until the Instagram API is connected:  /igset interview 51 14800
-        a = arg.split()
-        if len(a) == 3 and a[0].lower() in CHANNELS and a[1].isdigit() and a[2].isdigit():
-            d = jload(HERE / "ig_stats.json"); d[a[0].lower()] = {"followers": int(a[1]), "views30": int(a[2]), "at": datetime.now().strftime("%d %b")}
-            (HERE / "ig_stats.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8"); send(f"✅ {CH_LABEL[a[0].lower()]}: {a[1]} followers, {a[2]} views (30 din) save. /report mein dikhega.", [[("📈 Report", "/report")]])
-        else: send("Aise likho:  /igset interview 51 14800\n(channel, followers, pichhle 30 din ke views)", [[b_menu()[0]]])
+    elif cmd == "igset":     # Instagram numbers by hand until the Instagram API is connected:  /igset interview 51 14800   or all three:  /igset 51 14800 120 30000 9 900
+        a = arg.split(); rows = []
+        if len(a) == 3 and a[0].lower() in CHANNELS and a[1].isdigit() and a[2].isdigit(): rows = [(a[0].lower(), int(a[1]), int(a[2]))]
+        elif len(a) == 6 and all(x.isdigit() for x in a): rows = [(c, int(a[2 * i]), int(a[2 * i + 1])) for i, c in enumerate(CHANNELS)]
+        if rows:
+            d = jload(HERE / "ig_stats.json"); now = int(time.time())
+            for c, f, v in rows: d[c] = {**{k: x for k, x in (d.get(c) or {}).items() if k in ("media", "api")}, "followers": f, "views30": v, "at": datetime.now().strftime("%d %b"), "ts": now}
+            (HERE / "ig_stats.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            with open(HERE / "ig_history.jsonl", "a", encoding="utf-8") as fh: fh.write(json.dumps({"ts": now, "ch": {c: {"followers": f, "views30": v} for c, f, v in rows}}) + "\n")
+            send("✅ Instagram save:\n" + "\n".join(f"{CH_LABEL[c]}: {f} followers, {v} views (30 din)" for c, f, v in rows) + "\nDashboard pe 2 minute mein dikhega.", [[("📈 Report", "/report"), b_menu()[0]]])
+        else: send(IG_ASK_TEXT, [[b_menu()[0]]])
     elif cmd == "helper":
         h = helpers(); sub, _, rest = arg.partition(" "); sub = sub.lower()
         if sub == "add":
