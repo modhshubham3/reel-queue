@@ -135,6 +135,7 @@ details summary{cursor:pointer;color:var(--text-2);font-size:13px}
 .igcta{border-style:dashed}
 .igmini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
 .igmini div{display:grid;gap:1px;font-size:13px}.igmini b{font-size:20px;font-variant-numeric:tabular-nums}.igmini span{font-size:11px;color:var(--text-2)}
+.igmini .pbar b,.igmini .pbar span{font-size:11px!important;font-weight:600}.igmini .pbar .pl{flex-wrap:wrap;gap:2px}
 .igmini .sw{display:inline-block;margin-right:6px}
 /* ===== v7: motion + graphics ===== */
 body{background:radial-gradient(60% 40% at 100% 0%,rgba(51,140,237,.10),transparent 70%),radial-gradient(50% 35% at 0% 100%,rgba(231,102,36,.07),transparent 70%),var(--bg);background-attachment:fixed}
@@ -530,7 +531,7 @@ function renderHome(el){
       <div class="chc-foot"><span>${kfmt(s.views)} kul views</span><span>avg ${k.avg_views ?? "–"}/video</span><span>${nf(k.public)} public</span></div>
     </button>`;
   };
-  el.innerHTML = `
+  el.innerHTML = `${botCard(D)}
     <div class="hero">
       <div class="hero-hi">${hi}, boss 👋</div>
       <div class="hero-row">
@@ -553,7 +554,6 @@ function renderHome(el){
     <h2>Channels <span class="h2-sub">tap karo: us channel ke videos</span></h2>
     <div class="chgrid">${CH.map(chCard).join("")}</div>
     ${igSection(D)}
-    ${botCard(D)}
     <div class="row" style="margin:14px 0 4px;gap:8px"><a class="btn" style="flex:1;text-align:center" href="studio.apk" download>📲 Studio APK</a><a class="btn" style="flex:1;text-align:center" href="${HUB_URL}" target="_blank" rel="noopener">◆ My HQ kholo ↗</a></div>`;
 }
 /* ================= COACH: khud analysis, ideas, earning roadmap, chat (free, tumhare data se) ================= */
@@ -824,7 +824,7 @@ setInterval(()=>{ if (document.visibilityState === "visible" && isBusy()) load(t
 function isBusy(){ return !!(STATUS && STATUS.ts && (Date.now()/1000 - STATUS.ts) < 600 && STATUS.busy); }
 function botCard(D){
   const v = D.version || {}, ago = v.at ? Math.max(0, Math.round((Date.now()/1000 - v.at)/3600)) : null;
-  return `<h2>🤖 Laptop bot</h2><div class="task task-ok"><span class="task-ico">🔄</span><div class="task-txt"><b>Bot ka version: ${v.sha ? esc(v.sha.slice(0,7)) : "–"}</b><span>${v.msg ? esc(String(v.msg).split("\n")[0].slice(0,70)) : "Naya code GitHub pe aaye to bot 10 min mein khud update hota hai"}${ago !== null ? " · "+(ago < 1 ? "abhi" : ago+" ghante")+" pehle" : ""}</span></div>
+  return `<div class="task task-ok" style="margin-bottom:12px"><span class="task-ico">🔄</span><div class="task-txt"><b>🤖 Laptop bot · version ${v.sha ? esc(v.sha.slice(0,7)) : "purana (update karo)"}</b><span>${v.msg ? esc(String(v.msg).split("\n")[0].slice(0,70)) : "Naya code GitHub pe aaye to bot 10 min mein khud update hota hai"}${ago !== null ? " · "+(ago < 1 ? "abhi" : ago+" ghante")+" pehle" : ""}</span></div>
     <button class="btn sm" onclick="if(confirm('Laptop bot ko abhi update karu? (~15 sec band rahega)'))sendCmd('update','Bot update')">🔄 Update</button></div>`;
 }
 function autoCard(D){
