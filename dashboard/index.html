@@ -205,6 +205,11 @@ section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.ani
 .msrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ms{display:grid;justify-items:center;text-align:center;gap:3px}.ms b{font-size:14px}.ms span{font-size:11px;color:var(--text-2)}
 .fgrid{display:grid;gap:10px}
+.appc summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}.appc summary::-webkit-details-marker{display:none}
+.aico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:20px;flex:none}
+.appc[open]{border-color:#3a4256}.appc .kv{margin-top:12px}
+.kchip{font-size:11px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;display:inline-block;margin:1px 0}
+nav button{padding-left:0;padding-right:0}
 .fnd{background:linear-gradient(160deg,color-mix(in srgb,var(--f) 10%,var(--surface-1)),var(--surface-1) 65%);border:1px solid var(--line);border-left:4px solid var(--f);border-radius:16px;padding:12px 13px;display:grid;gap:6px}
 .fnd-h{display:flex;gap:8px;align-items:flex-start}.fnd-h b{font-size:15px;line-height:1.3}.fnd-i{font-size:20px;line-height:1}
 .fnd-w{font-size:13px;color:var(--text-2)}.fnd-x{font-size:13px;background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px}
@@ -236,6 +241,7 @@ nav button{font-size:10px}
   <section class="tab" id="t-analysis"></section>
   <section class="tab" id="t-post"></section>
   <section class="tab" id="t-log"></section>
+  <section class="tab" id="t-apps"></section>
 </main>
 
 <nav>
@@ -245,6 +251,7 @@ nav button{font-size:10px}
   <button data-t="analysis"><b>▥</b>Analysis</button>
   <button data-t="post"><b>⇪</b>Post</button>
   <button data-t="log"><b>☰</b>Log</button>
+  <button data-t="apps"><b>🗂</b>Apps</button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -438,7 +445,7 @@ function render(){
   for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "t-"+TAB);
   const el = $("#t-"+TAB);
   if (!PAIR){ el.innerHTML = `<div class="card empty"><p>Pehle bot se jodo.</p><button class="btn primary" onclick="openPair()">Jodo</button><p class="muted" style="margin-top:14px">Telegram mein <b>/friday</b> bhejo, aayi hui line yahan paste karo.</p></div>`; return; }
-  if (!DATA && TAB !== "log"){ const u = `${PAIR.host}/${PAIR.topic}-status/json?poll=1&since=latest`;
+  if (!DATA && TAB !== "log" && TAB !== "apps"){ const u = `${PAIR.host}/${PAIR.topic}-status/json?poll=1&since=latest`;
     el.innerHTML = `<div class="card"><p style="margin-top:0"><b>Abhi data nahi aaya.</b></p>
       <div class="kv" style="margin-bottom:12px"><span>Laptop status</span><span>${esc(DIAG.status||"…")}</span><span>Dashboard data</span><span>${esc(DIAG.data||"…")}</span>${DIAG.err?`<span>Error</span><span class="bad-t">${esc(DIAG.err)}</span>`:""}<span>Topic</span><span>${esc(PAIR.topic.slice(0,14))}…</span></div>
       <ol class="muted" style="padding-left:18px;margin:0 0 12px">
@@ -447,7 +454,7 @@ function render(){
         <li>Telegram <b>/friday</b> wali line dobara ⚙ mein paste karo (purani line galat ho sakti hai).</li>
         <li>"Error" mein <i>Failed to fetch</i> ho to ad-blocker / Brave shield is site ke liye band karo.</li></ol>
       <div class="row"><button class="btn primary" onclick="load()">Dobara try</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Raw status kholo</a></div></div>`; return; }
-  ({home:renderHome, coach:renderCoach, videos:renderVideos, analysis:renderAnalysis, post:renderPost, log:renderLog})[TAB](el);
+  ({home:renderHome, coach:renderCoach, videos:renderVideos, analysis:renderAnalysis, post:renderPost, log:renderLog, apps:renderApps})[TAB](el);
   const fresh2 = render.last !== TAB || !render.done; render.last = TAB; render.done = true;
   if (fresh2){ el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(render.h); render.h = setTimeout(()=>el.classList.remove("anim"), 1600); }
   countUp(el, fresh2);
@@ -657,12 +664,20 @@ function renderCoach(el){
     <div class="card chat"><div class="msgs" id="msgs">${(CHAT.length ? CHAT : [{me:false, h:coachAnswer("hi")}]).map(m=>`<div class="msg ${m.me?"me":""}">${m.me ? esc(m.h) : m.h}</div>`).join("")}</div>
       <div class="qchips">${["Views kyu kam?","Paisa kab aayega?","Ideas do","Best time kab?","Top videos","Instagram kaise badhaye?","Kahani channel"].map(q=>`<button class="chip" onclick="askCoach('${q}')">${q}</button>`).join("")}</div>
       <form class="row" onsubmit="event.preventDefault();askCoach($('#cq').value)"><input id="cq" placeholder="Kuch bhi poochho: 'GTA kyu nahi chal raha?'" style="flex:1"><button class="btn primary">Bhejo</button></form>
-      <div class="muted" style="font-size:11px;margin-top:6px">Coach tumhare asli numbers se rules ke hisaab se jawab deta hai (free, phone pe hi). Gehra AI (Claude) analysis bhi joda ja sakta hai.</div></div>`;
+      <div class="muted" style="font-size:11px;margin-top:6px">${store("studio_hub") ? "🧠 Asli AI on (AI Hub, free models) · tumhare numbers ke saath" : "Abhi rules se jawab (free). Asli AI: Apps tab → AI Hub ke 3 steps."}</div></div>`;
   const m = $("#msgs"); if (m) m.scrollTop = m.scrollHeight;
 }
-function askCoach(q){
+async function askCoach(q){
   q = String(q||"").trim(); if (!q) return;
-  CHAT.push({me:true, h:q}); CHAT.push({me:false, h:coachAnswer(q)}); CHAT = CHAT.slice(-30); store("studio_chat", CHAT);
+  CHAT.push({me:true, h:q});
+  if (store("studio_hub")){
+    CHAT.push({me:false, h:"🧠 soch raha hoon…", tmp:1}); render();
+    let h;
+    try{ const a = await hubAsk(q); h = esc(a.text).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>") + `<div class="muted" style="font-size:11px;margin-top:4px">AI · ${esc(a.provider)}</div>`; }
+    catch(e){ h = coachAnswer(q) + `<div class="muted" style="font-size:11px;margin-top:4px">AI Hub nahi chala (${esc(e.message)}), rules se jawab</div>`; }
+    CHAT = CHAT.filter(m=>!m.tmp); CHAT.push({me:false, h});
+  } else CHAT.push({me:false, h:coachAnswer(q)});
+  CHAT = CHAT.slice(-30); store("studio_chat", CHAT);
   render(); setTimeout(()=>{ const m = $("#msgs"); if (m){ m.scrollTop = m.scrollHeight; m.lastElementChild && m.lastElementChild.scrollIntoView({behavior:"smooth", block:"end"}); } }, 50);
 }
 function coachAnswer(q){
@@ -703,6 +718,73 @@ function coachAnswer(q){
   }
   if (/hi|hello|namaste|hey|kaise/.test(t) || t === "hi") return `Namaste boss 👋 Main tumhare asli numbers dekh ke bolta hoon. Neeche se kuch bhi chuno, ya channel ka naam likho (jaise "GTA").${F[0] ? `<br><br><b>Abhi sabse zaroori:</b> ${fl(F[0])}` : ""}`;
   return `Ye mujhe samajh nahi aaya. Main inpe jawab deta hoon: views kyun kam, paisa kab, ideas, best time, length, top videos, Instagram, ya kisi channel ka naam (Interview / Kahani / GTA).`;
+}
+
+/* ================= APPS: saare projects ek jagah (scan: 8 Dec 2026; sirf key ke NAAM, value kabhi nahi) ================= */
+const HUB_URL = "https://shubham-ai-hub.vercel.app";
+const APPS = [
+ {id:"studio", n:"Studio Dashboard + Studio Bot", ico:"🎬", what:"Ye app. 3 channels ke numbers, YouTube upload, Autopilot, Coach. Laptop bot Telegram se chalta hai.", stack:["HTML PWA","Python bot","GitHub Actions"], where:"Vercel: studio-dashboard · laptop bot · cloud backup (GitHub Actions)", repo:"reel-queue + kahani-reels", ai:["Coach (rules) → AI Hub"], keys:["BOT_TOKEN","CHAT_ID","YT_CLIENT_ID","YT_CLIENT_SECRET","PUBLORA_API_KEY","BRIDGE_SECRET","IG_TOKEN_* (aayega)"], url:"https://studio-dashboard-one-plum.vercel.app", flags:["Bot token screenshot mein dikha tha: laptop access milte hi badlo","Pairing secret bhi screenshot mein: rotate karo"]},
+ {id:"hub", n:"AI Hub", ico:"🧠", what:"Saare apps ka ek AI darwaza. Keys sirf yahan. Ek model fail ho to agla.", stack:["Vercel functions (Node)"], where:"Vercel: shubham-ai-hub", repo:"reel-queue/ai-hub", ai:["Gemini","Groq","OpenRouter (free)","DeepSeek (paid, band)"], keys:["HUB_TOKENS","GEMINI_API_KEY","GROQ_API_KEY","OPENROUTER_API_KEY"], url:HUB_URL+"/api/health", flags:[]},
+ {id:"health", n:"Health App (Shaadi Fit)", ico:"💪", what:"Fitness/health tracker, push notifications, daily cron.", stack:["Web PWA","Capacitor","Vercel"], where:"Vercel: health-app", repo:"Health-app", ai:["Gemini (4 keys rotate)","OpenRouter","DeepSeek"], keys:["GEMINI_API_KEY","GEMINI_API_KEY_2","OPENROUTER_API_KEY","DeepSeek","APP_PIN","CRON_SECRET","VAPID_*","REDIS_URL"], flags:["5 keys 'readable' (encrypted, sensitive nahi): GEMINI_API_KEY_2, OPENROUTER_API_KEY, DeepSeek, CRON_SECRET, VAPID_PRIVATE_KEY","Personal health data: free AI models pe mat bhejna"]},
+ {id:"jobsender", n:"Job Sender", ico:"📨", what:"Phone se job applications bhejna: mail padho, Send dabao, resume apne aap.", stack:["Vercel","GitHub Actions"], where:"Vercel: job-sender", repo:"job-sender", ai:["Gemini"], keys:["GEMINI_API_KEY","GMAIL_APP_PASSWORD","ADZUNA_APP_ID/KEY","JOOBLE_KEY","APP_PASSWORD","APP_KEY","SETUP_CODE","CRON_SECRET","VAPID_*","REDIS_URL"], flags:[]},
+ {id:"prep", n:"Prep Checklist (Seekho)", ico:"📚", what:"Learning platform + interview prep: lessons, code lab, AI tutor/judge.", stack:["Vercel","GitHub Actions"], where:"Vercel: prep-checklist", repo:"prep-checklist", ai:["Gemini (tutor + judge)","Claude (option)"], keys:["GEMINI_API_KEY","ANTHROPIC_API_KEY (code mein, Vercel pe nahi)","CRON_SECRET","VAPID_*","REDIS_URL"], flags:[]},
+ {id:"friday", n:"Friday (Android assistant)", ico:"🤖", what:"Voice assistant app, free LLMs with failover.", stack:["Android/Kotlin","GitHub Actions"], where:"Phone APK · Vercel: friday-android", repo:"friday-android", ai:["Gemini","Groq","OpenAI-format"], keys:["App ke andar user dalta hai"], flags:["Iska failover logic AI Hub jaisa hi hai: hub pe shift karo to keys phone se hat jayengi"]},
+ {id:"music", n:"Music Player", ico:"🎵", what:"Apni mp3 library, apne server se phone/laptop pe stream.", stack:["ASP.NET Core","Android","Vercel"], where:"Vercel: music-player", repo:"music-player", ai:[], keys:["R2_ACCESS_KEY_ID","R2_SECRET_ACCESS_KEY","RELEASES_CRON_KEY"], flags:[]},
+ {id:"watch", n:"Watchlist", ico:"🍿", what:"Movies/shows watchlist PWA.", stack:["Static PWA","Vercel functions"], where:"Vercel: watchlist", repo:"watchlist", ai:[], keys:["OMDB_KEY","TMDB_KEY (code mein, Vercel pe nahi)","REDIS_URL"], flags:["TMDB_KEY code use karta hai par Vercel pe set nahi: wo feature shayad band hai"]},
+ {id:"clip", n:"GTA Clip Bot", ico:"✂️", what:"Twitch stream dekh ke chat spike pe 9:16 captioned clip kaatta hai.", stack:["Python","FFmpeg","Whisper"], where:"Laptop", repo:"gta-vi / gta6-clip-watcher", ai:["Whisper (local)"], keys:["BOT_TOKEN","CHAT_ID","YT_API_KEY"], flags:["2 repos mein same code: ek band karo"]},
+ {id:"aqsoft", n:"Denials Command Center", ico:"🏥", what:"Assignment: practice manager ke liye denials dashboard.", stack:["React","Vite"], where:"Local", repo:"aqsoft-denials-command-center", ai:["Gemini"], keys:["GEMINI_API_KEY","POSTGRES_PASSWORD"], flags:[]},
+ {id:"port", n:"Portfolio sites", ico:"🌐", what:"Portfolio + freelance portfolio + GitHub profile.", stack:["Next.js","Tailwind"], where:"Vercel: shubham-modh, shubham-builds", repo:"portfolio, freelance-portfolio, modhshubham3", ai:[], keys:[], flags:[]},
+ {id:"hive", n:"Hive Media", ico:"🐝", what:"Agency website (coming soon).", stack:["Next.js"], where:"hivemedia.co.in", repo:"hivemedia", ai:[], keys:[], flags:[]},
+ {id:"store", n:"Demo Store", ico:"🛒", what:"Next.js store scaffold, Razorpay checkout.", stack:["Next.js"], where:"–", repo:"demo-store", ai:[], keys:["RAZORPAY_KEY_ID","RAZORPAY_KEY_SECRET"], flags:[]},
+ {id:"jobout", n:"Job Outbox", ico:"📤", what:"Job mails ka outbox (Job Sender ka purana/saathi).", stack:["–"], where:"–", repo:"job-outbox", ai:[], keys:["GMAIL_APP_PASSWORD"], flags:["Job Sender ke saath merge ho sakta hai"]},
+ {id:"mem", n:"Claude Memory", ico:"🗒️", what:"Projects ki yaadein / notes, Claude ke liye.", stack:["Markdown"], where:"GitHub", repo:"claude-memory", ai:[], keys:[], flags:[]},
+];
+function keyMap(){ const m = {}; for (const a of APPS) for (const k of a.keys){ const b = k.split(" ")[0]; (m[b] = m[b] || []).push(a.n.split(" (")[0]); } return Object.entries(m).sort((a,b)=>b[1].length-a[1].length || a[0].localeCompare(b[0])); }
+let HUBH = null;
+async function hubHealth(){ try{ const r = await fetch(HUB_URL+"/api/health", {cache:"no-store"}); HUBH = r.ok ? await r.json() : {err:r.status}; }catch(e){ HUBH = {err:e.message}; } if (TAB==="apps") render(); }
+function renderApps(el){
+  if (!HUBH) { HUBH = {loading:1}; hubHealth(); }
+  const km = keyMap(), shared = km.filter(([,a])=>a.length>1), flags = APPS.flatMap(a=>a.flags.map(f=>[a,f]));
+  const aiApps = APPS.filter(a=>a.ai.length).length, prov = HUBH && HUBH.providers ? Object.entries(HUBH.providers) : [];
+  el.innerHTML = `
+    ${head("🗂", "Apps HQ", "Saare apps, keys, AI aur unka flow: ek jagah", "linear-gradient(135deg,#00a888,#7a5cff)")}
+    <div class="kpis">
+      <div class="kpi" style="--k:var(--accent)"><i>📦</i>${N(APPS.length)}<span>apps / projects</span></div>
+      <div class="kpi" style="--k:#7a5cff"><i>🧠</i>${N(aiApps)}<span>mein AI laga hai</span></div>
+      <div class="kpi" style="--k:var(--warning)"><i>🔑</i>${N(km.length)}<span>alag keys/secrets</span></div>
+      <div class="kpi" style="--k:var(--critical)"><i>⚠️</i>${N(flags.length)}<span>dhyan dene wali baatein</span></div>
+    </div>
+    <h2>🧠 AI Hub <span class="h2-sub">saare apps ka ek AI</span></h2>
+    <div class="card">
+      ${HUBH && HUBH.providers ? `<div class="psteps" style="margin-bottom:10px">${prov.map(([n,p])=>`<div class="pstep" style="min-width:86px"><b style="font-size:14px">${p.configured?"✅":"⬜"} ${n}</b>${p.free?"free":"paid"}</div>`).join("")}</div>
+        <div class="muted">${prov.some(([,p])=>p.configured) ? `Chal raha hai. Order: ${esc(HUBH.order.join(" → "))}. Apps: ${esc((HUBH.apps||[]).join(", ")||"koi nahi")}` : "Hub live hai, par abhi koi key nahi daali. Neeche wale 3 steps karo."}</div>`
+        : `<div class="muted">${HUBH && HUBH.err ? "Hub se baat nahi hui ("+esc(HUBH.err)+")" : "Hub check ho raha hai…"}</div>`}
+      <ol class="ideas" style="margin-top:10px">
+        <li>Vercel → <b>health-app</b> → Settings → Environment Variables: <b>GEMINI_API_KEY_2</b> aur <b>OPENROUTER_API_KEY</b> ki value copy karo (ye dono wahan readable hain).</li>
+        <li>Vercel → <b>shubham-ai-hub</b> → Environment Variables mein daalo: <code>GEMINI_API_KEY</code>, <code>OPENROUTER_API_KEY</code>, aur <code>HUB_TOKENS</code> = <code>studio:</code> + koi lamba random password.</li>
+        <li>Redeploy dabao. Phir yahan ⚙ mein wahi password daalo → Coach asli AI ban jayega.</li></ol>
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="hubHealth()">↻ Hub check</button><button class="btn" onclick="setHubToken()">🔑 Hub token (is phone pe)</button></div>
+    </div>
+    ${flags.length ? `<h2>⚠️ Dhyan do</h2><div class="fgrid">${flags.map(([a,f])=>`<div class="fnd" style="--f:var(--warning)"><div class="fnd-h"><span class="fnd-i">${a.ico}</span><b>${esc(a.n)}</b></div><div class="fnd-w">${esc(f)}</div></div>`).join("")}</div>` : ""}
+    <h2>📦 Saare apps</h2>
+    <div class="fgrid">${APPS.map(a=>`<details class="card appc"><summary><span class="aico">${a.ico}</span><span style="flex:1;min-width:0"><b>${esc(a.n)}</b><br><span class="muted" style="font-size:12px">${esc(a.where)}</span></span>${a.ai.length?`<span class="st st-todo">AI</span>`:""}${a.flags.length?`<span class="st st-old">⚠ ${a.flags.length}</span>`:""}</summary>
+      <div class="kv" style="grid-template-columns:90px 1fr"><span>Kya hai</span><span>${esc(a.what)}</span><span>Stack</span><span>${a.stack.map(esc).join(" · ")}</span><span>Repo</span><span>${esc(a.repo)}</span><span>AI</span><span>${a.ai.length ? a.ai.map(esc).join(" · ") : "–"}</span><span>Keys</span><span>${a.keys.length ? a.keys.map(k=>`<code class="kchip">${esc(k)}</code>`).join(" ") : "–"}</span></div>
+      ${a.url ? `<a class="btn sm" style="display:inline-block;margin-top:10px" href="${esc(a.url)}" target="_blank" rel="noopener">Kholo ↗</a>` : ""}</details>`).join("")}</div>
+    <h2>🔑 Keys ka naksha <span class="h2-sub">kaunsi key kahan kahan</span></h2>
+    <div class="card"><table class="tbl"><tr><th>Key</th><th>Kitne apps</th></tr>${km.map(([k,a])=>`<tr><td><code class="kchip">${esc(k)}</code><div class="muted" style="font-size:11px">${esc(a.join(", "))}</div></td><td>${a.length > 1 ? `<b class="warn-t">${a.length}</b>` : a.length}</td></tr>`).join("")}</table>
+      <div class="muted" style="margin-top:8px">${shared.length} keys ek se zyada jagah lagi hain. AI wali keys hub mein shift hote hi baaki apps se hata sakte ho. Values yahan kabhi nahi dikhti: wo sirf Vercel mein rehti hain.</div></div>`;
+}
+function setHubToken(){ const t = prompt("AI Hub token (HUB_TOKENS mein 'studio:' ke baad wala). Sirf is phone mein save hoga:", store("studio_hub") || ""); if (t !== null){ store("studio_hub", t.trim()); toast(t.trim() ? "Hub token save ✅ Coach ab asli AI use karega" : "Hub token hataya"); render(); } }
+async function hubAsk(q){
+  const tok = store("studio_hub"); if (!tok) return null;
+  const D = DATA, F = coach(D).slice(0,6).map(f=>`- ${f.t}: ${f.why}`).join("\n"), E = earning(D).map(r=>`${LABEL[r.c]}: ${r.subs} subs, ${r.r?r.r.subs.toFixed(1):"?"} subs/din, ~${r.v90??"?"} views/90d`).join("; ");
+  const top = [...(D.videos||[])].filter(v=>v.privacy==="public").sort((a,b)=>b.views-a.views).slice(0,8).map(v=>`${LABEL[v.ch]} | ${v.title} | ${v.views} views | ${v.secs}s`).join("\n");
+  const sys = `Tum "Coach" ho: ek YouTube Shorts + Instagram growth strategist. Teen channels: Interview Chai (job interview tips), Kahaniyon Wali Raat (kahaniyan), Bawaal Moments (GTA). Hinglish mein, chhota, seedha, brutally honest jawab do. Har claim pe [Pakka]/[Lagta hai]/[Andaza] lagao. Focus: views, reach, earning. Ant mein 1-3 concrete actions.\nDATA:\nChannels: ${E}\nAuto-findings:\n${F}\nTop videos:\n${top}`;
+  const hist = CHAT.slice(-8).map(m=>({role: m.me ? "user" : "assistant", content: m.me ? m.h : String(m.h).replace(/<[^>]+>/g," ").slice(0,600)}));
+  const r = await fetch(HUB_URL+"/api/chat", {method:"POST", headers:{authorization:"Bearer "+tok, "content-type":"application/json"}, body: JSON.stringify({messages:[{role:"system", content:sys}, ...hist, {role:"user", content:q}], max_tokens:700})});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.error || ("hub "+r.status));
+  return {text:j.text, provider:j.provider};
 }
 
 /* ---------- Home v9 blocks ---------- */
