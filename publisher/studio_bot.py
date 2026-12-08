@@ -642,15 +642,19 @@ def autopilot():
         except Exception as e: log(f"autopilot error: {e}")
 
 def update():
-    ok = []
+    ok = []; base = RAW
+    try:   # pin to the newest commit: raw.githubusercontent caches a branch URL for ~5 min, a commit URL is always exact
+        sha = requests.get("https://api.github.com/repos/modhshubham3/reel-queue/commits/" + RAW.rsplit("/", 1)[1], headers={"Accept": "application/vnd.github.sha"}, timeout=30).text.strip()
+        if re.fullmatch(r"[0-9a-f]{40}", sha): base = RAW.rsplit("/", 1)[0] + "/" + sha; ok.append(f"version {sha[:7]}")
+    except Exception: pass
     for f in FILES:
         try:
-            r = requests.get(f"{RAW}/publisher/{f}", timeout=60); r.raise_for_status()
+            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status()
             (HERE / f).write_bytes(r.content); ok.append(f)
         except Exception as e: ok.append(f"{f} FAIL ({str(e)[:60]})")
     for f in ("meta.json", "queue.csv"):
         try:
-            r = requests.get(f"{RAW}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content); ok.append("week1/" + f)
+            r = requests.get(f"{base}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content); ok.append("week1/" + f)
         except Exception as e: ok.append(f"week1/{f} FAIL ({str(e)[:60]})")
     send("Update:\n" + "\n".join(ok) + "\n\nBot dobara chalu karne ke liye run_studio_bot.bat apne aap restart karega (agar wo chal raha hai).")
     if all("FAIL" not in x for x in ok): os._exit(3)   # supervisor (run_studio_bot.bat) restarts with the new code
