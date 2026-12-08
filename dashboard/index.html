@@ -897,7 +897,8 @@ function igSection(D){
   const reels = CH.flatMap(c => ((igs[c]||{}).media || []).map(m => ({...m, ch:c}))).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0, 8);
   return `<h2>📸 Instagram <span class="h2-sub">${esc(Object.values(igs).map(x=>x.at).filter(Boolean).sort().pop() || "")}</span></h2>
     <div class="igmini card">${CH.map(c => { const g = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${kfmt(g.followers)}</b><span>followers · ${kfmt(g.views30)} views/30d${g.reach30 != null ? " · reach "+kfmt(g.reach30) : ""}</span></div>`; }).join("")}</div>
-    ${reels.length ? `<div class="trend">${reels.map(m => `<a class="tcard" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener" style="--c:${COLOR[m.ch]}"><div class="tthumb ig">${m.thumb ? `<img loading="lazy" onerror="this.remove()" src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer">` : ""}<span class="tbadge">${kfmt(m.views)} views</span></div><div class="ttitle">${esc((m.caption||"").split("\n")[0])}</div><div class="tmeta"><i class="sw" style="background:${COLOR[m.ch]}"></i>${LABEL[m.ch]} · ❤${kfmt(m.likes)} 💬${kfmt(m.comments)}</div></a>`).join("")}</div>` : ""}`;
+    ${reels.length ? `<div class="trend">${reels.map(m => `<a class="tcard" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener" style="--c:${COLOR[m.ch]}"><div class="tthumb ig">${m.thumb ? `<img loading="lazy" onerror="this.remove()" src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer">` : ""}<span class="tbadge">${kfmt(m.views)} views</span></div><div class="ttitle">${esc((m.caption||"").split("\n")[0])}</div><div class="tmeta"><i class="sw" style="background:${COLOR[m.ch]}"></i>${LABEL[m.ch]} · ❤${kfmt(m.likes)} 💬${kfmt(m.comments)}</div></a>`).join("")}</div>` : ""}
+    <button class="btn" style="width:100%;margin-top:10px" onclick="AP='ig';store('studio_ap',AP);go('analysis')">📸 Poora Instagram analysis →</button>`;
 }
 function go(t){ TAB = t; store("studio_tab", t); render(); window.scrollTo(0,0); }
 
@@ -943,7 +944,59 @@ function renderVideos(el){
   const q = $("#vq"); q.oninput = () => { VF.q = q.value; clearTimeout(q.h); q.h = setTimeout(()=>{ render(); const n=$("#vq"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }, 350); };
 }
 
+let AP = store("studio_ap") || "yt", IGF = {ch:"all", sort:"views"};
+const platTabs = () => `<div class="chips" style="margin-bottom:10px"><button class="chip ${AP==="yt"?"on":""}" onclick="AP='yt';store('studio_ap',AP);render()">▶️ YouTube</button><button class="chip ${AP==="ig"?"on":""}" onclick="AP='ig';store('studio_ap',AP);render()">📸 Instagram</button></div>`;
+const IST_H = iso => (new Date(Date.parse(iso) + 330*60e3)).getUTCHours();
+function igRows(){ const g = DATA.ig_stats || {}; return CH.flatMap(c => ((g[c]||{}).media || []).map(m => ({...m, ch:c, er: m.views ? ((m.likes||0)+(m.comments||0)+(m.saved||0)+(m.shares||0))/m.views*100 : null}))); }
+function renderIgAnalysis(el){
+  const g = DATA.ig_stats || {}, acc = CH.filter(c => g[c] && g[c].api), R = igRows(), withV = R.filter(m => m.views != null);
+  if (!acc.length){ el.innerHTML = `${head("📸","Instagram Analysis","Har reel ka haal","linear-gradient(135deg,#feda75,#d62976,#4f5bd5)")}${platTabs()}<div class="card muted">Instagram abhi juda nahi. My HQ → More → 📸 Instagram jodo.</div>`; return; }
+  const sum = k => acc.reduce((a,c)=>a+(+((g[c].acc30||{})[k] ?? (k==="views"?g[c].views30:k==="reach"?g[c].reach30:0)) || 0),0);
+  const fol = acc.reduce((a,c)=>a+(g[c].followers||0),0), v30 = sum("views"), r30 = sum("reach"), pv = sum("profile_views"), eng = sum("accounts_engaged"), inter = sum("total_interactions");
+  const avgV = Math.round(avg(withV.map(m=>m.views))), erAll = withV.length ? withV.reduce((a,m)=>a+(m.likes||0)+(m.comments||0)+(m.saved||0)+(m.shares||0),0) / Math.max(1, withV.reduce((a,m)=>a+m.views,0)) * 100 : 0;
+  const chAvg = acc.map(c=>{ const x = withV.filter(m=>m.ch===c); return {label:LABEL[c], value:Math.round(avg(x.map(m=>m.views))), color:COLOR[c], n:x.length}; });
+  const hrs = [["Subah 6-12",6,12],["Dopahar 12-17",12,17],["Shaam 17-21",17,21],["Raat 21-6",21,30]].map(([l,a,b])=>{ const x = withV.filter(m=>{ let h = IST_H(m.at); if (h < 6) h += 24; return h>=a && h<b; }); return {label:l, value:Math.round(avg(x.map(m=>m.views))), n:x.length}; });
+  const sorted = [...withV].sort((a,b)=>b.views-a.views), top3 = sorted.slice(0,3), bot3 = sorted.slice(-3).reverse();
+  const perDay = {}; for (const m of R){ const k = m.ch+"|"+String(m.at).slice(0,10); perDay[k] = (perDay[k]||0)+1; }
+  const dump = Object.entries(perDay).filter(([k,n])=>n>=4).sort((a,b)=>b[1]-a[1])[0];
+  const breakout = sorted[0] && avgV ? sorted[0].views / avgV : 0;
+  const ins = [];
+  if (breakout >= 2.5) ins.push(["🚀", `Ek reel ${breakout.toFixed(1)}x chala`, `"${esc((sorted[0].caption||"").split("\n")[0].slice(0,60))}" (${nf(sorted[0].views)} views). Isi hook/topic ke 3 aur banao.`]);
+  if (dump) ins.push(["⚠️", `${LABEL[dump[0].split("|")[0]]}: ek din mein ${dump[1]} reels`, "Ek saath dump karne se har reel ko kam test audience milti hai aur followers spam samajhte hain. Roz 1-2, alag time pe."]);
+  if (fol && v30) ins.push(["🧲", `${v30 ? (fol/v30*1000).toFixed(1) : 0} followers / 1000 views`, "Log dekh rahe hain par follow nahi kar rahe. Har reel ke end pe ek wajah do follow karne ki (series: 'Part 2 kal')."]);
+  if (withV.length) ins.push(["💬", `Engagement ${erAll.toFixed(1)}%`, erAll < 3 ? "Kam hai. Caption ki pehli line sawaal ho, aur comment mein ek simple poll (1 ya 2)." : "Theek hai: jin reels pe comments aaye, unka format repeat karo."]);
+  const bestH = hrs.filter(h=>h.n>=3).sort((a,b)=>b.value-a.value)[0]; if (bestH) ins.push(["⏰", `Best time: ${bestH.label}`, `avg ${nf(bestH.value)} views (${bestH.n} reels). Data kam ho to bharosa kam.`]);
+  let L = withV.filter(m => IGF.ch==="all" || m.ch===IGF.ch);
+  L = L.sort((a,b)=> IGF.sort==="new" ? String(b.at).localeCompare(String(a.at)) : IGF.sort==="er" ? (b.er||0)-(a.er||0) : IGF.sort==="likes" ? (b.likes||0)-(a.likes||0) : (b.views||0)-(a.views||0));
+  const ch2 = (k,v,l)=>`<button class="chip ${IGF[k]===v?"on":""}" onclick="IGF.${k}='${v}';render()">${l}</button>`;
+  const vmax = Math.max(1, ...L.map(m=>m.views||0));
+  const row = m => `<a class="vrow" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><i class="bar" style="background:${COLOR[m.ch]}"></i><div style="min-width:0"><div class="t">${esc((m.caption||"(no caption)").split("\n")[0].slice(0,90))}</div><div class="m">${LABEL[m.ch]} · ${esc(String(m.at).slice(0,10))} ${String(IST_H(m.at)).padStart(2,"0")}:00 · reach ${kfmt(m.reach)} · ❤${nf(m.likes)} 💬${nf(m.comments)}${m.saved!=null?` 🔖${nf(m.saved)}`:""}${m.shares!=null?` ↗${nf(m.shares)}`:""}${m.er!=null?` · ${m.er.toFixed(1)}%`:""}</div><div style="height:4px;background:var(--line);border-radius:3px;margin-top:5px"><div style="height:4px;width:${Math.round((m.views||0)/vmax*100)}%;background:${COLOR[m.ch]};border-radius:3px"></div></div></div><div class="n">${kfmt(m.views)}<small class="muted">views</small></div></a>`;
+  el.innerHTML = `${head("📸","Instagram Analysis","Har reel: views, reach, likes, saves, shares","linear-gradient(135deg,#feda75,#d62976,#4f5bd5)")}${platTabs()}
+    <div class="kpis">
+      <div class="kpi" style="--k:#e1306c"><i>👥</i>${N(fol)}<span>followers</span></div>
+      <div class="kpi" style="--k:#7a5cff"><i>👀</i>${N(v30,"k")}<span>views · 30 din</span></div>
+      <div class="kpi" style="--k:#338ced"><i>📡</i>${N(r30,"k")}<span>reach · 30 din</span></div>
+      <div class="kpi" style="--k:var(--good)"><i>🎯</i>${N(avgV)}<span>avg views / reel</span></div>
+      ${pv?`<div class="kpi" style="--k:#ffb020"><i>🪪</i>${N(pv)}<span>profile visits · 30 din</span></div>`:""}
+      ${eng?`<div class="kpi" style="--k:#00a888"><i>🤝</i>${N(eng)}<span>engaged accounts</span></div>`:""}
+    </div>
+    <h2>💡 Kya chal raha hai, kya nahi</h2>
+    <div class="insights">${ins.map(i=>`<div class="ins"><span class="e">${i[0]}</span><b>${i[1]}</b><span>${i[2]}</span></div>`).join("") || `<div class="card muted">Thoda aur data aane do.</div>`}</div>
+    <h2>Har account</h2>
+    <div class="fgrid">${acc.map(c=>{ const a = g[c], t = a.acc30 || {}, x = withV.filter(m=>m.ch===c); return `<div class="card" style="border-left:4px solid ${COLOR[c]}"><b>${LABEL[c]}</b> <span class="muted">@${esc(a.username||"")}</span>
+      <div class="kv" style="grid-template-columns:1fr auto;margin-top:8px"><span>Followers</span><b>${nf(a.followers)}</b><span>Posts</span><b>${nf(a.posts)}</b><span>Views (30d)</span><b>${kfmt(t.views ?? a.views30)}</b><span>Reach (30d)</span><b>${kfmt(t.reach ?? a.reach30)}</b>${t.profile_views!=null?`<span>Profile visits</span><b>${nf(t.profile_views)}</b>`:""}${t.total_interactions!=null?`<span>Interactions</span><b>${nf(t.total_interactions)}</b>`:""}<span>Avg views/reel</span><b>${nf(Math.round(avg(x.map(m=>m.views))))}</b><span>Best reel</span><b>${kfmt(Math.max(0,...x.map(m=>m.views||0)))}</b></div></div>`; }).join("")}</div>
+    <h2>Avg views / reel (account)</h2><div class="card">${hbars(chAvg)}</div>
+    <h2>Post time vs views (IST)</h2><div class="card">${hbars(hrs.filter(h=>h.n))}<div class="muted" style="margin-top:6px">${hrs.map(h=>h.label+": "+h.n).join(" · ")} reels</div></div>
+    <h2>🏆 Top 3 vs 🧊 Bottom 3 (hook seekho)</h2>
+    <div class="card"><div class="muted" style="margin-bottom:6px">Top ke pehle line (hook) dekho: kya common hai? Bottom wale mein kya missing hai?</div>${top3.map(row).join("")}<div style="border-top:1px dashed var(--line);margin:8px 0"></div>${bot3.map(row).join("")}</div>
+    <h2>Saare reels <span class="h2-sub">${L.length}</span></h2>
+    <div class="chips">${ch2("ch","all","Sab")}${acc.map(c=>ch2("ch",c,LABEL[c])).join("")}</div>
+    <div class="chips">${ch2("sort","views","Views")}${ch2("sort","er","Engagement %")}${ch2("sort","likes","Likes")}${ch2("sort","new","Naye")}</div>
+    <div class="card">${L.map(row).join("") || `<div class="empty">Views abhi nahi aaye.</div>`}</div>
+    <div class="muted" style="font-size:12px;margin:8px 0">Data: Meta API, har account ke last 30 reels · ${esc(Object.values(g).map(x=>x.at).filter(Boolean).sort().pop()||"")} UTC · 15 min mein refresh</div>`;
+}
 function renderAnalysis(el){
+  if (AP === "ig") return renderIgAnalysis(el);
   const S = DATA.series || [], V = DATA.videos || [];
   const ser = metric => CH.map(ch=>({key:ch, label:LABEL[ch], color:COLOR[ch], pts:S.filter(h=>h.ch[ch]).map(h=>[h.ts, h.ch[ch][metric]])})).filter(s=>s.pts.length);
   const mat = V.filter(matured);
@@ -957,7 +1010,7 @@ function renderAnalysis(el){
   const bCh = best(chAvg), bLen = best(buckets), bWk = best(wrows);
   const topV = [...V].sort((a,b)=>b.views-a.views)[0];
   el.innerHTML = `
-    ${head("▥", "Analysis", "Numbers ke peeche ki kahani: kya kaam kar raha hai", "linear-gradient(135deg,#7a5cff,#338ced)")}
+    ${head("▥", "Analysis", "Numbers ke peeche ki kahani: kya kaam kar raha hai", "linear-gradient(135deg,#7a5cff,#338ced)")}${platTabs()}
     <div class="kpis">
       <div class="kpi" style="--k:#7a5cff"><i>👥</i>${N(subs)}<span>YT subscribers</span></div>
       <div class="kpi" style="--k:var(--s-interview)"><i>👀</i>${N(views,"k")}<span>kul YT views</span></div>
@@ -981,14 +1034,14 @@ function renderAnalysis(el){
     <h2>Report (bot ka analysis)</h2>
     <div class="card"><pre class="report">${esc(DATA.report || "Report abhi nahi bani. 'Fresh report' dabao.")}</pre></div>
     <div class="row"><button class="btn" onclick="sendCmd('report fresh','Fresh report')">Fresh report banao</button></div>
-    <h2>Instagram numbers (haath se)</h2>
+    ${CH.some(c=>((DATA.ig_stats||{})[c]||{}).api) ? `<button class="btn primary" style="width:100%;margin-top:14px" onclick="AP='ig';store('studio_ap',AP);render();scrollTo(0,0)">📸 Poora Instagram analysis dekho</button>` : `<h2>Instagram numbers (haath se)</h2>
     <div class="card">
       <div class="muted" style="margin-bottom:8px">Instagram ka API nahi juda, isliye Insights se dekh ke yahan daalo. Report mein judega.</div>
       <div class="row"><select id="igc" style="width:auto">${CH.map(c=>`<option value="${c}">${LABEL[c]}</option>`).join("")}</select>
       <input id="igf" type="number" inputmode="numeric" placeholder="Followers" style="width:120px"><input id="igv" type="number" inputmode="numeric" placeholder="Views (30 din)" style="width:140px">
       <button class="btn" onclick="igset()">Save</button></div>
       <div class="muted" style="margin-top:8px">${CH.map(c=>{ const x=(DATA.ig_stats||{})[c]; return x ? `${LABEL[c]}: ${nf(x.followers)} followers, ${nf(x.views30)} views (${esc(x.at)})` : ""; }).filter(Boolean).join(" · ")}</div>
-    </div>`;
+    </div>`}`;
 }
 function igset(){ const c=$("#igc").value, f=$("#igf").value.trim(), v=$("#igv").value.trim(); if (!/^\d+$/.test(f) || !/^\d+$/.test(v)) return toast("Dono number bharo"); sendCmd(`igset ${c} ${f} ${v}`, `Instagram ${LABEL[c]}: ${f} / ${v}`); }
 
