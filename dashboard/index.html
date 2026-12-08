@@ -204,6 +204,18 @@ section.tab.anim .dcol:nth-child(2) .dstack{animation-delay:.05s} section.tab.an
 section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.anim .dcol:nth-child(6) .dstack{animation-delay:.25s} section.tab.anim .dcol:nth-child(7) .dstack{animation-delay:.3s}
 .msrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ms{display:grid;justify-items:center;text-align:center;gap:3px}.ms b{font-size:14px}.ms span{font-size:11px;color:var(--text-2)}
+.fgrid{display:grid;gap:10px}
+.fnd{background:linear-gradient(160deg,color-mix(in srgb,var(--f) 10%,var(--surface-1)),var(--surface-1) 65%);border:1px solid var(--line);border-left:4px solid var(--f);border-radius:16px;padding:12px 13px;display:grid;gap:6px}
+.fnd-h{display:flex;gap:8px;align-items:flex-start}.fnd-h b{font-size:15px;line-height:1.3}.fnd-i{font-size:20px;line-height:1}
+.fnd-w{font-size:13px;color:var(--text-2)}.fnd-x{font-size:13px;background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px}
+.fnd-t{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-3)}
+.ideas{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.chat .msgs{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;padding:2px 2px 10px}
+.msg{background:var(--surface-2);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;max-width:92%;align-self:flex-start;animation:rise .35s ease both}
+.msg.me{background:linear-gradient(135deg,#338ced,#7a5cff);border-radius:14px 14px 4px 14px;align-self:flex-end;color:#fff}
+.msg ul{margin:6px 0;padding-left:18px}.msg li{margin:3px 0}
+.qchips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px}
+nav button{font-size:10px}
 @media (prefers-reduced-motion: reduce){*,*::before{animation:none!important;transition:none!important}}
 @media (max-width:420px){.hero-num{font-size:38px}.hero-side{gap:12px}.igmini b{font-size:17px}}
 
@@ -219,6 +231,7 @@ section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.ani
 
 <main>
   <section class="tab on" id="t-home"></section>
+  <section class="tab" id="t-coach"></section>
   <section class="tab" id="t-videos"></section>
   <section class="tab" id="t-analysis"></section>
   <section class="tab" id="t-post"></section>
@@ -227,6 +240,7 @@ section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.ani
 
 <nav>
   <button data-t="home" class="on"><b>⌂</b>Home</button>
+  <button data-t="coach"><b>🧠</b>Coach</button>
   <button data-t="videos"><b>▶</b>Videos</button>
   <button data-t="analysis"><b>▥</b>Analysis</button>
   <button data-t="post"><b>⇪</b>Post</button>
@@ -433,7 +447,7 @@ function render(){
         <li>Telegram <b>/friday</b> wali line dobara ⚙ mein paste karo (purani line galat ho sakti hai).</li>
         <li>"Error" mein <i>Failed to fetch</i> ho to ad-blocker / Brave shield is site ke liye band karo.</li></ol>
       <div class="row"><button class="btn primary" onclick="load()">Dobara try</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Raw status kholo</a></div></div>`; return; }
-  ({home:renderHome, videos:renderVideos, analysis:renderAnalysis, post:renderPost, log:renderLog})[TAB](el);
+  ({home:renderHome, coach:renderCoach, videos:renderVideos, analysis:renderAnalysis, post:renderPost, log:renderLog})[TAB](el);
   const fresh2 = render.last !== TAB || !render.done; render.last = TAB; render.done = true;
   if (fresh2){ el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(render.h); render.h = setTimeout(()=>el.classList.remove("anim"), 1600); }
   countUp(el, fresh2);
@@ -514,6 +528,7 @@ function renderHome(el){
       <div class="hero-foot"><span>Numbers: ${esc(D.stats_at || "–")}</span><button class="mini" onclick="sendCmd('stats','Naye YouTube numbers')">↻ Naye numbers</button></div>
     </div>
     ${homeKpis(D, s7)}
+    ${(()=>{ const F = coach(D).filter(f=>f.sev!=="info").slice(0,2); return F.length ? `<h2>🧠 Coach ka kehna <span class="h2-sub">khud ka analysis</span></h2><div class="fgrid">${F.map(fcard).join("")}</div><button class="btn primary" style="width:100%;margin-top:8px" onclick="go('coach')">🧠 Poora analysis + chat kholo</button>` : ""; })()}
     ${tasks.length ? `<h2>Aaj kya karna hai</h2><div class="tasks">${tasks.map(t => `<div class="task task-${t.lvl}"><span class="task-ico">${t.ico}</span><div class="task-txt"><b>${esc(t.t)}</b><span>${esc(t.s)}</span></div>${t.act ? `<button class="btn primary sm" onclick="sendCmd('${t.act[0]}','${esc(t.act[1])}')">${esc(t.act[1])}</button>` : t.tab ? `<button class="btn sm" onclick="go('${t.tab}')">Kholo</button>` : ""}</div>`).join("")}</div>` : ""}
     ${dailyChart(D)}
     ${milestones(D)}
@@ -526,6 +541,170 @@ function renderHome(el){
     <div class="chgrid">${CH.map(chCard).join("")}</div>
     ${igSection(D)}`;
 }
+/* ================= COACH: khud analysis, ideas, earning roadmap, chat (free, tumhare data se) ================= */
+const SEV = {bad:["Problem","var(--critical)"], warn:["Dhyan do","var(--warning)"], good:["Chal raha hai","var(--good)"], info:["Info","var(--accent)"]};
+function conf(n){ return n >= 20 ? "Pakka" : n >= 8 ? "Lagta hai" : "Andaza"; }
+const hourIST = v => new Date(Date.parse(v.published + "Z")).getHours();
+const partNo = v => { const m = /part\s*(\d+)/i.exec(v.title || ""); return m ? +m[1] : null; };
+function dayViews(D){
+  const S = D.series || []; if (S.length < 3) return [];
+  const at = (t, c) => { const h = [...S].reverse().find(x => x.ts <= t && x.ch[c]); return h ? h.ch[c].views : null; };
+  const mid = new Date(); mid.setHours(0,0,0,0); const out = [];
+  for (let i = 7; i >= 1; i--){ const a = mid.getTime()/1000 - i*86400, b = a + 86400;
+    out.push(CH.reduce((s,c)=>{ const x = at(a,c), y = at(b,c); return s + ((x==null||y==null) ? 0 : Math.max(0, y-x)); }, 0)); }
+  return out;   // last 7 FULL days, oldest first
+}
+function chRate(D, c){
+  const S = (D.series || []).filter(h => h.ch[c]); if (S.length < 2) return null;
+  const a = S[0], b = S[S.length-1], days = Math.max(0.5, (b.ts - a.ts)/86400);
+  return {subs: (b.ch[c].subs - a.ch[c].subs)/days, views: (b.ch[c].views - a.ch[c].views)/days, days};
+}
+function coach(D){
+  const V = (D.videos || []).filter(v => v.privacy === "public" && v.published), mat = V.filter(matured), F = [];
+  const A = mat.length ? avg(mat.map(v=>v.views)) : 0;
+  if (mat.length < 6) F.push({sev:"info", ico:"⏳", t:"Data abhi kam hai", why:`Sirf ${mat.length} public videos 3+ din purane hain. Analysis jitna data, utna pakka.`, fix:"Roz post karte raho. 1-2 hafte mein ye coach zyada sahi bolega.", n:mat.length});
+  // 1. zero views
+  const zero = mat.filter(v=>v.views <= 2), zp = mat.length ? zero.length/mat.length : 0;
+  if (mat.length >= 6 && zp > 0.15) F.push({sev:"bad", ico:"🧊", t:`${Math.round(zp*100)}% videos ko 0-2 views mile`, why:"YouTube ne inhe test audience ko dikhaya hi nahi. Aam wajah: ek channel pe ek din mein bahut upload, pehle 1 second mein hook nahi, ya har video ek jaisa (template/AI jaisa) lagna.", fix:"Ek channel pe din mein max 2 Shorts. Pehle frame pe bada text + sawaal. Har video ka pehla line alag rakho.", n:mat.length, w:5});
+  // 2. channel gap
+  const byCh = CH.map(c=>{ const x = mat.filter(v=>v.ch===c); return {c, n:x.length, a:avg(x.map(v=>v.views))}; }).filter(x=>x.n>=3).sort((a,b)=>b.a-a.a);
+  if (byCh.length >= 2){ const b = byCh[0], w = byCh[byCh.length-1];
+    if (b.a > w.a*1.8) F.push({sev:"warn", ico:"⚖️", t:`${LABEL[w.c]} pichhe: ${nf(Math.round(w.a))} vs ${LABEL[b.c]} ${nf(Math.round(b.a))} avg views`, why:`${LABEL[b.c]} ka format ${(b.a/Math.max(w.a,1)).toFixed(1)}x zyada chal raha hai.`, fix:`${LABEL[w.c]} pe ${LABEL[b.c]} jaisa hook aur length try karo. 2 hafte mein na sudhre to time ${LABEL[b.c]} pe lagao.`, n:b.n+w.n, w:4});
+    F.push({sev:"good", ico:"🏆", t:`${LABEL[b.c]} sabse strong channel`, why:`Avg ${nf(Math.round(b.a))} views/video (${b.n} videos).`, fix:`Yahan posting band mat karna. Iske top videos ke sequel banao.`, n:b.n, w:1}); }
+  // 3. length
+  const LB = [["30 sec se kam",0,30],["30-60 sec",30,61],["1-2 min",61,121],["2 min+",121,1e9]].map(([l,a,b])=>{ const x = mat.filter(v=>v.secs>=a && v.secs<b); return {l, n:x.length, a:avg(x.map(v=>v.views))}; }).filter(x=>x.n>=3).sort((a,b)=>b.a-a.a);
+  if (LB.length >= 2 && LB[0].a > LB[LB.length-1].a*1.3) F.push({sev:"good", ico:"⏱️", t:`${LB[0].l} wale videos best (${nf(Math.round(LB[0].a))} avg)`, why:`${LB[LB.length-1].l} wale sirf ${nf(Math.round(LB[LB.length-1].a))} avg.`, fix:`Naye videos ${LB[0].l} mein rakho. Lamba ho to kaat do.`, n:LB[0].n+LB[LB.length-1].n, w:3, key:"length"});
+  // 4. time of day
+  const HB = [["Subah 6-11",6,11],["Dopahar 11-4",11,16],["Shaam 4-8",16,20],["Raat 8-12",20,24],["Late night",0,6]].map(([l,a,b])=>{ const x = mat.filter(v=>{ const h = hourIST(v); return h>=a && h<b; }); return {l, n:x.length, a:avg(x.map(v=>v.views))}; }).filter(x=>x.n>=3).sort((a,b)=>b.a-a.a);
+  if (HB.length >= 2) F.push({sev: HB[0].a > HB[HB.length-1].a*1.4 ? "good" : "info", ico:"🕒", t:`Best time: ${HB[0].l} (${nf(Math.round(HB[0].a))} avg)`, why:`Sabse kam: ${HB[HB.length-1].l} (${nf(Math.round(HB[HB.length-1].a))} avg).`, fix:`Schedule ${HB[0].l} ki taraf khiskao.`, n:HB[0].n+HB[HB.length-1].n, w:2, key:"time"});
+  // 5. parts drop-off
+  const p1 = mat.filter(v=>partNo(v)===1), p2 = mat.filter(v=>partNo(v)>=2);
+  if (p1.length >= 3 && p2.length >= 3){ const a1 = avg(p1.map(v=>v.views)), a2 = avg(p2.map(v=>v.views));
+    if (a2 < a1*0.6) F.push({sev:"bad", ico:"✂️", t:`Part 2+ pe views ${Math.round((1-a2/Math.max(a1,1))*100)}% gir jaate hain`, why:`Part 1 avg ${nf(Math.round(a1))}, Part 2+ avg ${nf(Math.round(a2))}. Shorts feed mein Part 2 akela dikhta hai, bina Part 1 ke samajh nahi aata.`, fix:"Har Short apne aap mein poori kahani ho (standalone). Parts banane ho to har part ke start mein 3 sec recap.", n:p1.length+p2.length, w:4}); }
+  // 6. title: question
+  const tq = mat.filter(v=>/\?/.test(v.title)), tn = mat.filter(v=>!/\?/.test(v.title));
+  if (tq.length >= 3 && tn.length >= 3){ const a = avg(tq.map(v=>v.views)), b = avg(tn.map(v=>v.views));
+    if (a > b*1.3) F.push({sev:"good", ico:"❓", t:`Sawaal wale title ${Math.round((a/b-1)*100)}% zyada chalte hain`, why:`"?" wale: ${nf(Math.round(a))} avg, baaki: ${nf(Math.round(b))}.`, fix:"Har title sawaal ya curiosity gap pe khatam karo.", n:tq.length+tn.length, w:2});
+    else if (b > a*1.3) F.push({sev:"info", ico:"❓", t:"Sawaal wale title kam chal rahe", why:`"?" wale: ${nf(Math.round(a))} avg, baaki: ${nf(Math.round(b))}.`, fix:"Seedhe, bold statement wale title try karo.", n:tq.length+tn.length, w:1}); }
+  // 7. engagement
+  const tv = mat.reduce((s,v)=>s+v.views,0), te = mat.reduce((s,v)=>s+v.likes+v.comments,0);
+  if (tv > 200){ const er = te/tv*100;
+    F.push(er < 3 ? {sev:"warn", ico:"💬", t:`Engagement kam: ${er.toFixed(1)}% (like+comment / views)`, why:"Algorithm dekhta hai log react kar rahe ya nahi. 4%+ achha maana jaata hai.", fix:"End pe ek sawaal: 'Tum hote to kya karte? Comment karo'. Pinned comment mein bhi sawaal.", n:mat.length, w:3}
+                  : {sev:"good", ico:"💬", t:`Engagement achha: ${er.toFixed(1)}%`, why:"Log react kar rahe hain, ye algorithm ko pasand hai.", fix:"Comments ka jawab do: reply se dobara push milta hai.", n:mat.length, w:1}); }
+  // 8. momentum
+  const dv = dayViews(D);
+  if (dv.length === 7 && dv.some(x=>x)){ const last2 = (dv[5]+dv[6])/2, prev = avg(dv.slice(0,5));
+    if (prev && last2 < prev*0.65) F.push({sev:"bad", ico:"📉", t:`Views gir rahe: kal-parson ${nf(Math.round(last2))}/din vs pehle ${nf(Math.round(prev))}/din`, why:"Ya to posting ruki, ya naye videos test mein fail ho rahe.", fix:"Aaj 1 naya, strong hook wala Short daalo. Pichhle top video ka sequel best bet hai.", n:7, w:5});
+    else if (prev && last2 > prev*1.4) F.push({sev:"good", ico:"📈", t:`Momentum: views ${Math.round((last2/prev-1)*100)}% upar`, why:`Kal-parson ${nf(Math.round(last2))}/din vs pehle ${nf(Math.round(prev))}/din.`, fix:"Jo abhi chal raha hai usi type ka aur daalo, abhi gap mat karo.", n:7, w:2}); }
+  // 9. frequency
+  const wk = Date.now() - 7*864e5;
+  for (const c of CH){ const n7 = V.filter(v=>v.ch===c && Date.parse(v.published+"Z") > wk).length;
+    if (n7 < 4) F.push({sev:"warn", ico:"🐢", t:`${LABEL[c]}: 7 din mein sirf ${n7} video live`, why:"Shorts mein consistency = reach. Gap aate hi algorithm bhool jaata hai.", fix:"Roz kam se kam 1. Autopilot ON rakho.", n:7, w:3});
+    else if (n7 > 21) F.push({sev:"warn", ico:"🌊", t:`${LABEL[c]}: 7 din mein ${n7} video (3+/din)`, why:"Bahut zyada upload apne hi videos ki reach kha jaata hai.", fix:"Din mein 1-2 rakho, baaki aage schedule karo.", n:7, w:3}); }
+  const order = {bad:0, warn:1, good:2, info:3};
+  return F.sort((a,b)=>order[a.sev]-order[b.sev] || (b.w||0)-(a.w||0));
+}
+function earning(D){
+  const cs = D.channel_stats || {};
+  const rows = CH.map(c=>{ const s = (cs[c]||{}).subs || 0, r = chRate(D, c);
+    const eta = (goal) => s >= goal ? 0 : (r && r.subs > 0.05 ? Math.ceil((goal - s)/r.subs) : null);
+    return {c, subs:s, r, v90: r ? Math.max(0, Math.round(r.views*90)) : null, e500:eta(500), e1000:eta(1000)}; });
+  return rows;
+}
+const etaTxt = d => d === 0 ? "✅ ho gaya" : d == null ? "is speed pe: kabhi nahi" : d > 730 ? "2+ saal" : d > 60 ? Math.round(d/30)+" mahine" : d+" din";
+const IDEAS = {
+  interview:["SQL ke 3 sawaal jo 90% freshers fail karte hain","'Apne baare mein batao' ka perfect 20-sec jawab","HR ne salary poochi: 1 line jo offer badha de","Resume ki 3 galtiyan jo turant reject karwati hain","Java vs Python: interview mein kya bolein","'Aapki weakness kya hai?' ka smart jawab"],
+  kahani:["Birbal ki sabse chalak chaal: 60 sec","Panchatantra: 1 minute, 1 seekh","Raat ki darawni kahani: aakhri line pe twist","Tenali ne raja ko kaise bachaya","Lalach ka phal: dadi ki kahani","Ek seedhi si kahani jiska end koi guess na kar sake"],
+  gta:["GTA VI ke 3 leaks jo sach nikle","GTA mein sabse funny fail: 30 sec","Vice City vs GTA VI map: kitna bada?","Police se bachne ki 3 tricks","GTA ka sabse ajeeb glitch","GTA VI release date: ab tak kya pata hai"]};
+function ideasFor(D, c){
+  const V = (D.videos||[]).filter(v=>v.privacy==="public" && v.ch===c).sort((a,b)=>b.views-a.views).slice(0,2);
+  const fromTop = V.filter(v=>v.views>0).map(v=>`Sequel: "${String(v.title).replace(/\s*\(?part\s*\d+\)?/i,"").slice(0,48)}" jaisa naya topic (ye ${nf(v.views)} views laaya)`);
+  return [...fromTop, ...IDEAS[c].slice(0, 5 - fromTop.length)];
+}
+function fcard(f){ const [lbl, col] = SEV[f.sev];
+  return `<div class="fnd" style="--f:${col}"><div class="fnd-h"><span class="fnd-i">${f.ico}</span><b>${esc(f.t)}</b></div>
+    <div class="fnd-w">${esc(f.why)}</div><div class="fnd-x">👉 ${esc(f.fix)}</div>
+    <div class="fnd-t"><span class="st" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}">${lbl}</span><span>${conf(f.n)} · ${f.n} data points</span></div></div>`; }
+let CHAT = store("studio_chat") || [];
+function renderCoach(el){
+  const D = DATA, F = coach(D), E = earning(D), cs = D.channel_stats || {};
+  const bad = F.filter(f=>f.sev==="bad").length, warn = F.filter(f=>f.sev==="warn").length, good = F.filter(f=>f.sev==="good").length;
+  const health = Math.max(5, Math.min(100, 70 - bad*18 - warn*7 + good*6));
+  const best = E.reduce((a,b)=>b.subs>a.subs?b:a, E[0]);
+  el.innerHTML = `
+    ${head("🧠", "Coach", "Khud analyse karta hai: views kyun kam, kya badlo, paisa kab", "linear-gradient(135deg,#ff6fb5,#7a5cff)")}
+    <div class="runway" style="display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center">
+      ${ring(health, 100, health >= 70 ? "var(--good)" : health >= 45 ? "var(--warning)" : "var(--critical)", 86, health)}
+      <div><div class="lbl">Growth health score</div><div style="font-size:20px;font-weight:800">${health >= 70 ? "Sahi raste pe 🚀" : health >= 45 ? "Sudhaar chahiye ⚠️" : "Abhi kuch toot raha hai 🔧"}</div>
+      <div class="lbl">${bad} problem · ${warn} dhyan do · ${good} chal raha</div></div></div>
+    <h2>🔍 Views kyun kam hain: khud ka analysis</h2>
+    <div class="fgrid">${F.length ? F.map(fcard).join("") : `<div class="card empty">Abhi kuch khaas nahi mila.</div>`}</div>
+    <h2>💰 Earning roadmap</h2>
+    <div class="card">
+      <div class="muted" style="margin-bottom:10px">YouTube se paisa (YPP): <b>500 subs + 90 din mein 30 lakh Shorts views</b> = pehla level (memberships, Super Thanks). <b>1,000 subs + 1 crore Shorts views</b> = ad revenue. Har channel alag ginta hai.</div>
+      <table class="tbl"><tr><th>Channel</th><th>Subs</th><th>+/din</th><th>500 tak</th><th>1K tak</th><th>Views/90d</th></tr>
+      ${E.map(r=>`<tr><td><i class="sw" style="display:inline-block;background:${COLOR[r.c]}"></i> ${LABEL[r.c]}</td><td>${nf(r.subs)}</td><td>${r.r ? (r.r.subs>=0?"+":"")+r.r.subs.toFixed(1) : "–"}</td><td>${etaTxt(r.e500)}</td><td>${etaTxt(r.e1000)}</td><td>${r.v90 != null ? kfmt(r.v90) : "–"}</td></tr>`).join("")}</table>
+      <div class="fnd" style="--f:var(--warning);margin-top:12px"><div class="fnd-h"><span class="fnd-i">🎯</span><b>Sach: ${LABEL[best.c]} sabse paas hai, par views ka gap bada hai</b></div>
+        <div class="fnd-w">${best.v90 != null ? `Abhi ~${kfmt(best.v90)} views/90 din. Pehle level ke liye 30L chahiye: ~${Math.max(1, Math.round(3e6/Math.max(best.v90,1)))}x badhna hoga.` : "Speed nikalne ke liye thoda aur itihaas chahiye."} Subs se pehle <b>views</b> ki deewar aayegi.</div>
+        <div class="fnd-x">👉 Ek viral Short (1-5 lakh views) poora game badal deta hai. Isliye: roz post, har video ka strong hook, aur jo chala uske 3 sequel.</div></div>
+      <div class="fnd" style="--f:var(--good);margin-top:10px"><div class="fnd-h"><span class="fnd-i">💡</span><b>YPP se pehle bhi kamai ke raaste</b></div>
+        <div class="fnd-w">Interview Chai: interview-prep PDF/notes Telegram pe (₹49-99), Amazon/EarnKaro affiliate links (books, courses). Kahani: kids-story PDF/audio packs. Instagram 10K+ pe brand shoutouts.</div>
+        <div class="fnd-x">👉 Sabse jaldi paisa: Interview Chai ka ek ₹49 notes PDF + bio link. Bolo to bana deta hoon.</div></div>
+    </div>
+    <h2>💡 Agle videos ke ideas</h2>
+    <div class="fgrid">${CH.map(c=>`<div class="card" style="border-top:3px solid ${COLOR[c]}"><b>${LABEL[c]}</b><ol class="ideas">${ideasFor(D,c).map(i=>`<li>${esc(i)}</li>`).join("")}</ol></div>`).join("")}</div>
+    <h2>💬 Coach se poochho</h2>
+    <div class="card chat"><div class="msgs" id="msgs">${(CHAT.length ? CHAT : [{me:false, h:coachAnswer("hi")}]).map(m=>`<div class="msg ${m.me?"me":""}">${m.me ? esc(m.h) : m.h}</div>`).join("")}</div>
+      <div class="qchips">${["Views kyu kam?","Paisa kab aayega?","Ideas do","Best time kab?","Top videos","Instagram kaise badhaye?","Kahani channel"].map(q=>`<button class="chip" onclick="askCoach('${q}')">${q}</button>`).join("")}</div>
+      <form class="row" onsubmit="event.preventDefault();askCoach($('#cq').value)"><input id="cq" placeholder="Kuch bhi poochho: 'GTA kyu nahi chal raha?'" style="flex:1"><button class="btn primary">Bhejo</button></form>
+      <div class="muted" style="font-size:11px;margin-top:6px">Coach tumhare asli numbers se rules ke hisaab se jawab deta hai (free, phone pe hi). Gehra AI (Claude) analysis bhi joda ja sakta hai.</div></div>`;
+  const m = $("#msgs"); if (m) m.scrollTop = m.scrollHeight;
+}
+function askCoach(q){
+  q = String(q||"").trim(); if (!q) return;
+  CHAT.push({me:true, h:q}); CHAT.push({me:false, h:coachAnswer(q)}); CHAT = CHAT.slice(-30); store("studio_chat", CHAT);
+  render(); setTimeout(()=>{ const m = $("#msgs"); if (m){ m.scrollTop = m.scrollHeight; m.lastElementChild && m.lastElementChild.scrollIntoView({behavior:"smooth", block:"end"}); } }, 50);
+}
+function coachAnswer(q){
+  const D = DATA, t = q.toLowerCase(), F = coach(D), li = a => `<ul>${a.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  const fl = f => `<b>${f.ico} ${esc(f.t)}</b><br>${esc(f.why)}<br>👉 ${esc(f.fix)} <i class="muted">(${conf(f.n)})</i>`;
+  const chm = CH.find(c => t.includes(c) || t.includes(LABEL[c].toLowerCase()) || (c==="interview" && t.includes("chai")) || (c==="gta" && t.includes("bawaal")));
+  if (chm && !/idea|paisa|earn/.test(t)){
+    const V = (D.videos||[]).filter(v=>v.ch===chm && v.privacy==="public"), mat = V.filter(matured), s = (D.channel_stats||{})[chm] || {}, top = [...V].sort((a,b)=>b.views-a.views);
+    const z = mat.length ? Math.round(mat.filter(v=>v.views<=2).length/mat.length*100) : 0, r = chRate(D, chm);
+    const mine = F.filter(f => f.t.includes(LABEL[chm]));
+    return `<b>${LABEL[chm]}: poora haal</b>${li([`${nf(s.subs)} subs · ${kfmt(s.views)} kul views · ${V.length} public videos`, `Avg ${nf(Math.round(avg(mat.map(v=>v.views))))} views/video · ${z}% ko 0-2 views`, r ? `Speed: ${r.subs.toFixed(1)} subs/din, ${kfmt(Math.round(r.views))} views/din` : "Speed: data kam", top[0] ? `Best: "${esc(top[0].title)}" (${nf(top[0].views)})` : "", top.length > 2 ? `Sabse kam: "${esc(top[top.length-1].title)}" (${nf(top[top.length-1].views)})` : ""].filter(Boolean))}${mine.length ? mine.map(fl).join("<br><br>") : ""}<br>💡 Agla video: <b>${esc(ideasFor(D,chm)[0])}</b>`;
+  }
+  if (/kyu|kyon|kam|low|reach|nahi chal|down|gir|problem|galat|views/.test(t)){
+    const P = F.filter(f=>f.sev==="bad"||f.sev==="warn").slice(0,4);
+    return P.length ? `<b>Data dekh ke ye ${P.length} wajah mili:</b><br><br>${P.map(fl).join("<br><br>")}` : `Koi badi problem nahi dikhi. ${F[0] ? fl(F[0]) : ""}`;
+  }
+  if (/paisa|earn|kamai|monet|money|income|ypp|rupay/.test(t)){
+    const E = earning(D);
+    return `<b>💰 Seedha hisaab:</b>${li(E.map(r=>`${LABEL[r.c]}: ${nf(r.subs)} subs → 500 tak ${etaTxt(r.e500)}, 1K tak ${etaTxt(r.e1000)} · views/90d ~${r.v90!=null?kfmt(r.v90):"–"} (chahiye 30L)`))}<b>Sach:</b> is speed pe YouTube ads ka paisa door hai. Jaldi kamai: Interview Chai ka ₹49 notes PDF + affiliate links. Asli lever: <b>ek viral Short</b>, isliye har video ka hook tez karo.`;
+  }
+  if (/idea|kya bana|topic|content|next|agla/.test(t)){
+    const cs = chm ? [chm] : CH;
+    return `<b>💡 Ideas</b>${cs.map(c=>`<br><b>${LABEL[c]}</b>${li(ideasFor(D,c).slice(0,4).map(esc))}`).join("")}`;
+  }
+  if (/time|kab|samay|baje|hour|schedule/.test(t)){
+    const f = F.find(x=>x.key==="time"); return f ? fl(f) : "Time ka pattern nikalne ke liye har time slot mein 3+ purane videos chahiye. Abhi data kam hai.";
+  }
+  if (/length|lamba|chhota|second|sec|min|duration/.test(t)){
+    const f = F.find(x=>x.key==="length"); return f ? fl(f) : "Length ka saaf pattern abhi nahi dikha (har length mein 3+ videos chahiye).";
+  }
+  if (/top|best|chala|viral|sabse/.test(t)){
+    const top = [...(D.videos||[])].filter(v=>v.privacy==="public").sort((a,b)=>b.views-a.views).slice(0,5);
+    return `<b>🏆 Top 5</b>${li(top.map(v=>`${LABEL[v.ch]}: "${esc(v.title)}" · ${nf(v.views)} views · 👍${nf(v.likes)}`))}👉 Inke <b>sequel</b> banao: same hook style, naya topic.`;
+  }
+  if (/insta|instagram|reel|follower/.test(t)){
+    const ig = D.ig || {}, igs = D.ig_stats || {};
+    return `<b>📸 Instagram</b>${li(CH.map(c=>`${LABEL[c]}: ${nf((ig[c]||{}).ig)} posted · <b>${nf((ig[c]||{}).left)} baaki</b>${(igs[c]||{}).followers!=null?` · ${nf(igs[c].followers)} followers`:""}`))}<b>Sabse bada lever:</b> roz 3 Reels (har account 1), wahi videos jo YouTube pe hain. Trending audio halki volume pe, caption ka pehla line sawaal, 3-5 hashtags. Abhi Instagram pe bana hua content pada hai: wo post karna hi sabse sasta growth hai.`;
+  }
+  if (/hi|hello|namaste|hey|kaise/.test(t) || t === "hi") return `Namaste boss 👋 Main tumhare asli numbers dekh ke bolta hoon. Neeche se kuch bhi chuno, ya channel ka naam likho (jaise "GTA").${F[0] ? `<br><br><b>Abhi sabse zaroori:</b> ${fl(F[0])}` : ""}`;
+  return `Ye mujhe samajh nahi aaya. Main inpe jawab deta hoon: views kyun kam, paisa kab, ideas, best time, length, top videos, Instagram, ya kisi channel ka naam (Interview / Kahani / GTA).`;
+}
+
 /* ---------- Home v9 blocks ---------- */
 function runwayInfo(D){
   const W = D.weeks || {}, ks = Object.keys(W), today = new Date().toISOString().slice(0,10);
