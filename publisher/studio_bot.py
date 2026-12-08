@@ -404,21 +404,31 @@ def dash_check():
 
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
-    topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = 0.0; since = "5m"
+    topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = last_data_sent = 0.0; since = "5m"; h_data = h_stat = ""
     while True:
         try:
-            if time.time() - last_pub > (25 if busy.locked() else 120):     # a job is running: the phone's progress bar updates every ~25 s
-                stt = bridge_status(); body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
+            # ntfy.sh free limits (requests + messages + attachment size per day, laptop aur phone ek WiFi = ek IP): sirf zaroorat pe bhejo
+            if FORCE_DATA.is_set(): FORCE_DATA.clear(); last_data = 0.0; last_pub = 0.0; h_data = h_stat = ""
+            stt = bridge_status(); key = json.dumps({k: v for k, v in stt.items() if k not in ("ts", "at")}, sort_keys=True, default=str)
+            gap = time.time() - last_pub
+            if (busy.locked() and gap > 40) or (key != h_stat and gap > 60) or gap > 600:
+                body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
                 while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
-                requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time()
+                rr = requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time(); h_stat = key
+                if rr.status_code == 429: log("ntfy 429 on status: slowing down"); last_pub = time.time() + 300
             fast = busy.locked() or time.time() - last_cmd < 900
-            if FORCE_DATA.is_set(): FORCE_DATA.clear(); last_data = 0.0; last_pub = 0.0
-            if time.time() - last_data > (90 if fast else 600):
+            if time.time() - last_data > (180 if fast else 1800):
                 last_data = time.time()     # set first: a failing upload must not retry every 20 s
-                try: requests.put(f"{BRIDGE_HOST}/{topic}-data", data=json.dumps(dash_data(), ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-                                  headers={"Filename": "data.json", "Cache": "yes", "Title": "studio-data"}, timeout=60)
+                try:
+                    dd = dash_data(); dkey = json.dumps({k: v for k, v in dd.items() if k not in ("ts", "at")}, sort_keys=True, default=str)
+                    if dkey != h_data or time.time() - last_data_sent > 3600:
+                        rr = requests.put(f"{BRIDGE_HOST}/{topic}-data", data=json.dumps(dd, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+                                          headers={"Filename": "data.json", "Cache": "yes", "Title": "studio-data"}, timeout=60)
+                        if rr.status_code == 429: log("ntfy 429 on data: slowing down"); last_data = time.time() + 900
+                        else: h_data = dkey; last_data_sent = time.time()
                 except Exception as e: log(f"dashboard data error: {str(e)[:100]}")
             r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
+            if r.status_code == 429: log("ntfy 429 on cmd poll"); time.sleep(60); continue
             for line in r.text.splitlines():
                 try: ev = json.loads(line)
                 except Exception: continue
