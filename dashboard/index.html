@@ -322,6 +322,8 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+
 async function sendCmd(cmd, label){
   if (!PAIR) return openPair();
   const id = rid(), ts = Math.floor(Date.now()/1000), sig = await hmacHex(PAIR.secret, `${id}|${ts}|${cmd}`);
+  const off = !isCloud() && (!STATUS || !STATUS.ts || Date.now()/1000 - STATUS.ts > 900);
+  if (off && !confirm("⚠️ Laptop "+ago(STATUS && STATUS.ts)+" se chup hai: ye hukum shayad abhi chalega NAHI.\n\nPakka kaam ke liye Telegram mein bhejo.\n\nPhir bhi bhejun?")) return;
   const rec = {id, ts, cmd, label: label || cmd, state:"bheja"};
   CMDS.unshift(rec); CMDS = CMDS.slice(0, 40); store("studio_cmds", CMDS);
   try{
@@ -1074,7 +1076,7 @@ function renderLog(el){
       <div class="kpi" style="--k:var(--s-kahani)"><i>⏱️</i><b>${L.length ? esc(ago(L[0].t)) : "–"}</b><span>aakhri message</span></div>
     </div>
     <h2>Mere bheje hukum</h2>
-    <div class="card"><div class="tline">${CMDS.length ? CMDS.slice(0,15).map(c=>`<div class="titem" style="--d:${/✓/.test(c.state)?"var(--good)":/mana|fail|nahi/.test(c.state)?"var(--critical)":"var(--text-3)"}"><time>${tf(c.ts)}</time>${esc(c.label)} · <span class="${/✓/.test(c.state)?"up":/mana|fail|nahi/.test(c.state)?"bad-t":"muted"}">${esc(c.state)}</span></div>`).join("") : `<div class="empty">Abhi kuch nahi bheja.</div>`}</div></div>
+    <div class="card"><div class="tline">${CMDS.length ? CMDS.slice(0,15).map(c=>`<div class="titem" style="--d:${/✓/.test(c.state)?"var(--good)":/mana|fail|nahi/.test(c.state)?"var(--critical)":"var(--text-3)"}"><time>${tf(c.ts)}</time>${esc(c.label)} · <span class="${/✓/.test(c.state)?"up":/mana|fail|nahi/.test(c.state)?"bad-t":"muted"}">${esc(c.state==="bheja" && Date.now()/1000-c.ts>180 ? "⏳ laptop ne abhi tak nahi chalaya" : c.state)}</span></div>`).join("") : `<div class="empty">Abhi kuch nahi bheja.</div>`}</div></div>
     <h2>Bot ke message</h2>
     <div class="card"><div class="tline">${L.length ? L.map(m=>`<div class="titem" style="--d:${dot(m.m)}"><time>${tf(m.t)}</time>${esc(m.m)}</div>`).join("") : `<div class="empty">Abhi koi message nahi.</div>`}</div></div>`;
 }
