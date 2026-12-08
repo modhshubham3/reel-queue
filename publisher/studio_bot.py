@@ -325,7 +325,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} [1-3]|autopilot( now| on| off)?)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -412,6 +412,7 @@ def bridge_loop():
                 while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
                 requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time()
             fast = busy.locked() or time.time() - last_cmd < 900
+            if FORCE_DATA.is_set(): FORCE_DATA.clear(); last_data = 0.0; last_pub = 0.0
             if time.time() - last_data > (90 if fast else 600):
                 last_data = time.time()     # set first: a failing upload must not retry every 20 s
                 try: requests.put(f"{BRIDGE_HOST}/{topic}-data", data=json.dumps(dash_data(), ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
@@ -434,7 +435,7 @@ def bridge_loop():
                 except Exception: pass
                 if ok:
                     last_cmd = time.time(); last_pub = 0.0; last_data = 0.0
-                    go = re.fullmatch(r"/?ytgo (\d{1,2}) ([1-3])", cmd)
+                    go = re.fullmatch(r"/?ytgo (\d{1,2}) ([1-9]\d?)", cmd)
                     if go and go.group(1) in WEEKS:     # the dashboard already asked "sure?": run without a second Telegram confirm
                         send(f"🖥 Dashboard: {WEEKS[go.group(1)][0]}, har channel ke {go.group(2)} video ABHI PUBLIC"); run(["yt_go_public.py", WEEKS[go.group(1)][1], go.group(2)], f"{WEEKS[go.group(1)][0]}: abhi public"); continue
                     up = BRIDGE_UPLOAD.match(cmd); act = ACTIONS.get(up.group(1)) if up else None
@@ -519,7 +520,8 @@ def status():
     return "\n".join(out)
 
 # ---------------------------------------------------------------- running scripts
-JOB, LASTJOB = {}, {}     # the job running now (dashboard shows a live progress bar) and the last finished one
+JOB, LASTJOB = {}, {}
+FORCE_DATA = threading.Event()     # the job running now (dashboard shows a live progress bar) and the last finished one
 
 def run(cmd, label):
     """run a script in a thread, send its output back as it appears, then a plain-language summary"""
@@ -555,6 +557,11 @@ def run(cmd, label):
             if limit or held: bits.append(f"⚠ {limit + held} video LIMIT ki wajah se NAHI gaye: abhi bhi baaki hain. Kal dobara dabao.")
             if fail: bits.append(f"{fail} fail ❌ (upar ka message dekho)")
             bad = fail or ((limit or held) and not (ok or pub))
+            if cmd and cmd[0] in ("yt_publish.py", "yt_go_public.py", "yt_make_public.py") and "--dry-run" not in cmd and (ok or pub):
+                JOB.update({"label": "YouTube se naye numbers la raha hoon (public/scheduled)", "n": 0, "total": None, "last": ""})
+                try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+                except Exception as e: log(f"stats after job: {str(e)[:100]}")
+                FORCE_DATA.set()      # dashboard ko turant naya data
             LASTJOB.clear(); LASTJOB.update({"label": label, "end": int(time.time()), "ok": ok + pub, "skip": skip, "fail": fail + limit + held, "plan": plan, "good": not bad and p.returncode == 0})
             head = ("✅" if p.returncode == 0 and not bad else "⚠") + f" {label} khatam."
             send(head + ("\n" + "\n".join("• " + b for b in bits) if bits else "") + ("" if p.returncode == 0 else f"\n(code {p.returncode})"), [[("📊 Status", "/status"), ("🏠 Menu", "/menu")]])
@@ -1023,7 +1030,7 @@ def _handle(text):
             l = jload(AUTOYT).get("last") or {}
             send(f"🤖 Autopilot YouTube: {'ON' if autoyt_on() else 'OFF'}\nPichhli baar: {l.get('at', 'abhi nahi')} · {l.get('ok', 0)} upload", [[("▶ Abhi chalao", "/autopilot now")], [("ON", "/autopilot on"), ("OFF", "/autopilot off")]])
     elif cmd == "ytgo":      # "/ytgo 12 1": next video of each channel in week 12 goes public right now
-        w, _, k = arg.partition(" "); k = k.strip() if k.strip() in ("1", "2", "3") else "1"
+        w, _, k = arg.partition(" "); k = k.strip() if re.fullmatch(r"[1-9]\d?", k.strip()) else "1"
         if w in WEEKS: ask(["yt_go_public.py", WEEKS[w][1], k], f"{WEEKS[w][0]}: abhi public", f"⚡ {WEEKS[w][0]}: har channel ka agla {k} video ABHI PUBLIC hoga (schedule wala bhi). Wapas nahi hota.")
         else: show_youtube()
     elif cmd == "ytpubcheck":

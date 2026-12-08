@@ -61,7 +61,7 @@ textarea{min-height:80px}
 .vrow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .vrow .n small{display:block;font-weight:500;font-size:12px}
 a{color:var(--accent);text-decoration:none}
-.pbar{margin:6px 0}.pbar .pl{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-bottom:3px}.pbar .pl b{color:var(--text)}.pbar .prog{margin:0}
+.pbar{margin:6px 0}.pbar .pl{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-2);margin-bottom:3px}.pbar .pl b{color:var(--text)}.pbar .prog{margin:0}
 #jobBar{position:sticky;top:0;z-index:20}#jobBar .jb{margin:8px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(122,92,255,.25),rgba(51,140,237,.2));border:1px solid rgba(122,92,255,.5);backdrop-filter:blur(8px)}
 #jobBar .jb.done{background:rgba(46,158,91,.15);border-color:rgba(46,158,91,.5)}#jobBar .jb.bad{background:rgba(220,60,60,.15);border-color:rgba(220,60,60,.5)}
 .prog.indet i{width:35%!important;animation:indet 1.3s ease-in-out infinite}@keyframes indet{0%{margin-left:-35%}100%{margin-left:100%}}
@@ -277,7 +277,7 @@ nav button{font-size:10px}
 
 <dialog id="confirmDlg">
   <h3 style="margin:0 0 6px" id="cfTitle">Pakka?</h3>
-  <p class="muted" style="margin:0 0 14px" id="cfText"></p>
+  <p class="muted" style="margin:0 0 14px;white-space:pre-line" id="cfText"></p>
   <div class="row" style="justify-content:flex-end">
     <button class="btn" id="cfNo">Nahi</button>
     <button class="btn primary" id="cfYes">Haan, karo</button>
@@ -1003,7 +1003,7 @@ function renderPost(el){
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
       ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
       ${wv.length ? `<div class="muted" style="font-size:12px">🌍 ${nPub} public · 🕒 ${nSch} scheduled (apni date pe khud public honge)</div>` : ""}
-      ${allLive ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ Abhi public (har channel 1)</button></div>`}</div>`; };
+      ${allLive ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ 1 aur public (har channel)</button><button class="btn" ${isBusy()?"disabled":""} onclick="goPublicAll('${k}')">🚀 Saare public</button></div>`}</div>`; };
   const isLive = k => { const w = W[k], wv = VV.filter(v => String(v.week).replace(/\D/g,"") === String(k)), nPub = wv.filter(v => v.privacy === "public").length; return w.done >= w.total && nPub >= w.total && wv.length === nPub; };
   const notLive = done.filter(k => !isLive(k)), live = done.filter(isLive);
   el.innerHTML = `
@@ -1026,6 +1026,10 @@ function confirmUpload(k){
 function goPublic(k){
   const w = (DATA.weeks||{})[k] || {name:"Week "+k};
   ask("⚡ Abhi public?", `${w.name}: har channel (Interview, Kahani, GTA) ka AGLA 1 video abhi public hoga. Jo schedule pe tha wo turant live, jo upload nahi hua wo upload hoke live. Ye wapas nahi hota. Ek saath bahut saare public karna reach kharab karta hai: roz 1 hi dabao.`, () => sendCmd(`ytgo ${k} 1`, `${w.name}: abhi public`));
+}
+function goPublicAll(k){
+  const w = (DATA.weeks||{})[k] || {name:"Week "+k}, per = Math.max(1, ...Object.values(w.per||{}).map(x => x[1] || 0));
+  ask("🚀 Saare public?", `${w.name}: is week ke SAARE videos (har channel ke ${per} tak) abhi public honge. Jo upload nahi hue wo bhi upload hoke live (YouTube limit ~6/din lag sakti hai). Wapas nahi hota.\n\n⚠ Sach: ek din mein ek channel pe bahut Shorts daalne se har video ki reach kam ho jati hai. Schedule isi liye tha.`, () => sendCmd(`ytgo ${k} ${Math.min(99, per)}`, `${w.name}: saare public`));
 }
 function ask(title, text, yes){ const d=$("#confirmDlg"); $("#cfTitle").textContent=title; $("#cfText").textContent=text; $("#cfYes").onclick=()=>{d.close(); yes();}; $("#cfNo").onclick=()=>d.close(); d.showModal(); }
 
