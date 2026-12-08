@@ -25,6 +25,7 @@ def main():
             try: pub_cache[vid] = y.service(r["channel"].strip()).videos().list(part="status", id=vid).execute()["items"][0]["status"]["privacyStatus"] == "public"
             except Exception: pub_cache[vid] = False
         return pub_cache[vid]
+    print(f"TOTAL {3 * k}", flush=True)   # progress bar: up to k per channel
     for ch in ("interview", "kahani", "gta"):
         picked = []
         for r in rows:

@@ -87,6 +87,7 @@ def main():
     future_only = "--future-only" in sys.argv     # autopilot: never upload a row whose time has passed (it would go public at once)
     redate = "--redate-past" in sys.argv          # autopilot: a row whose time has passed gets a NEW future slot (never goes public at once)
     skip_ch = set(x.strip().lower() for x in sys.argv[sys.argv.index("--skip-channels") + 1].split(",")) if "--skip-channels" in sys.argv else set()
+    print(f"TOTAL {sum(1 for r in rows if not only or only in r['id'].strip())}", flush=True)   # the bot's progress bar reads this
     for r in rows:
         rid = r["id"].strip()
         if only and only not in rid: continue

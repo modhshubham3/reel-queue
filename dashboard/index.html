@@ -61,6 +61,10 @@ textarea{min-height:80px}
 .vrow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .vrow .n small{display:block;font-weight:500;font-size:12px}
 a{color:var(--accent);text-decoration:none}
+.pbar{margin:6px 0}.pbar .pl{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-bottom:3px}.pbar .pl b{color:var(--text)}.pbar .prog{margin:0}
+#jobBar{position:sticky;top:0;z-index:20}#jobBar .jb{margin:8px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(122,92,255,.25),rgba(51,140,237,.2));border:1px solid rgba(122,92,255,.5);backdrop-filter:blur(8px)}
+#jobBar .jb.done{background:rgba(46,158,91,.15);border-color:rgba(46,158,91,.5)}#jobBar .jb.bad{background:rgba(220,60,60,.15);border-color:rgba(220,60,60,.5)}
+.prog.indet i{width:35%!important;animation:indet 1.3s ease-in-out infinite}@keyframes indet{0%{margin-left:-35%}100%{margin-left:100%}}
 .prog{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin:6px 0}
 .prog i{display:block;height:100%;background:var(--accent);border-radius:4px}
 .week{display:grid;gap:6px}
@@ -235,6 +239,7 @@ nav button{font-size:10px}
   <button class="icon-btn" id="refreshBtn" title="Reload data" aria-label="Reload data">↻</button>
   <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings">⚙</button>
 </header>
+<div id="jobBar"></div>
 
 <main>
   <section class="tab on" id="t-home"></section>
@@ -441,6 +446,7 @@ function render(){
   const okAge = isCloud() ? 2700 : 400, who = isCloud() ? "cloud" : "laptop";
   $("#liveDot").className = "dot " + (!PAIR ? "" : fresh < okAge ? "on" : fresh < (isCloud() ? 4*3600 : 3600) ? "warn" : "off");
   $("#liveTxt").textContent = !PAIR ? "jodo" : fresh < okAge ? (STATUS.busy ? who+": kaam chal raha" : who+" online") : who + " " + ago(STATUS && STATUS.ts);
+  renderJobBar();
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.t === TAB);
   for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "t-"+TAB);
   const el = $("#t-"+TAB);
@@ -781,7 +787,7 @@ function milestones(D){
   const best = CH.map(c=>(cs[c]||{}).subs||0).reduce((a,b)=>Math.max(a,b),0);
   return `<h2>🎯 Milestones</h2><div class="card"><div class="msrow">${row}</div>
     <div style="margin-top:12px"><div class="row" style="justify-content:space-between;font-size:13px"><span>💰 Monetization (1,000 subs, sabse bada channel)</span><b>${nf(best)} / 1,000</b></div>
-    <div class="prog" style="height:10px"><i style="width:${Math.min(100, best/10)}%;background:linear-gradient(90deg,#fbb315,#ff6fb5)"></i></div>
+    ${pbar(Math.min(best,1000), 1000, "linear-gradient(90deg,#fbb315,#ff6fb5)", "")}
     <div class="muted" style="font-size:12px">Sab channels mila ke ${nf(total)} subs. YouTube Shorts monetization: 1,000 subs + 90 din mein 1 crore Shorts views.</div></div></div>`;
 }
 function runwayMini(D){
@@ -793,6 +799,28 @@ function runwayMini(D){
     <div class="row" style="justify-content:space-between;margin-top:8px"><span class="lbl">${nf(r.up)} / ${nf(r.made)} YouTube pe</span><div class="row"><button class="mini" onclick="sendCmd('autopilot now','Autopilot: abhi upload')">⚡ Abhi upload</button><button class="mini" onclick="sendCmd('autopilot ${ap.on?"off":"on"}','Autopilot ${ap.on?"off":"on"}')">${ap.on?"Band karo":"Chalu karo"}</button></div></div></div>`;
 }
 // busy = from the fresh status (sent every ~2 min), not from the data file (which can be hours old)
+
+/* ---------- progress: har jagah line + % ; chalta kaam upar ---------- */
+function pbar(done, total, color, label){
+  total = Math.max(0, +total || 0); done = Math.max(0, Math.min(+done || 0, total || +done || 0));
+  const pct = total ? Math.round(done / total * 100) : 0;
+  return `<div class="pbar"><div class="pl"><span>${label ? esc(label) : ""}</span><span><b>${pct}%</b> · ${nf(done)}/${nf(total)}${total - done > 0 ? ` · ${nf(total - done)} baaki` : " ✓"}</span></div><div class="prog"><i style="width:${pct}%;${color ? "background:"+color : ""}"></i></div></div>`;
+}
+function mins(sec){ sec = Math.max(0, Math.round(sec)); return sec < 60 ? sec+" sec" : Math.round(sec/60)+" min"; }
+function renderJobBar(){
+  const box = $("#jobBar"); if (!box) return;
+  const S = STATUS || {}, fresh = S.ts && (Date.now()/1000 - S.ts) < 600, j = S.job || {}, L = S.last_job || {};
+  if (fresh && S.busy){
+    const t = j.total, n = j.n || 0, pct = t ? Math.min(100, Math.round(n / t * 100)) : null;
+    box.innerHTML = `<div class="jb"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><b>⏳ Chal raha hai: ${esc(j.label || "bot ka ek kaam")}</b><b>${pct !== null ? pct+"%" : ""}</b></div>
+      <div class="prog ${pct === null ? "indet" : ""}" style="height:10px;margin:8px 0 6px"><i style="width:${pct || 0}%;background:linear-gradient(90deg,#7a5cff,#338ced)"></i></div>
+      <div class="muted" style="font-size:12px">${t ? `${nf(n)}/${nf(t)} ho gaye · ${nf(Math.max(0, t - n))} baaki` : "kitne baaki: pata chal raha hai…"}${j.fail ? ` · ⚠ ${nf(j.fail)} ruke` : ""}${j.start ? ` · ${mins(Date.now()/1000 - j.start)} se` : ""}</div>
+      ${j.last ? `<div class="muted" style="font-size:11px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ ${esc(j.last)}</div>` : ""}</div>`;
+  } else if (L.label && L.end && Date.now()/1000 - L.end < 1800){
+    box.innerHTML = `<div class="jb ${L.good ? "done" : "bad"}" onclick="this.parentNode.innerHTML=''"><b>${L.good ? "✅" : "⚠"} Khatam: ${esc(L.label)}</b> <span class="muted" style="font-size:12px">· ${L.ok ? nf(L.ok)+" ho gaye" : L.plan ? nf(L.plan)+" check kiye" : "kuch naya nahi"}${L.fail ? " · "+nf(L.fail)+" ruke" : ""} · ${mins(Date.now()/1000 - L.end)} pehle (tap = chhupao)</span></div>`;
+  } else box.innerHTML = "";
+}
+setInterval(()=>{ if (document.visibilityState === "visible" && isBusy()) load(true); }, 20000);   // kaam chal raha ho to har 20 sec taaza
 function isBusy(){ return !!(STATUS && STATUS.ts && (Date.now()/1000 - STATUS.ts) < 600 && STATUS.busy); }
 function botCard(D){
   const v = D.version || {}, ago = v.at ? Math.max(0, Math.round((Date.now()/1000 - v.at)/3600)) : null;
@@ -835,7 +863,7 @@ document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) appUpd
 function igSection(D){
   const igs = D.ig_stats || {}, api = CH.some(c => (igs[c]||{}).api);
   if (!api) return `<h2>📸 Instagram</h2><div class="card igcta"><b>Instagram</b><div class="muted">Followers/views abhi haath se (/igset). Meta API judte hi har reel ke views, reach aur likes yahan apne aap aayenge.</div>
-    <div class="igmini">${CH.map(c => { const g = (D.ig||{})[c] || {}, m = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${m.followers != null ? kfmt(m.followers) : nf(g.ig)}</b><span>${m.followers != null ? `followers · ${kfmt(m.views30)} views/30d · ${esc(m.at||"")}<br>` : ""}${nf(g.ig)} posted · ${nf(g.left)} baaki</span></div>`; }).join("")}</div>
+    <div class="igmini">${CH.map(c => { const g = (D.ig||{})[c] || {}, m = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${m.followers != null ? kfmt(m.followers) : nf(g.ig)}</b><span>${m.followers != null ? `followers · ${kfmt(m.views30)} views/30d · ${esc(m.at||"")}<br>` : ""}${nf(g.ig)} posted · ${nf(g.left)} baaki</span>${pbar(g.ig||0, (g.ig||0)+(g.left||0), COLOR[c], "")}</div>`; }).join("")}</div>
     <div class="muted" style="margin-top:10px">Numbers update: Telegram mein <b>/igset</b> (teeno ek line mein). Bot har hafte yaad dilayega.</div></div>`;
   const reels = CH.flatMap(c => ((igs[c]||{}).media || []).map(m => ({...m, ch:c}))).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0, 8);
   return `<h2>📸 Instagram <span class="h2-sub">${esc(Object.values(igs).map(x=>x.at).filter(Boolean).sort().pop() || "")}</span></h2>
@@ -961,6 +989,7 @@ function renderPost(el){
       return `<div class="prow" style="--c:${COLOR[c]}">${ring(y, t, COLOR[c], 58)}
         <div style="display:grid;gap:8px;min-width:0"><b><i class="sw" style="display:inline-block;background:${COLOR[c]};margin-right:6px"></i>${LABEL[c]}</b>
           <div class="psteps"><div class="pstep"><b>${nf(t)}</b>bana</div><span class="parr">→</span><div class="pstep"><b>${nf(y)}</b>YouTube</div><span class="parr">→</span><div class="pstep"><b>${nf(posted)}</b>Insta</div>
+          ${pbar(y, t, COLOR[c], "YouTube")}${pbar(posted, posted + left || t, "#e1306c", "Instagram")}
           <button class="btn sm ${left?"primary":""}" ${left?"":"disabled"} onclick="sendCmd('igsend ${c} 3','${LABEL[c]}: 3 video Telegram pe')">📲 ${left ? nf(left)+" Insta baaki · 3 bhejo" : "Insta done"}</button></div></div></div>`; }).join("")}</div>`;
   const VV = DATA.videos || [];
   const wk = k => { const w = W[k], pct = Math.round(w.done/Math.max(w.total,1)*100);
@@ -969,7 +998,8 @@ function renderPost(el){
     const stt = allLive ? `<span class="st st-done">🌍 Sab public</span>` : w.done >= w.total ? `<span class="st st-todo">🕒 Upload ho gaye · ${nSch || "kuch"} scheduled</span>` : (w.to && w.to < today) ? `<span class="st st-old">🕒 Purani dates → nayi date milegi</span>` : `<span class="st st-todo">⏳ ${w.total-w.done} baaki</span>`;
     return `<div class="card week"><div class="wk">${ring(w.done, w.total, w.done>=w.total?"var(--good)":"var(--accent)", 52)}<div style="display:grid;gap:3px;min-width:0"><div class="top"><b>${esc(w.name)}</b><span class="muted">${w.done}/${w.total}</span></div>
       <div class="wk-dates">📅 ${w.from ? fdate(w.from)+" – "+fdate(w.to) : "–"} &nbsp; ${stt}</div></div></div>
-      <div class="prog"><i style="width:${pct}%"></i></div>
+      ${pbar(w.done, w.total, "", "YouTube pe upload")}
+      ${wv.length ? pbar(nPub, w.total, "var(--good)", "Public ho gaye") : ""}
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
       ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
       ${wv.length ? `<div class="muted" style="font-size:12px">🌍 ${nPub} public · 🕒 ${nSch} scheduled (apni date pe khud public honge)</div>` : ""}

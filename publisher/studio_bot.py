@@ -160,7 +160,9 @@ def get_week(n):
             (W / "videos").mkdir(parents=True, exist_ok=True)
             r = requests.get(f"{RAW}/week{n}/queue.csv", timeout=60); r.raise_for_status(); (W / "queue.csv").write_bytes(r.content)
             rows_ = list(csv.DictReader(open(W / "queue.csv", encoding="utf-8-sig"))); got = miss = 0; last = time.time()
+            JOB.clear(); JOB.update({"label": f"Week {n} download (laptop pe)", "start": int(time.time()), "n": 0, "total": len(rows_), "ok": 0, "fail": 0, "last": ""})
             for row in rows_:
+                JOB.update({"n": got + miss, "ok": got, "fail": miss, "last": row["file"].strip()[-60:]})
                 dest = W / row["file"].strip()
                 try:
                     h = requests.head(f"{RAW}/week{n}/{row['file'].strip()}", timeout=60, allow_redirects=True)
@@ -176,7 +178,7 @@ def get_week(n):
                 if time.time() - last > 25: send(f"... {got}/{len(rows_)} videos aa chuke"); last = time.time()
             send(f"✅ Week {n}: {got}/{len(rows_)} videos laptop par hain" + (f", {miss} fail (dobara dabao)" if miss else f". Ab YouTube ▶ Week {n} se check aur upload."), [[("▶️ YouTube", "/youtube"), ("🏠 Menu", "/menu")]])
         except Exception as e: send(f"Error: {e}")
-        finally: busy.release()
+        finally: JOB.clear(); busy.release()
     threading.Thread(target=work, daemon=True).start()
 
 def get_week2(): get_week("2")
@@ -353,7 +355,7 @@ def bridge_status():
         if pr: weeks[n] = {"name": WEEKS[n][0], "yt": pr[0], "total": pr[1]}
     st = jload(HERE / "yt_stats.json"); ch = st.get("channels", {})
     return {"v": 1, "ts": int(time.time()), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "weeks": weeks,
-            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(),
+            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB),
             "report": (jload_text(HERE / "yt_report.txt") or "")[:1500], "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
 
 def dash_data():
@@ -381,7 +383,7 @@ def dash_data():
     for n in CHANNELS:
         f = HERE / "tokens" / f"yt_{n}.json"
         toks[n] = round((now - f.stat().st_mtime) / 86400, 1) if f.exists() else None
-    return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "auto_ig": auto_on(),
+    return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB), "auto_ig": auto_on(),
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
@@ -405,7 +407,7 @@ def bridge_loop():
     topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = 0.0; since = "5m"
     while True:
         try:
-            if time.time() - last_pub > 120:
+            if time.time() - last_pub > (25 if busy.locked() else 120):     # a job is running: the phone's progress bar updates every ~25 s
                 stt = bridge_status(); body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
                 while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
                 requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time()
@@ -517,11 +519,14 @@ def status():
     return "\n".join(out)
 
 # ---------------------------------------------------------------- running scripts
+JOB, LASTJOB = {}, {}     # the job running now (dashboard shows a live progress bar) and the last finished one
+
 def run(cmd, label):
     """run a script in a thread, send its output back as it appears, then a plain-language summary"""
     def work():
         if not busy.acquire(blocking=False): send("Ek kaam pehle se chal raha hai, thoda ruko."); return
         try:
+            JOB.clear(); JOB.update({"label": label, "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
             send(f"▶ {label} shuru... (bas intezaar karo, ye khud batayega)")
             p = subprocess.Popen([sys.executable, "-u"] + cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             buf, last = [], time.time(); ok = fail = limit = skip = plan = pub = held = 0
@@ -534,6 +539,10 @@ def run(cmd, label):
                 elif line.startswith("skip") and ("limit" in line or "Limit" in line): held += 1      # skipped because the channel hit its daily limit: NOT done
                 elif line.startswith("skip"): skip += 1                                               # already uploaded / already public / already scheduled
                 elif line.startswith("plan"): plan += 1
+                tm = re.match(r"^TOTAL (\d+)", line)
+                if tm and JOB.get("total") is None: JOB["total"] = int(tm.group(1)); continue
+                JOB.update({"n": ok + pub + skip + fail + limit + held + plan, "ok": ok + pub, "fail": fail + limit + held})
+                if line and not line.startswith(("skip", "TOTAL")): JOB["last"] = line.strip()[:120]
                 if line and not line.startswith("skip"): buf.append(line[:300])   # 'skip' lines are counted, not spammed
                 if buf and time.time() - last > 25: send("\n".join(buf)); buf, last = [], time.time()
             p.wait()
@@ -546,10 +555,11 @@ def run(cmd, label):
             if limit or held: bits.append(f"⚠ {limit + held} video LIMIT ki wajah se NAHI gaye: abhi bhi baaki hain. Kal dobara dabao.")
             if fail: bits.append(f"{fail} fail ❌ (upar ka message dekho)")
             bad = fail or ((limit or held) and not (ok or pub))
+            LASTJOB.clear(); LASTJOB.update({"label": label, "end": int(time.time()), "ok": ok + pub, "skip": skip, "fail": fail + limit + held, "plan": plan, "good": not bad and p.returncode == 0})
             head = ("✅" if p.returncode == 0 and not bad else "⚠") + f" {label} khatam."
             send(head + ("\n" + "\n".join("• " + b for b in bits) if bits else "") + ("" if p.returncode == 0 else f"\n(code {p.returncode})"), [[("📊 Status", "/status"), ("🏠 Menu", "/menu")]])
         except Exception as e: send(f"Error: {e}")
-        finally: busy.release()
+        finally: JOB.clear(); busy.release()
     threading.Thread(target=work, daemon=True).start()
 
 def ask(argv, label, text):
@@ -688,11 +698,11 @@ def autopilot():
             if not auto_on() or (not forced and time.time() - last < 3 * 3600): continue
             if not busy.acquire(blocking=False): continue
             try:
-                last = time.time()
+                last = time.time(); JOB.clear(); JOB.update({"label": "Auto Instagram (Publora)", "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
                 out = subprocess.run([sys.executable, str(HERE / "ig_publish.py"), M, "--lanes", "interview,kahani"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800, cwd=str(HERE)).stdout
                 keep = [l.strip()[:200] for l in out.splitlines() if l.startswith(("upload", "   OK", "   FAILED", "   ERROR", "   STOP", "No API"))]
                 if any(("OK" in l or "FAILED" in l or "ERROR" in l) for l in keep): send("Auto Instagram:\n" + "\n".join(keep))
-            finally: busy.release()
+            finally: JOB.clear(); busy.release()
         except Exception as e: log(f"autopilot error: {e}")
 
 GH_API = "https://api.github.com/repos/modhshubham3/reel-queue/commits/" + RAW.rsplit("/", 1)[1]
@@ -762,8 +772,10 @@ def autoyt_once(manual=False):
         return False
     try:
         _tls.chat = CHAT; ok = 0; limited = set(); stopped = False; lines = []; missing = []
-        now = datetime.now()
-        for n in sorted(WEEKS, key=int):
+        now = datetime.now(); wk = sorted(WEEKS, key=int)
+        JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube upload", "start": int(time.time()), "n": 0, "total": len(wk), "ok": 0, "fail": 0, "last": ""})
+        for i_w, n in enumerate(wk):
+            JOB.update({"n": i_w, "ok": ok, "last": f"Week {n} dekh raha hoon · {ok} upload ho chuke"})
             rows = qrows(WEEKS[n][1])
             if not rows: continue
             up = jload(HERE / "uploaded.json")
@@ -786,7 +798,7 @@ def autoyt_once(manual=False):
         if ok or manual or missing: send(msg + ("\n\n" + "\n".join(lines[-12:]) if lines else ""), [[("📊 Status", "/status"), b_menu()[0]]])
         jw = jload(AUTOYT); jw["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "ok": ok, "limited": sorted(limited)}; AUTOYT.write_text(json.dumps(jw), encoding="utf-8")
         return True
-    finally: busy.release()
+    finally: JOB.clear(); busy.release()
 
 def autoyt_loop():
     """every morning ~09:10 (laptop time): uploads; every evening 20:00: login reminder for tokens about to expire"""
