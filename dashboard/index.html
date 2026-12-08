@@ -974,17 +974,20 @@ function renderPost(el){
       ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
       ${wv.length ? `<div class="muted" style="font-size:12px">🌍 ${nPub} public · 🕒 ${nSch} scheduled (apni date pe khud public honge)</div>` : ""}
       ${allLive ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ Abhi public (har channel 1)</button></div>`}</div>`; };
+  const isLive = k => { const w = W[k], wv = VV.filter(v => String(v.week).replace(/\D/g,"") === String(k)), nPub = wv.filter(v => v.privacy === "public").length; return w.done >= w.total && nPub >= w.total && wv.length === nPub; };
+  const notLive = done.filter(k => !isLive(k)), live = done.filter(isLive);
   el.innerHTML = `
     ${head("⇪", "Post", "Bana → YouTube → Instagram: sab ek jagah", "linear-gradient(135deg,#7a5cff,#ff6fb5)")}
     ${isBusy() ? `<div class="card"><b class="warn-t">Bot par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
     ${runway}
     <h2>Channel pipeline</h2>
     ${pipe}
-    <h2>YouTube: baaki weeks</h2>
+    ${notLive.length ? `<h2>⚡ Public hona baaki <span class="h2-sub">upload ho gaye, abhi scheduled</span></h2>${notLive.map(wk).join("")}` : ""}
+    <h2>YouTube: upload baaki</h2>
     ${pending.length ? pending.map(wk).join("") : `<div class="card empty">Sab weeks YouTube par ja chuke ✅</div>`}
     <div class="muted" style="margin:-4px 0 10px">YouTube ek din mein ~6 upload deta hai (quota). Limit aaye to kal dobara dabao: jo ja chuke wo dobara nahi jayenge.</div>
     <div class="muted" style="margin:0 0 10px">📲 Instagram: "3 bhejo" dabao → video + caption Telegram pe aayenge → Instagram pe post karo → Telegram mein "Post kar diya".</div>
-    <details><summary>YouTube pe upload ho chuke weeks (${done.length})</summary>${done.map(wk).join("")}</details>`;
+    <details><summary>🌍 Poore public weeks (${live.length})</summary>${live.map(wk).join("")}</details>`;
 }
 function confirmUpload(k){
   const w = DATA.weeks[k], left = w.total - w.done;
