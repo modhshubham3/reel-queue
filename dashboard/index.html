@@ -822,10 +822,22 @@ function renderJobBar(){
 }
 setInterval(()=>{ if (document.visibilityState === "visible" && isBusy()) load(true); }, 20000);   // kaam chal raha ho to har 20 sec taaza
 function isBusy(){ return !!(STATUS && STATUS.ts && (Date.now()/1000 - STATUS.ts) < 600 && STATUS.busy); }
+let LATEST = (()=>{ try{ return JSON.parse(localStorage.getItem("studio_latest")||"null"); }catch(e){ return null; } })();
+async function latestCheck(){   // GitHub pe bot ka naya code? (10 min mein ek baar)
+  try{
+    if (LATEST && Date.now() - LATEST.t < 600000) return;
+    const r = await fetch("https://api.github.com/repos/modhshubham3/reel-queue/commits/ccr-cb619668-8pcm8x", {cache:"no-store"}); if (!r.ok) return;
+    const j = await r.json(); LATEST = {sha:j.sha, msg:((j.commit||{}).message||"").split("\n")[0], t:Date.now()};
+    localStorage.setItem("studio_latest", JSON.stringify(LATEST)); if (TAB === "home") render();
+  }catch(e){}
+}
+setTimeout(latestCheck, 2000); setInterval(latestCheck, 600000);
 function botCard(D){
-  const v = D.version || {}, ago = v.at ? Math.max(0, Math.round((Date.now()/1000 - v.at)/3600)) : null;
-  return `<div class="task task-ok" style="margin-bottom:12px"><span class="task-ico">🔄</span><div class="task-txt"><b>🤖 Laptop bot · version ${v.sha ? esc(v.sha.slice(0,7)) : "purana (update karo)"}</b><span>${v.msg ? esc(String(v.msg).split("\n")[0].slice(0,70)) : "Naya code GitHub pe aaye to bot 10 min mein khud update hota hai"}${ago !== null ? " · "+(ago < 1 ? "abhi" : ago+" ghante")+" pehle" : ""}</span></div>
-    <button class="btn sm" onclick="if(confirm('Laptop bot ko abhi update karu? (~15 sec band rahega)'))sendCmd('update','Bot update')">🔄 Update</button></div>`;
+  const v = D.version || {};
+  const old = !v.sha || (LATEST && LATEST.sha && LATEST.sha !== v.sha);
+  if (!old) return "";      // bot up to date: card nahi dikhana
+  return `<div class="task task-warn" style="margin-bottom:12px"><span class="task-ico">🔄</span><div class="task-txt"><b>🤖 Laptop bot ka naya version aaya hai</b><span>${LATEST && LATEST.msg ? "Naya: "+esc(LATEST.msg.slice(0,70)) : "Bot purana chal raha hai"} · 10 min mein khud bhi ho jayega</span></div>
+    <button class="btn sm primary" onclick="if(confirm('Laptop bot ko abhi update karu? (~15 sec band rahega)'))sendCmd('update','Bot update')">🔄 Update</button></div>`;
 }
 function autoCard(D){
   const ap = D.autopilot, ver = D.version;
