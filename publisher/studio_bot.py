@@ -741,7 +741,12 @@ def auto_update_loop():
     while True:
         try:
             cur = jload(VERFILE).get("sha"); sha, msg = remote_head()
-            if sha and cur and sha != cur and not jload(HERE / "auto_update.json").get("off"):
+            heal = False
+            missing = [f for f in FILES if not (HERE / f).exists()]       # an older update() may not have known a newer file: heal it (max once an hour)
+            if missing and sha and time.time() - jload(HERE / "auto_update.json").get("heal", 0) > 3600:
+                a = jload(HERE / "auto_update.json"); a["heal"] = int(time.time()); (HERE / "auto_update.json").write_text(json.dumps(a), encoding="utf-8")
+                log(f"missing files {missing}: reinstalling"); heal = True
+            if sha and (heal or (cur and sha != cur)) and not jload(HERE / "auto_update.json").get("off"):
                 if busy.acquire(blocking=False):
                     busy.release(); _tls.chat = CHAT; update(sha, msg, auto=True)
         except Exception as e: log(f"auto update error: {str(e)[:100]}")
