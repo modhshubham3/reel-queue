@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio Dashboard</title>
+<meta name="theme-color" content="#121212">
+<meta name="description" content="Your 3 channels: numbers, analysis and YouTube uploads, through your laptop bot.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#121212; --surface-1:#191919; --surface-2:#222; --line:#2e2e2e; --grid:#2a2a2a;
+  --text:#ededed; --text-2:#a8a8a8; --text-3:#7a7a7a;
+  --accent:#338ced;
+  --s-interview:#338ced; --s-kahani:#e76624; --s-gta:#00a888;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:rgba(18,18,18,.92);backdrop-filter:blur(8px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;flex:1;letter-spacing:.2px}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--text-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--text-3)}
+.dot.on{background:var(--good)} .dot.warn{background:var(--warning)} .dot.off{background:var(--critical)}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.icon-btn{background:var(--surface-2);border-radius:10px;width:38px;height:38px;display:grid;place-items:center;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:14px 16px}
+section.tab{display:none} section.tab.on{display:block}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-2);margin:22px 0 10px;font-weight:600}
+h2:first-child{margin-top:4px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:560px){.grid3{grid-template-columns:1fr}}
+.ch-card .name{display:flex;align-items:center;gap:8px;font-weight:600}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.big{font-size:28px;font-weight:700;letter-spacing:-.5px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.sub{color:var(--text-2);font-size:13px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
+.kv span:nth-child(odd){color:var(--text-2)}
+.up{color:var(--good)} .warn-t{color:var(--warning)} .bad-t{color:var(--critical)}
+.btn{background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:10px 14px;font-weight:600;font-size:14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{background:#3a1717;border-color:#5a2222;color:#ffb3b3}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
+.chip{background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;white-space:nowrap;color:var(--text-2)}
+.chip.on{background:var(--text);color:#111;border-color:var(--text)}
+input,select,textarea{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+textarea{min-height:80px}
+.vrow{display:grid;grid-template-columns:4px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.vrow:last-child{border-bottom:0}
+.vrow .bar{align-self:stretch;border-radius:2px}
+.vrow .t{font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vrow .m{font-size:12px;color:var(--text-2);margin-top:2px}
+.vrow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.vrow .n small{display:block;font-weight:500;font-size:12px}
+a{color:var(--accent);text-decoration:none}
+.prog{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.week{display:grid;gap:6px}
+.week .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.week .per{display:flex;gap:12px;font-size:12px;color:var(--text-2);flex-wrap:wrap}
+pre.report{white-space:pre-wrap;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;color:var(--text)}
+.log{font-size:13px;white-space:pre-wrap;border-bottom:1px solid var(--line);padding:9px 0}
+.log time{display:block;color:var(--text-3);font-size:11px;margin-bottom:2px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(18,18,18,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;padding:9px 0 10px;color:var(--text-3);font-size:11px;display:grid;gap:2px;justify-items:center}
+nav button b{font-size:19px;font-weight:400;line-height:1}
+nav button.on{color:var(--text)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-2);margin-bottom:6px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.tip{position:absolute;pointer-events:none;background:#000;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12px;display:none;white-space:nowrap;z-index:2;font-variant-numeric:tabular-nums}
+.tip div{display:flex;align-items:center;gap:6px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-size:14px;z-index:20;max-width:92vw;display:none}
+dialog{background:var(--surface-1);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:420px;width:calc(100vw - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.empty{color:var(--text-2);text-align:center;padding:30px 10px}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.tbl th,table.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+table.tbl th:first-child,table.tbl td:first-child{text-align:left}
+table.tbl th{color:var(--text-2);font-weight:600}
+.hbar{display:grid;grid-template-columns:90px 1fr 56px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.hbar .track{height:14px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.hbar .track i{display:block;height:100%;border-radius:0 4px 4px 0}
+.hbar .v{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--text-2);font-size:13px}
+details summary{cursor:pointer;color:var(--text-2);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Studio</h1>
+  <span class="pill" id="live"><span class="dot" id="liveDot"></span><span id="liveTxt">…</span></span>
+  <button class="icon-btn" id="refreshBtn" title="Reload data" aria-label="Reload data">↻</button>
+  <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings">⚙</button>
+</header>
+
+<main>
+  <section class="tab on" id="t-home"></section>
+  <section class="tab" id="t-videos"></section>
+  <section class="tab" id="t-analysis"></section>
+  <section class="tab" id="t-post"></section>
+  <section class="tab" id="t-log"></section>
+</main>
+
+<nav>
+  <button data-t="home" class="on"><b>⌂</b>Home</button>
+  <button data-t="videos"><b>▶</b>Videos</button>
+  <button data-t="analysis"><b>▥</b>Analysis</button>
+  <button data-t="post"><b>⇪</b>Post</button>
+  <button data-t="log"><b>☰</b>Log</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<dialog id="pairDlg">
+  <h3 style="margin:0 0 6px">Laptop bot se jodo</h3>
+  <p class="muted" style="margin:0 0 12px">Telegram bot mein <b>/friday</b> bhejo. Jo line aayegi (<code>friday-pair:…</code>) wo yahan paste karo. Ye sirf is phone mein save hoti hai.</p>
+  <textarea id="pairIn" placeholder="friday-pair:friday-xxxx:abcd1234…"></textarea>
+  <details style="margin-top:10px"><summary>Advanced</summary>
+    <label class="muted">ntfy server</label><input id="hostIn" value="https://ntfy.sh">
+  </details>
+  <div class="row" style="margin-top:14px;justify-content:flex-end">
+    <button class="btn danger" id="unpairBtn">Unpair</button>
+    <button class="btn" id="pairCancel">Cancel</button>
+    <button class="btn primary" id="pairSave">Save</button>
+  </div>
+</dialog>
+
+<dialog id="confirmDlg">
+  <h3 style="margin:0 0 6px" id="cfTitle">Pakka?</h3>
+  <p class="muted" style="margin:0 0 14px" id="cfText"></p>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn" id="cfNo">Nahi</button>
+    <button class="btn primary" id="cfYes">Haan, karo</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const CH = ["interview","kahani","gta"];
+const LABEL = {interview:"Interview", kahani:"Kahani", gta:"GTA"};
+const COLOR = {interview:"var(--s-interview)", kahani:"var(--s-kahani)", gta:"var(--s-gta)"};
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = n => n == null ? "–" : Number(n).toLocaleString("en-IN");
+const sgn = n => (n > 0 ? "+" : "") + nf(n);
+const ago = ts => { if (!ts) return "–"; const s = Date.now()/1000 - ts; if (s < 90) return "abhi"; if (s < 3600) return Math.round(s/60)+" min pehle"; if (s < 86400) return Math.round(s/3600)+" ghante pehle"; return Math.round(s/86400)+" din pehle"; };
+function store(k, v){ try{ if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
+function toast(msg, ms=3200){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display="none", ms); }
+
+/* ---------------- pairing + bridge (ntfy) ---------------- */
+let PAIR = store("studio_pair");     // {host, topic, secret}
+let DATA = store("studio_data");     // last good dashboard data (offline cache)
+let STATUS = store("studio_status"); // last small status (every ~2 min)
+let CMDS = store("studio_cmds") || []; // my sent commands + their ack
+
+function parsePair(s){ const m = String(s).trim().match(/friday-pair:([A-Za-z0-9_\-]+):([0-9a-fA-F]{16,})/); return m ? {topic:m[1], secret:m[2]} : null; }
+async function latest(suffix){
+  const r = await fetch(`${PAIR.host}/${PAIR.topic}-${suffix}/json?poll=1&since=latest`, {cache:"no-store"});
+  if (!r.ok) throw new Error("ntfy "+r.status);
+  const ev = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(e=>e && e.event==="message");
+  return ev[ev.length-1] || null;
+}
+async function hmacHex(key, msg){
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random()).replace(/-/g,"").slice(0,20);
+
+async function sendCmd(cmd, label){
+  if (!PAIR) return openPair();
+  const id = rid(), ts = Math.floor(Date.now()/1000), sig = await hmacHex(PAIR.secret, `${id}|${ts}|${cmd}`);
+  const rec = {id, ts, cmd, label: label || cmd, state:"bheja"};
+  CMDS.unshift(rec); CMDS = CMDS.slice(0, 40); store("studio_cmds", CMDS);
+  try{
+    const r = await fetch(`${PAIR.host}/${PAIR.topic}-cmd`, {method:"POST", body: JSON.stringify({id, ts, cmd, sig})});
+    if (!r.ok) throw new Error("ntfy "+r.status);
+    toast("Laptop ko bheja: "+(label||cmd)+" (≈20 sec mein chalega)");
+  }catch(e){ rec.state = "fail: "+e.message; store("studio_cmds", CMDS); toast("Bhej nahi paaya: "+e.message); render(); return; }
+  render(); waitAck(rec);
+}
+async function waitAck(rec){
+  for (let i = 0; i < 18; i++){
+    await new Promise(r=>setTimeout(r, 5000));
+    try{
+      const r = await fetch(`${PAIR.host}/${PAIR.topic}-ack/json?poll=1&since=${rec.ts-5}`, {cache:"no-store"});
+      const hit = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(JSON.parse(l).message)}catch(e){return null}}).find(a=>a && a.id===rec.id);
+      if (hit){ rec.state = hit.ok ? "chal gaya ✓" : "mana kiya: "+hit.msg; store("studio_cmds", CMDS); render(); if (hit.ok) setTimeout(()=>load(true), 25000); return; }
+    }catch(e){}
+  }
+  rec.state = "jawab nahi aaya (laptop/bot band?)"; store("studio_cmds", CMDS); render();
+}
+
+let loading = false;
+async function load(quiet){
+  if (!PAIR){ render(); return; }
+  if (loading) return; loading = true; if (!quiet) toast("Data la raha hoon…", 1500);
+  try{
+    const st = await latest("status"); if (st){ try{ STATUS = JSON.parse(st.message); store("studio_status", STATUS); }catch(e){} }
+    const m = await latest("data");
+    if (m){
+      let d = null;
+      if (m.attachment && m.attachment.url){ const r = await fetch(m.attachment.url, {cache:"no-store"}); if (r.ok) d = await r.json(); }
+      else { try{ d = JSON.parse(m.message); }catch(e){} }
+      if (d && d.v >= 2){ DATA = d; store("studio_data", d); }
+    }
+  }catch(e){ if (!quiet) toast("Load nahi hua: "+e.message+" (purana data dikha raha hoon)"); }
+  loading = false; render();
+}
+
+/* ---------------- charts (inline SVG, one axis, direct labels + legend, hover tooltip) ---------------- */
+function lineChart(series, opts={}){
+  // series: [{key, label, color, pts:[[ts, value], ...]}]
+  const W = 360, H = 200, P = {l:34, r:86, t:10, b:22};
+  const all = series.flatMap(s=>s.pts);
+  if (all.length < 2) return `<div class="empty">Chart ke liye abhi itihaas kam hai: har 3 ghante numbers judte hain.</div>`;
+  const x0 = Math.min(...all.map(p=>p[0])), x1 = Math.max(...all.map(p=>p[0]));
+  let y1 = Math.max(...all.map(p=>p[1]), 1), y0 = opts.zero === false ? Math.min(...all.map(p=>p[1])) : 0;
+  const step = niceStep((y1-y0)/4); y0 = Math.floor(y0/step)*step; y1 = Math.ceil(y1/step)*step || step;
+  const X = t => P.l + (x1===x0 ? 0 : (t-x0)/(x1-x0)) * (W-P.l-P.r), Y = v => P.t + (1-(v-y0)/(y1-y0)) * (H-P.t-P.b);
+  let g = "";
+  for (let v = y0; v <= y1 + 1e-9; v += step) g += `<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${P.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--text-3)">${short(v)}</text>`;
+  const days = Math.max(1, Math.round((x1-x0)/86400));
+  for (let i = 0; i <= 2; i++){ const t = x0 + (x1-x0)*i/2; g += `<text x="${X(t)}" y="${H-5}" text-anchor="${i===0?"start":i===2?"end":"middle"}" font-size="10" fill="var(--text-3)">${new Date(t*1000).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</text>`; }
+  // direct end labels, nudged apart so they never collide
+  const ends = series.filter(s=>s.pts.length).map(s=>({s, y:Y(s.pts[s.pts.length-1][1])})).sort((a,b)=>a.y-b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i-1].y < 13) ends[i].y = ends[i-1].y + 13;
+  let lines = "";
+  for (const s of series){
+    if (!s.pts.length) continue;
+    const d = s.pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(" ");
+    lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = s.pts[s.pts.length-1]; lines += `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="${s.color}" stroke="var(--surface-1)" stroke-width="2"/>`;
+  }
+  for (const e of ends) lines += `<text x="${W-P.r+7}" y="${e.y+4}" font-size="11" fill="var(--text)">${esc(e.s.label)} ${short(e.s.pts[e.s.pts.length-1][1])}</text>`;
+  const id = "c"+Math.random().toString(36).slice(2,8);
+  const legend = series.length > 1 ? `<div class="legend">${series.map(s=>`<span><i class="sw" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("")}</div>` : "";
+  setTimeout(()=>hover(id, series, {X, Y, W, H, P, x0, x1}), 0);
+  return `${legend}<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title||"chart")}">${g}${lines}<line class="xh" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="var(--text-3)" stroke-width="1" visibility="hidden"/><rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg><div class="tip"></div></div>`;
+}
+function hover(id, series, g){
+  const el = document.getElementById(id); if (!el) return;
+  const svg = el.querySelector("svg"), xh = svg.querySelector(".xh"), tip = el.querySelector(".tip");
+  const ts = [...new Set(series.flatMap(s=>s.pts.map(p=>p[0])))].sort((a,b)=>a-b);
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) / r.width * g.W;
+    if (sx < g.P.l || sx > g.W - g.P.r) return out();
+    const t = g.x0 + (sx - g.P.l) / (g.W - g.P.l - g.P.r) * (g.x1 - g.x0);
+    const near = ts.reduce((a,b)=>Math.abs(b-t) < Math.abs(a-t) ? b : a);
+    xh.setAttribute("x1", g.X(near)); xh.setAttribute("x2", g.X(near)); xh.setAttribute("visibility","visible");
+    const rows = series.map(s=>{ const p = s.pts.reduce((a,b)=>Math.abs(b[0]-near) < Math.abs(a[0]-near) ? b : a, s.pts[0]); return p ? `<div><i class="sw" style="background:${s.color}"></i>${esc(s.label)} <b>${nf(p[1])}</b></div>` : ""; }).join("");
+    tip.innerHTML = `<div style="color:var(--text-3)">${new Date(near*1000).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</div>${rows}`;
+    tip.style.display = "block";
+    const px = g.X(near) / g.W * r.width; tip.style.left = Math.min(Math.max(px - tip.offsetWidth/2, 0), r.width - tip.offsetWidth) + "px"; tip.style.top = "0px";
+  };
+  const out = () => { xh.setAttribute("visibility","hidden"); tip.style.display = "none"; };
+  svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move); svg.addEventListener("pointerleave", out);
+}
+function niceStep(raw){ if (raw <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; }
+function short(v){ v = Math.round(v); return v >= 1e6 ? (v/1e6).toFixed(1)+"M" : v >= 1e4 ? Math.round(v/1e3)+"K" : v >= 1e3 ? (v/1e3).toFixed(1)+"K" : String(v); }
+function hbars(rows, max){ // rows: [{label, value, color, note}]
+  max = max || Math.max(...rows.map(r=>r.value), 1);
+  return rows.map(r=>`<div class="hbar" title="${esc(r.label)}: ${nf(r.value)}"><span>${esc(r.label)}</span><span class="track"><i style="width:${Math.max(2, r.value/max*100)}%;background:${r.color||"var(--accent)"}"></i></span><span class="v">${r.fmt ? r.fmt(r.value) : nf(r.value)}</span></div>`).join("");
+}
+
+/* ---------------- derived numbers ---------------- */
+function deltaSubs(ch, secs){
+  const s = (DATA && DATA.series) || []; if (!s.length) return null;
+  const now = s[s.length-1], t = now.ts - secs, old = [...s].reverse().find(h=>h.ts <= t) || s[0];
+  if (!now.ch[ch] || !old.ch[ch]) return null;
+  return {subs: now.ch[ch].subs - old.ch[ch].subs, views: now.ch[ch].views - old.ch[ch].views, full: old.ts <= t};
+}
+const matured = v => v.privacy === "public" && v.published && (Date.now() - Date.parse(v.published+"Z")) > 3*86400e3;
+const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+
+/* ---------------- tabs ---------------- */
+let TAB = store("studio_tab") || "home", VF = {ch:"all", sort:"views", q:""};
+function render(){
+  const fresh = STATUS && STATUS.ts ? (Date.now()/1000 - STATUS.ts) : 1e9;
+  $("#liveDot").className = "dot " + (!PAIR ? "" : fresh < 400 ? "on" : fresh < 3600 ? "warn" : "off");
+  $("#liveTxt").textContent = !PAIR ? "jodo" : fresh < 400 ? (STATUS.busy ? "laptop: kaam chal raha" : "laptop online") : "laptop " + ago(STATUS && STATUS.ts);
+  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.t === TAB);
+  for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "t-"+TAB);
+  const el = $("#t-"+TAB);
+  if (!PAIR){ el.innerHTML = `<div class="card empty"><p>Pehle laptop bot se jodo.</p><button class="btn primary" onclick="openPair()">Jodo</button><p class="muted" style="margin-top:14px">Telegram mein <b>/friday</b> bhejo, aayi hui line yahan paste karo.</p></div>`; return; }
+  if (!DATA && TAB !== "log"){ el.innerHTML = `<div class="card empty"><p>Abhi data nahi aaya. Laptop par bot chal raha ho to ~10 minute mein aa jayega.</p><button class="btn" onclick="load()">Dobara try</button></div>`; return; }
+  ({home:renderHome, videos:renderVideos, analysis:renderAnalysis, post:renderPost, log:renderLog})[TAB](el);
+}
+
+function renderHome(el){
+  const D = DATA, cs = D.channel_stats || {}, c = D.channels || {};
+  const cards = CH.map(ch=>{
+    const s = cs[ch] || {}, k = c[ch] || {}, d1 = deltaSubs(ch, 86400), d7 = deltaSubs(ch, 7*86400), tok = (D.tokens||{})[ch];
+    return `<div class="card ch-card">
+      <div class="name"><i class="sw" style="background:${COLOR[ch]}"></i>${LABEL[ch]}</div>
+      <div class="big">${nf(s.subs)}</div><div class="sub">subscribers ${d7 && d7.subs ? `<span class="${d7.subs>0?"up":"bad-t"}">${sgn(d7.subs)} / 7 din</span>` : ""}</div>
+      <div class="kv">
+        <span>Kul views</span><span>${nf(s.views)}</span>
+        <span>Views 24 ghante</span><span class="${d1 && d1.views>0?"up":""}">${d1 ? sgn(d1.views) : "–"}</span>
+        <span>Views 7 din</span><span>${d7 ? sgn(d7.views) : "–"}</span>
+        <span>Public videos</span><span>${nf(k.public)}</span>
+        <span>Avg views / video</span><span>${k.avg_views ?? "–"}</span>
+        <span>0 view wale</span><span class="${k.zero_view_public?"warn-t":""}">${nf(k.zero_view_public)}</span>
+        <span>YouTube sign-in</span><span class="${tok==null?"bad-t":tok>6?"bad-t":tok>5?"warn-t":""}">${tok==null?"nahi hai":tok+" din purana"}</span>
+      </div></div>`;
+  }).join("");
+  const ig = D.ig || {};
+  const hot = [...(D.videos||[])].sort((a,b)=>b.d24-a.d24).filter(v=>v.d24>0).slice(0,5);
+  const anyOld = Object.values(D.tokens||{}).some(t=>t==null || t>6);
+  el.innerHTML = `
+    ${anyOld ? `<div class="card" style="border-color:#5a2222"><b class="bad-t">⚠ YouTube sign-in purana / missing.</b><div class="muted">Laptop par <code>python yt_auth.py &lt;channel&gt;</code> chalao, warna upload fail honge. Pakka fix: Google Cloud mein OAuth app "Publish" karo.</div></div>` : ""}
+    <h2>Channels</h2><div class="grid3">${cards}</div>
+    <div class="row" style="margin:4px 0 6px"><button class="btn primary" onclick="sendCmd('stats','Naye YouTube numbers')">Naye numbers lao</button><button class="btn" onclick="sendCmd('report fresh','Fresh report')">Fresh report</button></div>
+    <div class="muted">Numbers: ${esc(D.stats_at||"–")} · data: ${ago(D.ts)}</div>
+    <h2>Abhi chal rahe (24 ghante)</h2>
+    <div class="card">${hot.length ? hot.map(vrow).join("") : `<div class="empty">Pichhle 24 ghante mein kisi video ke views nahi badhe.</div>`}</div>
+    <h2>Instagram (haath se, Telegram se)</h2>
+    <div class="card"><table class="tbl"><tr><th>Channel</th><th>YouTube pe</th><th>Insta pe</th><th>Baaki</th></tr>
+      ${CH.map(ch=>`<tr><td>${LABEL[ch]}</td><td>${nf((ig[ch]||{}).yt)}</td><td>${nf((ig[ch]||{}).ig)}</td><td>${nf((ig[ch]||{}).left)}</td></tr>`).join("")}</table></div>`;
+}
+
+function vrow(v){
+  const dur = v.secs ? (v.secs >= 60 ? Math.floor(v.secs/60)+"m"+String(v.secs%60).padStart(2,"0") : v.secs+"s") : "";
+  return `<div class="vrow"><i class="bar" style="background:${COLOR[v.ch]}"></i>
+    <div><div class="t">${v.yt ? `<a href="https://youtube.com/shorts/${esc(v.yt)}" target="_blank" rel="noopener">${esc(v.title)}</a>` : esc(v.title)}</div>
+    <div class="m">${LABEL[v.ch]} · W${esc(v.week)} · ${esc(v.id)} · ${dur} · ${v.privacy!=="public"?`<span class="warn-t">${esc(v.privacy)}</span> · `:""}${esc((v.published||"").slice(0,10))} · 👍${nf(v.likes)} 💬${nf(v.comments)}</div></div>
+    <div class="n">${nf(v.views)}<small class="${v.d24>0?"up":"muted"}">${v.d24>0?"+"+nf(v.d24)+" /24h":"–"}</small></div></div>`;
+}
+
+function renderVideos(el){
+  let vs = [...(DATA.videos||[])];
+  if (VF.ch !== "all") vs = vs.filter(v=>v.ch===VF.ch);
+  if (VF.q) { const q = VF.q.toLowerCase(); vs = vs.filter(v=>(v.title+" "+v.id).toLowerCase().includes(q)); }
+  const key = {views:v=>-v.views, d24:v=>-v.d24, d7:v=>-v.d7, new:v=>-Date.parse((v.published||"1970-01-01")+"Z"), likes:v=>-(v.likes+v.comments*3)}[VF.sort];
+  vs.sort((a,b)=>key(a)-key(b));
+  const chip = (k,v,l)=>`<button class="chip ${VF[k]===v?"on":""}" onclick="VF.${k}='${v}';render()">${l}</button>`;
+  el.innerHTML = `
+    <div class="chips">${chip("ch","all","Sab")}${CH.map(c=>chip("ch",c,LABEL[c])).join("")}</div>
+    <div class="chips">${chip("sort","views","Sabse zyada views")}${chip("sort","d24","24h mein badhe")}${chip("sort","d7","7 din")}${chip("sort","new","Naye")}${chip("sort","likes","Engagement")}</div>
+    <input id="vq" placeholder="Title ya id dhoondo…" value="${esc(VF.q)}" style="margin-bottom:10px">
+    <div class="muted" style="margin-bottom:6px">${vs.length} videos · kul ${nf(vs.reduce((a,v)=>a+v.views,0))} views</div>
+    <div class="card">${vs.length ? vs.slice(0,150).map(vrow).join("") : `<div class="empty">Kuch nahi mila.</div>`}</div>`;
+  const q = $("#vq"); q.oninput = () => { VF.q = q.value; clearTimeout(q.h); q.h = setTimeout(()=>{ render(); const n=$("#vq"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }, 350); };
+}
+
+function renderAnalysis(el){
+  const S = DATA.series || [], V = DATA.videos || [];
+  const ser = metric => CH.map(ch=>({key:ch, label:LABEL[ch], color:COLOR[ch], pts:S.filter(h=>h.ch[ch]).map(h=>[h.ts, h.ch[ch][metric]])})).filter(s=>s.pts.length);
+  const mat = V.filter(matured);
+  const buckets = [["< 30 sec",0,30],["30–60 sec",30,61],["1–2 min",61,121],["2–3 min",121,181],["3 min +",181,1e9]].map(([l,a,b])=>{ const x = mat.filter(v=>v.secs>=a && v.secs<b); return {label:l, value:Math.round(avg(x.map(v=>v.views))), n:x.length}; }).filter(b=>b.n);
+  const weeks = {}; for (const v of mat){ (weeks[v.week] = weeks[v.week] || []).push(v.views); }
+  const wrows = Object.keys(weeks).sort((a,b)=>+a-+b).map(w=>({label:"Week "+w, value:Math.round(avg(weeks[w])), n:weeks[w].length}));
+  const chAvg = CH.map(ch=>{ const x = mat.filter(v=>v.ch===ch); return {label:LABEL[ch], value:Math.round(avg(x.map(v=>v.views))), color:COLOR[ch], n:x.length}; });
+  const zero = mat.filter(v=>v.views <= 2).length;
+  el.innerHTML = `
+    <h2>Subscribers</h2><div class="card">${lineChart(ser("subs"), {title:"Subscribers over time"})}</div>
+    <h2>Channel ke kul views</h2><div class="card">${lineChart(ser("views"), {title:"Total views over time"})}</div>
+    <h2>Avg views / video (3+ din purane)</h2>
+    <div class="card">${hbars(chAvg)}<div class="muted" style="margin-top:6px">${chAvg.map(c=>c.label+": "+c.n+" videos").join(" · ")}. ${mat.length ? `${Math.round(zero/mat.length*100)}% videos ko 0–2 views mile.` : ""}</div></div>
+    <h2>Video length vs views</h2>
+    <div class="card">${buckets.length ? hbars(buckets.map(b=>({...b, label:b.label}))) + `<div class="muted" style="margin-top:6px">${buckets.map(b=>b.label+": "+b.n).join(" · ")} videos. Kam videos wale bucket pe bharosa mat karo.</div>` : `<div class="empty">3 din se purane public videos abhi nahi.</div>`}</div>
+    <h2>Week (format) vs views</h2>
+    <div class="card">${wrows.length ? hbars(wrows) : `<div class="empty">–</div>`}</div>
+    <h2>Report (laptop ka analysis)</h2>
+    <div class="card"><pre class="report">${esc(DATA.report || "Report abhi nahi bani. 'Fresh report' dabao.")}</pre></div>
+    <div class="row"><button class="btn" onclick="sendCmd('report fresh','Fresh report')">Fresh report banao</button></div>
+    <h2>Instagram numbers (haath se)</h2>
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px">Instagram ka API nahi juda, isliye Insights se dekh ke yahan daalo. Report mein judega.</div>
+      <div class="row"><select id="igc" style="width:auto">${CH.map(c=>`<option value="${c}">${LABEL[c]}</option>`).join("")}</select>
+      <input id="igf" type="number" inputmode="numeric" placeholder="Followers" style="width:120px"><input id="igv" type="number" inputmode="numeric" placeholder="Views (30 din)" style="width:140px">
+      <button class="btn" onclick="igset()">Save</button></div>
+      <div class="muted" style="margin-top:8px">${CH.map(c=>{ const x=(DATA.ig_stats||{})[c]; return x ? `${LABEL[c]}: ${nf(x.followers)} followers, ${nf(x.views30)} views (${esc(x.at)})` : ""; }).filter(Boolean).join(" · ")}</div>
+    </div>`;
+}
+function igset(){ const c=$("#igc").value, f=$("#igf").value.trim(), v=$("#igv").value.trim(); if (!/^\d+$/.test(f) || !/^\d+$/.test(v)) return toast("Dono number bharo"); sendCmd(`igset ${c} ${f} ${v}`, `Instagram ${LABEL[c]}: ${f} / ${v}`); }
+
+function renderPost(el){
+  const W = DATA.weeks || {}, ig = DATA.ig || {};
+  const ks = Object.keys(W).sort((a,b)=>+b-+a);
+  const pending = ks.filter(k=>W[k].done < W[k].total), done = ks.filter(k=>W[k].done >= W[k].total);
+  const wk = k => { const w = W[k], pct = Math.round(w.done/Math.max(w.total,1)*100);
+    return `<div class="card week"><div class="top"><b>${esc(w.name)}</b><span class="muted">${w.done}/${w.total}</span></div>
+      <div class="prog"><i style="width:${pct}%"></i></div>
+      <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
+      ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${DATA.busy?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}</div>`; };
+  el.innerHTML = `
+    ${DATA.busy ? `<div class="card"><b class="warn-t">Laptop par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
+    <h2>YouTube: baaki weeks</h2>
+    ${pending.length ? pending.map(wk).join("") : `<div class="card empty">Sab weeks YouTube par ja chuke ✅</div>`}
+    <div class="muted" style="margin:-4px 0 10px">YouTube ek din mein ~6 upload deta hai (quota). Limit aaye to kal dobara dabao: jo ja chuke wo dobara nahi jayenge.</div>
+    <h2>Instagram (haath se)</h2>
+    <div class="card"><div class="muted" style="margin-bottom:8px">Video + caption Telegram pe aayenge, wahan se Instagram pe post karo aur "Post kar diya" dabao.</div>
+      ${CH.map(c=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span><i class="sw" style="display:inline-block;background:${COLOR[c]}"></i> ${LABEL[c]} · baaki <b>${nf((ig[c]||{}).left)}</b></span><button class="btn" ${((ig[c]||{}).left?"":"disabled")} onclick="sendCmd('igsend ${c} 3','${LABEL[c]}: 3 video Telegram pe')">3 Telegram pe bhejo</button></div>`).join("")}
+    </div>
+    <details><summary>Poore ho chuke weeks (${done.length})</summary>${done.map(wk).join("")}</details>`;
+}
+function confirmUpload(k){
+  const w = DATA.weeks[k], left = w.total - w.done;
+  ask(`${w.name}: YouTube upload`, `${left} video baaki hain. Jo abhi YouTube par nahi gaye wo schedule ke saath upload honge (quota ~6/din). Telegram aur Log mein progress dikhegi.`, ()=>sendCmd(w.upload, `${w.name} upload`));
+}
+function ask(title, text, yes){ const d=$("#confirmDlg"); $("#cfTitle").textContent=title; $("#cfText").textContent=text; $("#cfYes").onclick=()=>{d.close(); yes();}; $("#cfNo").onclick=()=>d.close(); d.showModal(); }
+
+function renderLog(el){
+  const L = [...((DATA && DATA.log) || [])].reverse();
+  el.innerHTML = `
+    <h2>Mere bheje hukum</h2>
+    <div class="card">${CMDS.length ? CMDS.slice(0,15).map(c=>`<div class="log"><time>${new Date(c.ts*1000).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</time>${esc(c.label)} · <span class="${/✓/.test(c.state)?"up":/mana|fail|nahi/.test(c.state)?"bad-t":"muted"}">${esc(c.state)}</span></div>`).join("") : `<div class="empty">Abhi kuch nahi bheja.</div>`}</div>
+    <h2>Laptop bot ke message</h2>
+    <div class="card">${L.length ? L.map(m=>`<div class="log"><time>${new Date(m.t*1000).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</time>${esc(m.m)}</div>`).join("") : `<div class="empty">Abhi koi message nahi.</div>`}</div>`;
+}
+
+/* ---------------- wiring ---------------- */
+function openPair(){ const d=$("#pairDlg"); $("#pairIn").value = PAIR ? `friday-pair:${PAIR.topic}:${PAIR.secret}` : ""; $("#hostIn").value = (PAIR && PAIR.host) || "https://ntfy.sh"; d.showModal(); }
+$("#setBtn").onclick = openPair;
+$("#pairCancel").onclick = () => $("#pairDlg").close();
+$("#pairSave").onclick = () => { const p = parsePair($("#pairIn").value); if (!p) return toast("Line sahi nahi lagi. Telegram /friday wali poori line paste karo."); PAIR = {...p, host: ($("#hostIn").value.trim() || "https://ntfy.sh").replace(/\/+$/,"")}; store("studio_pair", PAIR); $("#pairDlg").close(); toast("Jud gaya ✓"); load(); };
+$("#unpairBtn").onclick = () => { localStorage.clear(); PAIR = DATA = STATUS = null; CMDS = []; $("#pairDlg").close(); render(); };
+$("#refreshBtn").onclick = () => load();
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => { TAB = b.dataset.t; store("studio_tab", TAB); render(); scrollTo(0,0); };
+// one-tap pairing link:  .../#pair=friday-pair:topic:secret  (the hash never reaches any server)
+if (location.hash.startsWith("#pair=")){ const p = parsePair(decodeURIComponent(location.hash.slice(6))); if (p){ PAIR = {...p, host:"https://ntfy.sh"}; store("studio_pair", PAIR); } history.replaceState(null, "", location.pathname); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+render(); load(true);
+setInterval(()=>{ if (document.visibilityState === "visible") load(true); }, 120000);
+document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") load(true); });
+</script>
+</body>
+</html>

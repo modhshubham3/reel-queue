@@ -31,12 +31,15 @@ _tls = threading.local()
 def cur_chat(): return getattr(_tls, "chat", None) or CHAT   # who the current command came from (threads started for a helper must set it again)
 
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
+from collections import deque
+OUTLOG = deque(maxlen=60)   # the owner's last bot messages, shown in the dashboard's Log tab
 def tg(method, **kw):
     r = http.post(API + method, timeout=kw.pop("t", 70), **kw); return r.json()
 def send(text, buttons=None, html_mode=False):
     """buttons = [[(label, callback_data), ...], ...]; callback_data is just a command like "/status" (max 64 bytes).
     html_mode=True: text may contain <b>/<code> tags (a <code> block copies with one tap on the phone)."""
     if html_mode and len(text) > 3900: html_mode = False; text = re.sub(r"<[^>]+>", "", text)   # never cut a tag in half
+    if cur_chat() == CHAT: OUTLOG.append({"t": int(time.time()), "m": text[:1500]})
     chunks = [text[i:i + 3900] for i in range(0, max(len(text), 1), 3900)]
     for n, c in enumerate(chunks):
         data = {"chat_id": cur_chat(), "text": c}
@@ -299,10 +302,12 @@ def ig_list(ch):
 # ---------------------------------------------------------------- Friday bridge: the Friday phone app <-> this bot, through ntfy.sh (no open ports, no accounts)
 # Phone reads  <topic>-status  (counts + real YouTube numbers, no secrets) and writes  <topic>-cmd  (signed commands from a SAFE list).
 # Topic + secret are made once, kept in bot.env, and shown only in your private Telegram chat as a pairing code ( /friday ).
-# Commands never upload anything: uploads still need the Haan/Nahi button in Telegram. Replies to a command appear in Telegram.
+# Uploads (ytNupload) run straight away when signed: the dashboard asks Haan/Nahi itself. Replies appear in Telegram and in the dashboard Log.
+# <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,80}|igundo [\w ]{1,40}|watch [1-7] (interview|kahani|gta)|week [1-7]|ytcheck|yt[2-7]check|ytpubcheck [1-7])$")
+BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload)$")
+BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
 def bridge_conf():
@@ -334,15 +339,48 @@ def bridge_status():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(),
             "report": (jload_text(HERE / "yt_report.txt") or "")[:1500], "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
 
+def dash_data():
+    """everything the web dashboard shows, in one JSON (sent as an ntfy attachment, so no 4 KB limit). No secrets in here."""
+    st = jload(HERE / "yt_stats.json"); vids = st.get("videos", {}); now = time.time()
+    hist = []
+    try:
+        for line in (HERE / "yt_history.jsonl").read_text(encoding="utf-8").splitlines():
+            try: hist.append(json.loads(line))
+            except Exception: pass
+    except Exception: pass
+    old = next((h for h in reversed(hist) if h["ts"] <= now - 86400), hist[0] if hist else None)
+    old7 = next((h for h in reversed(hist) if h["ts"] <= now - 7 * 86400), hist[0] if hist else None)
+    vlist = [{**{k: v.get(k) for k in ("id", "ch", "title", "week", "views", "likes", "comments", "secs", "published", "privacy", "yt")},
+              "d24": v.get("views", 0) - (old or {}).get("v", {}).get(rid, v.get("views", 0)), "d7": v.get("views", 0) - (old7 or {}).get("v", {}).get(rid, v.get("views", 0))} for rid, v in vids.items()]
+    series = [{"ts": h["ts"], "ch": {c: {"subs": x.get("subs", 0), "views": x.get("views", 0)} for c, x in h.get("ch", {}).items()}} for h in hist]
+    weeks = {}
+    for n in WEEKS:
+        pr = week_progress(n)
+        if pr: weeks[n] = {"name": WEEKS[n][0], "done": pr[0], "total": pr[1], "per": {c: list(x) for c, x in pr[2].items()}, "upload": upload_cmd(n).lstrip("/"), "check": check_cmd(n).lstrip("/")}
+    c = ig_counts(); toks = {}
+    for n in CHANNELS:
+        f = HERE / "tokens" / f"yt_{n}.json"
+        toks[n] = round((now - f.stat().st_mtime) / 86400, 1) if f.exists() else None
+    return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "auto_ig": auto_on(),
+            "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
+            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
+            "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:]}
+
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
-    topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = 0.0; since = "5m"
+    topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = 0.0; since = "5m"
     while True:
         try:
             if time.time() - last_pub > 120:
                 stt = bridge_status(); body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
                 while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
                 requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time()
+            fast = busy.locked() or time.time() - last_cmd < 900
+            if time.time() - last_data > (90 if fast else 600):
+                last_data = time.time()     # set first: a failing upload must not retry every 20 s
+                try: requests.put(f"{BRIDGE_HOST}/{topic}-data", data=json.dumps(dash_data(), ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+                                  headers={"Filename": "data.json", "Cache": "yes", "Title": "studio-data"}, timeout=60)
+                except Exception as e: log(f"dashboard data error: {str(e)[:100]}")
             r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
             for line in r.text.splitlines():
                 try: ev = json.loads(line)
@@ -359,7 +397,11 @@ def bridge_loop():
                 try: requests.post(f"{BRIDGE_HOST}/{topic}-ack", data=json.dumps({"id": mid, "ok": ok, "msg": msg}).encode(), timeout=15)
                 except Exception: pass
                 if ok:
-                    send(f"🤖 Friday app ne bheja: {cmd}"); handle(cmd if cmd.startswith("/") else "/" + cmd); last_pub = 0.0
+                    last_cmd = time.time(); last_pub = 0.0; last_data = 0.0
+                    up = BRIDGE_UPLOAD.match(cmd); act = ACTIONS.get(up.group(1)) if up else None
+                    if up and act: send(f"🖥 Dashboard se upload shuru: {act[2]}"); run(act[1], act[2])
+                    elif up: send(f"🖥 Dashboard: '{cmd}' naam ka upload nahi mila.")
+                    else: send(f"🤖 App/Dashboard ne bheja: {cmd}"); handle(cmd if cmd.startswith("/") else "/" + cmd)
         except Exception as e: log(f"bridge error: {str(e)[:120]}")
         time.sleep(20)
 
