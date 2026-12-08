@@ -106,7 +106,7 @@ details summary{cursor:pointer;color:var(--text-2);font-size:13px}
 .h2-sub{text-transform:none;letter-spacing:0;font-weight:400;color:var(--text-3);margin-left:6px}
 .tasks{display:grid;gap:8px}
 .task{display:flex;align-items:center;gap:12px;background:var(--surface-1);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:11px 12px}
-.task-bad{border-left-color:var(--critical)} .task-warn{border-left-color:var(--warning)}
+.task-ok{border-left-color:var(--good,#2e9e5b)} .task-bad{border-left-color:var(--critical)} .task-warn{border-left-color:var(--warning)}
 .task-ico{font-size:22px}.task-txt{flex:1;display:grid;gap:2px;min-width:0}.task-txt span{color:var(--text-2);font-size:13px}
 .btn.sm{padding:8px 11px;font-size:13px;white-space:nowrap}
 .trend{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px}
@@ -272,7 +272,7 @@ async function load(quiet){
       if (d && d.v >= 2){ DATA = d; store("studio_data", d); }
     }
   }catch(e){ DIAG.err = e.message; if (!quiet) toast("Load nahi hua: "+e.message+" (purana data dikha raha hoon)"); }
-  loading = false; render();
+  loading = false; render(); botVersionNote();
 }
 
 /* ---------------- charts (inline SVG, one axis, direct labels + legend, hover tooltip) ---------------- */
@@ -416,6 +416,7 @@ function renderHome(el){
       ${spark(allPts.slice(-80), "#9ec9ff", 600, 54)}
       <div class="hero-foot"><span>Numbers: ${esc(D.stats_at || "–")}</span><button class="mini" onclick="sendCmd('stats','Naye YouTube numbers')">↻ Naye numbers</button></div>
     </div>
+    ${autoCard(D)}
     ${tasks.length ? `<h2>Aaj kya karna hai</h2><div class="tasks">${tasks.map(t => `<div class="task task-${t.lvl}"><span class="task-ico">${t.ico}</span><div class="task-txt"><b>${esc(t.t)}</b><span>${esc(t.s)}</span></div>${t.act ? `<button class="btn primary sm" onclick="sendCmd('${t.act[0]}','${esc(t.act[1])}')">${esc(t.act[1])}</button>` : t.tab ? `<button class="btn sm" onclick="go('${t.tab}')">Kholo</button>` : ""}</div>`).join("")}</div>` : ""}
     <h2>🔥 Trending <span class="h2-sub">${hotLbl}</span></h2>
     <div class="trend">${hot.map(v => `<a class="tcard" href="${v.yt ? "https://youtube.com/shorts/"+esc(v.yt) : "#"}" target="_blank" rel="noopener" style="--c:${COLOR[v.ch]}">
@@ -425,6 +426,39 @@ function renderHome(el){
     <div class="chgrid">${CH.map(chCard).join("")}</div>
     ${igSection(D)}`;
 }
+function autoCard(D){
+  const ap = D.autopilot, ver = D.version;
+  if (!ap && !ver) return "";
+  const on = ap && ap.on;
+  return `<div class="task task-${on?"ok":"warn"}"><span class="task-ico">🤖</span><div class="task-txt"><b>Autopilot ${on?"ON: roz subah ~9:10 apne aap YouTube upload":"OFF"}</b><span>${ap && ap.at ? "Pichhli baar "+esc(ap.at)+" · "+(ap.ok||0)+" upload" : "Abhi tak nahi chala"}${ver && ver.sha ? " · Bot v"+esc(ver.sha.slice(0,7)) : ""}</span></div>
+    <button class="btn sm" onclick="sendCmd('autopilot now','Abhi upload')">Abhi</button><button class="btn sm" onclick="sendCmd('autopilot ${on?"off":"on"}','Autopilot ${on?"off":"on"}')">${on?"Band":"Chalu"}</button></div>`;
+}
+/* ---------- auto update: app reloads itself when a new version is deployed; bot updates are announced ---------- */
+async function appUpdateCheck(){
+  try{
+    const r = await fetch("index.html?ts="+Date.now(), {cache:"no-store"}); if (!r.ok) return;
+    const t = await r.text(); let h = 0; for (let i = 0; i < t.length; i++) h = (h*31 + t.charCodeAt(i)) | 0;
+    const old = localStorage.getItem("studio_app_hash");
+    localStorage.setItem("studio_app_hash", h);
+    if (old && +old !== h){
+      localStorage.setItem("studio_app_updated", "1");
+      if ("serviceWorker" in navigator){ const rs = await navigator.serviceWorker.getRegistrations(); for (const x of rs) await x.update(); }
+      if (window.caches){ for (const k of await caches.keys()) await caches.delete(k); }
+      location.reload();
+    }
+  }catch(e){}
+}
+function botVersionNote(){
+  try{
+    const v = DATA && DATA.version; if (!v || !v.sha) return;
+    const seen = localStorage.getItem("studio_bot_ver");
+    if (seen && seen !== v.sha) toast("🔄 Bot update ho gaya: "+(v.msg||"").split("\n")[0], 6000);
+    localStorage.setItem("studio_bot_ver", v.sha);
+  }catch(e){}
+}
+try{ if (localStorage.getItem("studio_app_updated")){ localStorage.removeItem("studio_app_updated"); setTimeout(()=>toast("✨ App update ho gaya (naya version)", 5000), 800); } }catch(e){}
+setTimeout(appUpdateCheck, 3000); setInterval(appUpdateCheck, 10*60*1000);
+document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) appUpdateCheck(); });
 function igSection(D){
   const igs = D.ig_stats || {}, api = CH.some(c => (igs[c]||{}).api);
   if (!api) return `<h2>📸 Instagram</h2><div class="card igcta"><b>Instagram</b><div class="muted">Followers/views abhi haath se (/igset). Meta API judte hi har reel ke views, reach aur likes yahan apne aap aayenge.</div>

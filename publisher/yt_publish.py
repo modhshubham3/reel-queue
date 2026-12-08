@@ -70,6 +70,8 @@ def main():
     go = "--now" in sys.argv
     per = int(sys.argv[sys.argv.index("--per-channel") + 1]) if "--per-channel" in sys.argv else None; cnt = {}; blocked = set()
     only_ch = sys.argv[sys.argv.index("--channel") + 1].strip().lower() if "--channel" in sys.argv else None   # e.g. --channel kahani
+    future_only = "--future-only" in sys.argv     # autopilot: never upload a row whose time has passed (it would go public at once)
+    skip_ch = set(x.strip().lower() for x in sys.argv[sys.argv.index("--skip-channels") + 1].split(",")) if "--skip-channels" in sys.argv else set()
     for r in rows:
         rid = r["id"].strip()
         if only and only not in rid: continue
@@ -78,6 +80,11 @@ def main():
         if not f.exists(): print(f"ERROR  {rid}: file not found: {f}"); continue
         ch = r["channel"].strip()
         if only_ch and ch.lower() != only_ch: continue
+        if ch.lower() in skip_ch: continue
+        if future_only:
+            try: _w = datetime.strptime(r["publish_at"].strip(), "%Y-%m-%d %H:%M").replace(tzinfo=IST)
+            except Exception: _w = now
+            if _w <= now + timedelta(minutes=20): print(f"skip   {rid}: time nikal gaya ({r['publish_at'].strip()}), future-only mode mein nahi bhejte"); continue
         if per is not None and cnt.get(ch, 0) >= per: continue
         if ch in blocked: print(f"skip   {rid}: [{ch}] channel ki daily upload limit lag chuki hai (baaki channels chalte rahenge)"); continue
         body, when = body_for(r, go)

@@ -321,7 +321,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} [1-3])$")
+BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} [1-3]|autopilot( now| on| off)?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -379,7 +379,8 @@ def dash_data():
     return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "auto_ig": auto_on(),
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
-            "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:]}
+            "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
+            "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})}}
 
 BRIDGE_ERR = {}
 def dash_check():
@@ -664,7 +665,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"ytgo", "dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"autopilot", "ytgo", "dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -686,23 +687,115 @@ def autopilot():
             finally: busy.release()
         except Exception as e: log(f"autopilot error: {e}")
 
-def update():
+GH_API = "https://api.github.com/repos/modhshubham3/reel-queue/commits/" + RAW.rsplit("/", 1)[1]
+VERFILE = HERE / "bot_version.txt"
+def remote_head():
+    """-> (sha, first line of the commit message) of the newest bot code, or (None, '')"""
+    try:
+        j = requests.get(GH_API, timeout=30).json()
+        return j.get("sha"), (j.get("commit", {}).get("message", "").splitlines() or [""])[0][:200]
+    except Exception: return None, ""
+def update(sha=None, msg="", auto=False):
+    """download every bot file (pinned to one commit, so no CDN cache), refuse code that does not even compile, keep the old copy in .prev/, then restart"""
     ok = []; base = RAW
-    try:   # pin to the newest commit: raw.githubusercontent caches a branch URL for ~5 min, a commit URL is always exact
-        sha = requests.get("https://api.github.com/repos/modhshubham3/reel-queue/commits/" + RAW.rsplit("/", 1)[1], headers={"Accept": "application/vnd.github.sha"}, timeout=30).text.strip()
-        if re.fullmatch(r"[0-9a-f]{40}", sha): base = RAW.rsplit("/", 1)[0] + "/" + sha; ok.append(f"version {sha[:7]}")
-    except Exception: pass
+    if not sha: sha, msg = remote_head()
+    if sha and re.fullmatch(r"[0-9a-f]{40}", sha): base = RAW.rsplit("/", 1)[0] + "/" + sha
+    got = {}
     for f in FILES:
         try:
-            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status()
-            (HERE / f).write_bytes(r.content); ok.append(f)
+            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status(); got[f] = r.content
+            if f.endswith(".py"): compile(r.content.decode("utf-8"), f, "exec")      # a broken file would crash-loop the bot: never install it
+            ok.append(f)
+        except SyntaxError as e: ok.append(f"{f} FAIL (code mein galti, install nahi kiya: line {e.lineno})")
         except Exception as e: ok.append(f"{f} FAIL ({str(e)[:60]})")
+    if any("FAIL" in x for x in ok):
+        send("⚠ Update ruka (purana code chalta rahega):\n" + "\n".join(x for x in ok if "FAIL" in x)); return False
+    prev = HERE / ".prev"; prev.mkdir(exist_ok=True)
+    for f, data in got.items():
+        try:
+            if (HERE / f).exists(): (prev / f).write_bytes((HERE / f).read_bytes())
+        except Exception: pass
+        (HERE / f).write_bytes(data)
     for f in ("meta.json", "queue.csv"):
         try:
-            r = requests.get(f"{base}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content); ok.append("week1/" + f)
-        except Exception as e: ok.append(f"week1/{f} FAIL ({str(e)[:60]})")
-    send("Update:\n" + "\n".join(ok) + "\n\nBot dobara chalu karne ke liye run_studio_bot.bat apne aap restart karega (agar wo chal raha hai).")
-    if all("FAIL" not in x for x in ok): os._exit(3)   # supervisor (run_studio_bot.bat) restarts with the new code
+            r = requests.get(f"{base}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content)
+        except Exception: pass
+    if sha: VERFILE.write_text(json.dumps({"sha": sha, "msg": msg, "at": int(time.time())}), encoding="utf-8")
+    send(("🔄 Bot apne aap update ho raha hai" if auto else "🔄 Update ho gaya") + (f" (version {sha[:7]})" if sha else "") + (f"\nKya naya: {msg}" if msg else "") + "\n~15 second mein wapas chalu.")
+    os._exit(3)   # run_studio_bot.bat restarts with the new code
+
+def auto_update_loop():
+    """every 10 min: newer bot code on GitHub? install it by itself (only when no upload is running)"""
+    time.sleep(60)
+    if not VERFILE.exists():                      # first run of this feature: remember the current version, do not restart
+        sha, msg = remote_head()
+        if sha: VERFILE.write_text(json.dumps({"sha": sha, "msg": msg, "at": int(time.time())}), encoding="utf-8")
+    while True:
+        try:
+            cur = jload(VERFILE).get("sha"); sha, msg = remote_head()
+            if sha and cur and sha != cur and not jload(HERE / "auto_update.json").get("off"):
+                if busy.acquire(blocking=False):
+                    busy.release(); _tls.chat = CHAT; update(sha, msg, auto=True)
+        except Exception as e: log(f"auto update error: {str(e)[:100]}")
+        time.sleep(600)
+
+# ---------------------------------------------------------------- Autopilot v1: YouTube uploads + login reminders without pressing anything
+AUTOYT = HERE / "autopilot_yt.json"
+def autoyt_on(): return not jload(AUTOYT).get("off")
+def autoyt_once(manual=False):
+    """upload the next scheduled videos (oldest week first, future rows only) until YouTube's daily quota/limit stops us"""
+    if not busy.acquire(blocking=False):
+        if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
+        return False
+    try:
+        _tls.chat = CHAT; ok = 0; limited = set(); stopped = False; lines = []; missing = []
+        now = datetime.now()
+        for n in sorted(WEEKS, key=int):
+            rows = qrows(WEEKS[n][1])
+            if not rows: continue
+            up = jload(HERE / "uploaded.json")
+            def _fut(r):
+                try: return datetime.strptime(r["publish_at"].strip(), "%Y-%m-%d %H:%M") > now + __import__("datetime").timedelta(minutes=20)
+                except Exception: return False
+            todo = [r for r in rows if r["id"].strip() not in up and r["channel"].strip() not in limited and _fut(r)]
+            if not todo: continue
+            wdir = Path(WEEKS[n][1]).parent
+            if any(not (wdir / r["file"].strip()).exists() for r in todo): missing.append(n)
+            args = [sys.executable, "-u", str(HERE / "yt_publish.py"), WEEKS[n][1], "--future-only"] + (["--skip-channels", ",".join(sorted(limited))] if limited else [])
+            out = subprocess.run(args, cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3 * 3600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}).stdout
+            for l in out.splitlines():
+                if l.startswith("   OK"): ok += 1; lines.append(f"W{n} " + l.strip()[:90])
+                m = re.search(r"LIMIT: \[(\w+)\]", l)
+                if m: limited.add(m.group(1))
+                if "TOKEN:" in l: m2 = re.search(r"\[(\w+)\]", l); limited.add(m2.group(1) if m2 else "?"); lines.append("🔑 " + l.strip()[:120])
+                if l.strip().startswith("STOP"): stopped = True
+            if stopped or limited >= set(CHANNELS): break
+        msg = f"🤖 Autopilot YouTube: {ok} video schedule hoke upload ✅" if ok else "🤖 Autopilot YouTube: aaj kuch naya upload nahi hua."
+        if stopped or limited: msg += "\nAaj ki YouTube limit poori (" + (", ".join(CH_LABEL.get(c, c) for c in sorted(limited)) or "quota") + "). Kal subah phir apne aap."
+        if missing: msg += "\n⚠ Kuch video files laptop pe nahi mili (Week " + ", ".join(missing) + "). Wo skip hue."
+        if ok or manual or missing: send(msg + ("\n\n" + "\n".join(lines[-12:]) if lines else ""), [[("📊 Status", "/status"), b_menu()[0]]])
+        jw = jload(AUTOYT); jw["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "ok": ok, "limited": sorted(limited)}; AUTOYT.write_text(json.dumps(jw), encoding="utf-8")
+        return True
+    finally: busy.release()
+
+def autoyt_loop():
+    """every morning ~09:10 (laptop time): uploads; every evening 20:00: login reminder for tokens about to expire"""
+    done_day = jload(AUTOYT).get("day"); warned_day = None
+    while True:
+        try:
+            now = datetime.now(); today = now.strftime("%Y-%m-%d")
+            if autoyt_on() and (now.hour, now.minute) >= (9, 10) and done_day != today:
+                if autoyt_once():
+                    done_day = today; j = jload(AUTOYT); j["day"] = today; AUTOYT.write_text(json.dumps(j), encoding="utf-8")
+            if now.hour >= 20 and warned_day != today:
+                warned_day = today; old = []
+                for c in CHANNELS:
+                    f = HERE / "tokens" / f"yt_{c}.json"
+                    if not f.exists() or time.time() - f.stat().st_mtime > 5.5 * 86400: old.append(c)
+                if old:
+                    _tls.chat = CHAT; send("🔑 YouTube login kal tak expire hoga: " + ", ".join(CH_LABEL[c] for c in old) + ". 1 minute ka kaam, warna kal ka autopilot upload rukega.", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in old]])
+        except Exception as e: log(f"autopilot yt error: {str(e)[:120]}")
+        time.sleep(300)
 
 # ---------------------------------------------------------------- command handling (typed text and button taps both land here)
 # ---------------------------------------------------------------- helpers (e.g. the person who posts the Instagram videos by hand)
@@ -900,6 +993,13 @@ def _handle(text):
         w = arg.strip()
         if w in WEEKS: ask(["yt_make_public.py", WEEKS[w][1]], f"YouTube {WEEKS[w][0]}: ABHI PUBLIC", f"⚠ {WEEKS[w][0]} ke jo video schedule ke saath upload hue the (abhi private), wo TURANT PUBLIC ho jayenge. Schedule ka time ignore hoga. Ye wapas nahi hota (chaho to Studio mein dobara private kar sakte ho).")
         else: show_youtube()
+    elif cmd == "autopilot":
+        if arg.lower() == "off": AUTOYT.write_text(json.dumps({**jload(AUTOYT), "off": True}), encoding="utf-8"); send("🤖 Autopilot YouTube OFF. Upload ab sirf button se.", [b_menu()])
+        elif arg.lower() == "on": j = jload(AUTOYT); j.pop("off", None); AUTOYT.write_text(json.dumps(j), encoding="utf-8"); send("🤖 Autopilot YouTube ON: roz subah ~9:10 apne aap upload.", [b_menu()])
+        elif arg.lower() == "now": threading.Thread(target=autoyt_once, kwargs={"manual": True}, daemon=True).start(); send("🤖 Autopilot abhi chal raha hai... (khatam hote hi bataunga)")
+        else:
+            l = jload(AUTOYT).get("last") or {}
+            send(f"🤖 Autopilot YouTube: {'ON' if autoyt_on() else 'OFF'}\nPichhli baar: {l.get('at', 'abhi nahi')} · {l.get('ok', 0)} upload", [[("▶ Abhi chalao", "/autopilot now")], [("ON", "/autopilot on"), ("OFF", "/autopilot off")]])
     elif cmd == "ytgo":      # "/ytgo 12 1": next video of each channel in week 12 goes public right now
         w, _, k = arg.partition(" "); k = k.strip() if k.strip() in ("1", "2", "3") else "1"
         if w in WEEKS: ask(["yt_go_public.py", WEEKS[w][1], k], f"{WEEKS[w][0]}: abhi public", f"⚡ {WEEKS[w][0]}: har channel ka agla {k} video ABHI PUBLIC hoga (schedule wala bhi). Wapas nahi hota.")
@@ -936,6 +1036,8 @@ def main():
     threading.Thread(target=bridge_loop, daemon=True).start()
     threading.Thread(target=stats_loop, daemon=True).start()
     threading.Thread(target=report_loop, daemon=True).start()
+    threading.Thread(target=auto_update_loop, daemon=True).start()
+    threading.Thread(target=autoyt_loop, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None
