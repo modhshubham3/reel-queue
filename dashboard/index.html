@@ -193,6 +193,17 @@ nav button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;heig
 .titem{position:relative;padding:8px 0 10px;font-size:13px;white-space:pre-wrap;word-break:break-word}
 .titem::before{content:"";position:absolute;left:-17px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--d,var(--text-3));box-shadow:0 0 0 3px var(--bg)}
 .titem time{display:block;color:var(--text-3);font-size:11px;margin-bottom:2px}
+.dbars{display:flex;gap:8px;align-items:flex-end;height:170px;padding-top:6px}
+.dcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;min-width:0}
+.dstack{width:100%;max-width:38px;display:flex;flex-direction:column-reverse;border-radius:7px 7px 3px 3px;overflow:hidden;min-height:3px;transform-origin:bottom}
+.dstack i{display:block;min-height:2px}
+.dv{font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums}.dl{font-size:11px;color:var(--text-3)}
+@keyframes growY{from{transform:scaleY(0)}}
+section.tab.anim .dstack{animation:growY 1s cubic-bezier(.2,.7,.2,1) both}
+section.tab.anim .dcol:nth-child(2) .dstack{animation-delay:.05s} section.tab.anim .dcol:nth-child(3) .dstack{animation-delay:.1s} section.tab.anim .dcol:nth-child(4) .dstack{animation-delay:.15s}
+section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.anim .dcol:nth-child(6) .dstack{animation-delay:.25s} section.tab.anim .dcol:nth-child(7) .dstack{animation-delay:.3s}
+.msrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ms{display:grid;justify-items:center;text-align:center;gap:3px}.ms b{font-size:14px}.ms span{font-size:11px;color:var(--text-2)}
 @media (prefers-reduced-motion: reduce){*,*::before{animation:none!important;transition:none!important}}
 @media (max-width:420px){.hero-num{font-size:38px}.hero-side{gap:12px}.igmini b{font-size:17px}}
 
@@ -502,8 +513,11 @@ function renderHome(el){
       ${spark(allPts.slice(-80), "#9ec9ff", 600, 54)}
       <div class="hero-foot"><span>Numbers: ${esc(D.stats_at || "–")}</span><button class="mini" onclick="sendCmd('stats','Naye YouTube numbers')">↻ Naye numbers</button></div>
     </div>
-    ${autoCard(D)}
+    ${homeKpis(D, s7)}
     ${tasks.length ? `<h2>Aaj kya karna hai</h2><div class="tasks">${tasks.map(t => `<div class="task task-${t.lvl}"><span class="task-ico">${t.ico}</span><div class="task-txt"><b>${esc(t.t)}</b><span>${esc(t.s)}</span></div>${t.act ? `<button class="btn primary sm" onclick="sendCmd('${t.act[0]}','${esc(t.act[1])}')">${esc(t.act[1])}</button>` : t.tab ? `<button class="btn sm" onclick="go('${t.tab}')">Kholo</button>` : ""}</div>`).join("")}</div>` : ""}
+    ${dailyChart(D)}
+    ${milestones(D)}
+    ${runwayMini(D)}
     <h2>🔥 Trending <span class="h2-sub">${hotLbl}</span></h2>
     <div class="trend">${hot.map(v => `<a class="tcard" href="${v.yt ? "https://youtube.com/shorts/"+esc(v.yt) : "#"}" target="_blank" rel="noopener" style="--c:${COLOR[v.ch]}">
       <div class="tthumb">${v.yt ? `<img loading="lazy" onerror="this.remove()" src="https://i.ytimg.com/vi/${esc(v.yt)}/mqdefault.jpg" alt="">` : ""}<span class="tbadge">${v.d24 > 0 ? "▲ "+kfmt(v.d24) : kfmt(v.views)+" views"}</span></div>
@@ -511,6 +525,61 @@ function renderHome(el){
     <h2>Channels <span class="h2-sub">tap karo: us channel ke videos</span></h2>
     <div class="chgrid">${CH.map(chCard).join("")}</div>
     ${igSection(D)}`;
+}
+/* ---------- Home v9 blocks ---------- */
+function runwayInfo(D){
+  const W = D.weeks || {}, ks = Object.keys(W), today = new Date().toISOString().slice(0,10);
+  const last = ks.map(k=>W[k].to).filter(Boolean).sort().pop() || today, yt = ks.filter(k=>W[k].done>0).map(k=>W[k].to).filter(Boolean).sort().pop() || today;
+  const d = x => Math.max(0, Math.round((Date.parse(x) - Date.parse(today))/864e5));
+  const made = ks.reduce((a,k)=>a+W[k].total,0), up = ks.reduce((a,k)=>a+W[k].done,0);
+  return {days:d(last), ytDays:d(yt), last, yt, made, up};
+}
+function homeKpis(D, s7){
+  const cs = D.channel_stats || {}, igs = D.ig_stats || {}, r = runwayInfo(D);
+  const subs = CH.reduce((a,c)=>a+((cs[c]||{}).subs||0),0), igf = CH.reduce((a,c)=>a+((igs[c]||{}).followers||0),0);
+  const live = (D.videos||[]).filter(v=>v.privacy==="public").length, sch = (D.videos||[]).length - live;
+  return `<div class="kpis" style="margin-top:12px">
+    <div class="kpi" style="--k:#ff4d4d"><i>▶️</i>${N(subs)}<span>YouTube subs ${s7 ? `<b class="${s7>0?"up":"bad-t"}" style="font-size:12px">${sgn(s7)} /7d</b>` : ""}</span></div>
+    <div class="kpi" style="--k:#e1306c"><i>📸</i>${igf ? N(igf) : "<b>–</b>"}<span>Insta followers</span></div>
+    <div class="kpi" style="--k:var(--good)"><i>🌍</i>${N(live)}<span>videos live · ${nf(sch)} scheduled</span></div>
+    <div class="kpi" style="--k:#7a5cff"><i>🚀</i>${N(r.days)}<span>din ka content ready</span></div>
+  </div>`;
+}
+function dailyChart(D){
+  const S = D.series || []; if (S.length < 3) return "";
+  const at = (t, c) => { const h = [...S].reverse().find(x => x.ts <= t && x.ch[c]); return h ? h.ch[c].views : null; };
+  const mid = new Date(); mid.setHours(0,0,0,0); const days = [];
+  for (let i = 6; i >= 0; i--){
+    const a = mid.getTime()/1000 - i*86400, b = Math.min(a + 86400, Date.now()/1000);
+    const per = CH.map(c => { const x = at(a, c), y = at(b, c); return (x == null || y == null) ? 0 : Math.max(0, y - x); });
+    days.push({lbl: i === 0 ? "Aaj" : new Date(a*1000).toLocaleDateString("en-IN",{weekday:"short"}), per, tot: per.reduce((p,q)=>p+q,0)});
+  }
+  const mx = Math.max(1, ...days.map(d=>d.tot)), sum = days.reduce((a,d)=>a+d.tot,0), bestD = days.reduce((a,d)=>d.tot>a.tot?d:a, days[0]);
+  if (!sum) return "";
+  return `<h2>📈 Roz ke views <span class="h2-sub">pichhle 7 din · kul ${kfmt(sum)}</span></h2>
+    <div class="card"><div class="legend">${CH.map(c=>`<span><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</span>`).join("")}</div>
+    <div class="dbars">${days.map(d=>`<div class="dcol" title="${d.lbl}: ${nf(d.tot)}"><span class="dv">${d.tot ? kfmt(d.tot) : ""}</span>
+      <div class="dstack" style="height:${Math.round(d.tot/mx*100)}%">${CH.map((c,i)=>d.per[i] ? `<i style="flex:${d.per[i]};background:${COLOR[c]}"></i>` : "").join("")}</div><span class="dl ${d===bestD?"up":""}">${d.lbl}</span></div>`).join("")}</div>
+    <div class="muted" style="margin-top:6px">Sabse accha din: <b>${bestD.lbl}</b> (${nf(bestD.tot)} views)</div></div>`;
+}
+function milestones(D){
+  const cs = D.channel_stats || {}, M = [10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000];
+  const total = CH.reduce((a,c)=>a+((cs[c]||{}).subs||0),0);
+  const row = CH.map(c => { const n = (cs[c]||{}).subs || 0, nx = M.find(m=>m>n) || n*2, pv = [...M].reverse().find(m=>m<=n) || 0;
+    return `<div class="ms">${ring(n-pv, nx-pv, COLOR[c], 64, kfmt(n))}<b>${LABEL[c]}</b><span>${n && n === pv ? `🎉 ${kfmt(n)} poore! ` : ""}agla: ${kfmt(nx)} · ${nf(nx-n)} aur</span></div>`; }).join("");
+  const best = CH.map(c=>(cs[c]||{}).subs||0).reduce((a,b)=>Math.max(a,b),0);
+  return `<h2>🎯 Milestones</h2><div class="card"><div class="msrow">${row}</div>
+    <div style="margin-top:12px"><div class="row" style="justify-content:space-between;font-size:13px"><span>💰 Monetization (1,000 subs, sabse bada channel)</span><b>${nf(best)} / 1,000</b></div>
+    <div class="prog" style="height:10px"><i style="width:${Math.min(100, best/10)}%;background:linear-gradient(90deg,#fbb315,#ff6fb5)"></i></div>
+    <div class="muted" style="font-size:12px">Sab channels mila ke ${nf(total)} subs. YouTube Shorts monetization: 1,000 subs + 90 din mein 1 crore Shorts views.</div></div></div>`;
+}
+function runwayMini(D){
+  const r = runwayInfo(D), ap = D.autopilot || {}; if (!r.made) return "";
+  return `<div class="runway" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div><div class="lbl">🚀 Content runway</div><div class="big2" style="font-size:32px">${N(r.days)} <span style="font-size:15px;font-weight:600">din</span></div><div class="lbl">till ${fdate(r.last)} · YouTube scheduled till ${fdate(r.yt)}</div></div>
+      <div style="text-align:right"><div class="lbl">🤖 Autopilot</div><b style="font-size:18px;color:${ap.on?"#5fd572":"#fbc84a"}">${ap.on?"ON":"OFF"}</b><div class="lbl">${ap.at ? "last: "+esc(ap.at.slice(5))+" · "+(ap.ok||0)+" upload" : "roz ~9:10"}</div></div></div>
+    <div class="tl"><i style="left:0;width:100%;background:linear-gradient(90deg,rgba(122,92,255,.35),rgba(231,102,36,.35))"></i><i style="left:0;width:${r.days ? Math.min(100, Math.round(r.ytDays/r.days*100)) : 0}%;background:linear-gradient(90deg,#7a5cff,#ff6fb5);animation:grow 1.3s cubic-bezier(.2,.7,.2,1) both"></i></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="lbl">${nf(r.up)} / ${nf(r.made)} YouTube pe</span><div class="row"><button class="mini" onclick="sendCmd('autopilot now','Autopilot: abhi upload')">⚡ Abhi upload</button><button class="mini" onclick="sendCmd('autopilot ${ap.on?"off":"on"}','Autopilot ${ap.on?"off":"on"}')">${ap.on?"Band karo":"Chalu karo"}</button></div></div></div>`;
 }
 // busy = from the fresh status (sent every ~2 min), not from the data file (which can be hours old)
 function isBusy(){ return !!(STATUS && STATUS.ts && (Date.now()/1000 - STATUS.ts) < 600 && STATUS.busy); }
