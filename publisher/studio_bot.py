@@ -133,7 +133,12 @@ CH_LABEL = {"interview": "Interview", "kahani": "Kahani", "gta": "GTA"}
 def qrows(path):
     p = Path(path)
     return list(csv.DictReader(open(p, encoding="utf-8-sig"))) if p.exists() else []
-def jload(p): return json.loads(p.read_text()) if p.exists() else {}
+def jload(p):
+    """UTF-8 always (Windows' default cp1252 breaks on emoji/Hindi), BOM tolerated; a broken file reads as empty instead of killing the caller"""
+    p = Path(p)
+    if not p.exists(): return {}
+    try: return json.loads(p.read_bytes().decode("utf-8-sig"))
+    except Exception: return json.loads(p.read_bytes().decode("utf-8", "replace"))
 
 def get_week(n):
     """download weekN/queue.csv and every video it lists from the public reel-queue repo (skips files already complete)"""
@@ -693,7 +698,7 @@ def handle(text):
     if cmd in ("start", "menu", "help", "instagram", "youtube", "more"): return helper_menu()
     if cmd == "status": return helper_status()
     if cmd not in HELPER_CMDS: return send("Ye aapke liye nahi hai. Neeche se Instagram wala button dabao.", [[("📲 Instagram post", "/igman")]])
-    ids = (json.loads(IGB.read_text()) if IGB.exists() else []) if cmd == "igdoneall" else [i for i in re.split(r"[\s,]+", arg) if i] if cmd == "igdone" else []
+    ids = (json.loads(IGB.read_text(encoding="utf-8")) if IGB.exists() else []) if cmd == "igdoneall" else [i for i in re.split(r"[\s,]+", arg) if i] if cmd == "igdone" else []
     me = helper_name(cur_chat()); before = set(jload(IGM))
     _handle(text)
     new = [i for i in ids if i in set(jload(IGM)) and i not in before]            # only what really changed just now
@@ -794,11 +799,11 @@ def _handle(text):
             cid, _, nm = rest.strip().partition(" ")
             if not cid.lstrip("-").isdigit(): send("ID likho, jaise:  /helper add 123456789 Naam")
             else:
-                h[cid] = nm.strip() or "Helper"; HELPERS.write_text(json.dumps(h, ensure_ascii=False))
+                h[cid] = nm.strip() or "Helper"; HELPERS.write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8")
                 send(f"✅ {h[cid]} (ID {cid}) ab Instagram helper hai: sirf video + caption + Done. Upload ya baaki kuch wo nahi kar sakte/sakti.", [[("👩 Helpers", "/helper"), b_menu()[0]]])
                 tg_text(cid, "Aap jud gaye ✅ /menu bhejo.")
         elif sub == "remove" and rest.strip() in h:
-            nm = h.pop(rest.strip()); HELPERS.write_text(json.dumps(h, ensure_ascii=False)); send(f"🗑️ {nm} ko hata diya.", [[("👩 Helpers", "/helper")]])
+            nm = h.pop(rest.strip()); HELPERS.write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8"); send(f"🗑️ {nm} ko hata diya.", [[("👩 Helpers", "/helper")]])
         else: send("👩 Instagram helpers:\n" + ("\n".join(f" {v}: {k}" for k, v in h.items()) or " (koi nahi)") + "\n\nJodne ke liye helper ko is bot mein /start bhejne bolo, aapko uski ID mil jayegi, phir:\n/helper add ID Naam\nHatane ke liye: /helper remove ID", [[b_menu()[0]]])
     elif cmd == "igskip":
         if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
@@ -820,7 +825,7 @@ def _handle(text):
     elif cmd == "igdone": ig_done_cmd(arg)
     elif cmd == "igundo": ig_done_cmd(arg, on=False)
     elif cmd == "igdoneall":
-        ids = json.loads(IGB.read_text()) if IGB.exists() else []
+        ids = json.loads(IGB.read_text(encoding="utf-8")) if IGB.exists() else []
         if ids:
             ig_done_cmd(" ".join(ids)); IGB.write_text("[]")
             if in_button():     # the "Sab post ho gaye" message itself turns into the confirmation

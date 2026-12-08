@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 IST = timezone(timedelta(hours=5, minutes=30))
 CATEGORY = {"kahani": "24", "interview": "27", "gta": "20"}  # Entertainment, Education, Gaming
 done_path = HERE / "uploaded.json"
-done = json.loads(done_path.read_text()) if done_path.exists() else {}
+done = json.loads(done_path.read_text(encoding="utf-8-sig")) if done_path.exists() else {}
 
 def clean(t):
     """YouTube rejects < and > in titles, descriptions and tags."""
