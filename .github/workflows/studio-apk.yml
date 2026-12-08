@@ -1,0 +1,50 @@
+name: Studio HQ APK
+
+on:
+  push:
+    branches: [ccr-cb619668-8pcm8x]
+    paths: ["android/**", ".github/workflows/studio-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK
+        run: |
+          CODE=$((GITHUB_RUN_NUMBER + 1))
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace -PvCode="$CODE" -PvName="1.$CODE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-hq-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+      # The dashboard site (Vercel) serves the APK at /studio.apk
+      - name: Publish APK next to the dashboard
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk ../dashboard/studio.apk
+          SHA=$(sha256sum ../dashboard/studio.apk | cut -d' ' -f1)
+          printf '{"code":%s,"name":"1.%s","sha256":"%s","time":"%s"}\n' "$CODE" "$CODE" "$SHA" "$(date -u +%FT%TZ)" > ../dashboard/apk.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../dashboard/studio.apk ../dashboard/apk.json
+          git commit -m "Publish Studio HQ APK build $CODE"
+          git pull --rebase --autostash origin ccr-cb619668-8pcm8x
+          git push origin HEAD:ccr-cb619668-8pcm8x
