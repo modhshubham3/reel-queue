@@ -133,7 +133,12 @@ CH_LABEL = {"interview": "Interview", "kahani": "Kahani", "gta": "GTA"}
 def qrows(path):
     p = Path(path)
     return list(csv.DictReader(open(p, encoding="utf-8-sig"))) if p.exists() else []
-def jload(p): return json.loads(p.read_text()) if p.exists() else {}
+def jload(p):
+    """UTF-8 always (Windows' default cp1252 breaks on emoji/Hindi), BOM tolerated; a broken file reads as empty instead of killing the caller"""
+    p = Path(p)
+    if not p.exists(): return {}
+    try: return json.loads(p.read_bytes().decode("utf-8-sig"))
+    except Exception: return json.loads(p.read_bytes().decode("utf-8", "replace"))
 
 def get_week(n):
     """download weekN/queue.csv and every video it lists from the public reel-queue repo (skips files already complete)"""
@@ -366,6 +371,19 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:]}
 
+BRIDGE_ERR = {}
+def dash_check():
+    """/dashcheck: run every dashboard step once and say which one breaks"""
+    out = ["🩺 Dashboard check"]; t, k = bridge_conf(); out.append(f"Topic: {t[:14]}… (dashboard ⚙ mein yahi hona chahiye)")
+    for name, fn in (("status banana", bridge_status), ("data banana", dash_data)):
+        try: body = json.dumps(fn(), ensure_ascii=False); out.append(f"✅ {name}: {len(body)//1024} KB")
+        except Exception as e: out.append(f"❌ {name}: {type(e).__name__}: {str(e)[:200]}"); body = None
+    try:
+        r = requests.post(f"{BRIDGE_HOST}/{t}-status", data=json.dumps({"v": 1, "ts": int(time.time()), "check": True}).encode(), headers={"Cache": "yes"}, timeout=20)
+        out.append(f"{'✅' if r.ok else '❌'} {BRIDGE_HOST} tak pahunch: HTTP {r.status_code} {'' if r.ok else r.text[:150]}")
+    except Exception as e: out.append(f"❌ {BRIDGE_HOST} tak nahi pahunch paaya (internet/ISP block?): {type(e).__name__}: {str(e)[:200]}")
+    send("\n".join(out), [b_menu()])
+
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
     topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = 0.0; since = "5m"
@@ -402,7 +420,12 @@ def bridge_loop():
                     if up and act: send(f"🖥 Dashboard se upload shuru: {act[2]}"); run(act[1], act[2])
                     elif up: send(f"🖥 Dashboard: '{cmd}' naam ka upload nahi mila.")
                     else: send(f"🤖 App/Dashboard ne bheja: {cmd}"); handle(cmd if cmd.startswith("/") else "/" + cmd)
-        except Exception as e: log(f"bridge error: {str(e)[:120]}")
+        except Exception as e:
+            log(f"bridge error: {str(e)[:120]}")
+            if not BRIDGE_ERR.get("sent"):        # tell the owner once, so a silent dashboard has a visible reason
+                BRIDGE_ERR["sent"] = True
+                try: _tls.chat = CHAT; send(f"⚠ Dashboard bridge error (dashboard ko data nahi ja raha): {str(e)[:300]}\nJaanch: /dashcheck"); _tls.chat = None
+                except Exception: pass
         time.sleep(20)
 
 def make_report(refresh=False):
@@ -596,7 +619,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -619,15 +642,19 @@ def autopilot():
         except Exception as e: log(f"autopilot error: {e}")
 
 def update():
-    ok = []
+    ok = []; base = RAW
+    try:   # pin to the newest commit: raw.githubusercontent caches a branch URL for ~5 min, a commit URL is always exact
+        sha = requests.get("https://api.github.com/repos/modhshubham3/reel-queue/commits/" + RAW.rsplit("/", 1)[1], headers={"Accept": "application/vnd.github.sha"}, timeout=30).text.strip()
+        if re.fullmatch(r"[0-9a-f]{40}", sha): base = RAW.rsplit("/", 1)[0] + "/" + sha; ok.append(f"version {sha[:7]}")
+    except Exception: pass
     for f in FILES:
         try:
-            r = requests.get(f"{RAW}/publisher/{f}", timeout=60); r.raise_for_status()
+            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status()
             (HERE / f).write_bytes(r.content); ok.append(f)
         except Exception as e: ok.append(f"{f} FAIL ({str(e)[:60]})")
     for f in ("meta.json", "queue.csv"):
         try:
-            r = requests.get(f"{RAW}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content); ok.append("week1/" + f)
+            r = requests.get(f"{base}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content); ok.append("week1/" + f)
         except Exception as e: ok.append(f"week1/{f} FAIL ({str(e)[:60]})")
     send("Update:\n" + "\n".join(ok) + "\n\nBot dobara chalu karne ke liye run_studio_bot.bat apne aap restart karega (agar wo chal raha hai).")
     if all("FAIL" not in x for x in ok): os._exit(3)   # supervisor (run_studio_bot.bat) restarts with the new code
@@ -675,7 +702,7 @@ def handle(text):
     if cmd in ("start", "menu", "help", "instagram", "youtube", "more"): return helper_menu()
     if cmd == "status": return helper_status()
     if cmd not in HELPER_CMDS: return send("Ye aapke liye nahi hai. Neeche se Instagram wala button dabao.", [[("📲 Instagram post", "/igman")]])
-    ids = (json.loads(IGB.read_text()) if IGB.exists() else []) if cmd == "igdoneall" else [i for i in re.split(r"[\s,]+", arg) if i] if cmd == "igdone" else []
+    ids = (json.loads(IGB.read_text(encoding="utf-8")) if IGB.exists() else []) if cmd == "igdoneall" else [i for i in re.split(r"[\s,]+", arg) if i] if cmd == "igdone" else []
     me = helper_name(cur_chat()); before = set(jload(IGM))
     _handle(text)
     new = [i for i in ids if i in set(jload(IGM)) and i not in before]            # only what really changed just now
@@ -710,8 +737,40 @@ def process_update(u):
     if not msg.get("text"): return
     log(f"cmd ({cid}): {msg['text'][:40]}"); handle(msg["text"])
 
+LOGIN = {}   # YouTube sign-in from the phone: /login <channel> -> link; the pasted localhost address comes back here
+def login_start(ch):
+    if ch not in CHANNELS: return send("Kaunsa channel?", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in CHANNELS]])
+    if not (HERE / "client_secret.json").exists(): return send("client_secret.json laptop par nahi mila, login nahi ho sakta.")
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    flow = InstalledAppFlow.from_client_secrets_file(str(HERE / "client_secret.json"), ["https://www.googleapis.com/auth/youtube"])
+    flow.redirect_uri = "http://localhost:8080/"
+    url, _ = flow.authorization_url(prompt="consent select_account", access_type="offline")
+    LOGIN.clear(); LOGIN.update(ch=ch, flow=flow, until=time.time() + 900)
+    send(f"🔑 {CH_LABEL[ch]} channel ka YouTube login (15 minute ke andar):\n\n1. Ye link kholo:\n{url}\n\n"
+         f"2. Wo Google account chuno jisme {CH_LABEL[ch]} channel hai.\n"
+         "3. 'Google hasn't verified this app' aaye: Advanced → Go to ... (unsafe). Ye aapka hi app hai.\n4. Continue / Allow dabao.\n"
+         "5. Aakhri page 'site can't be reached' dikhayega: theek hai. Address bar ka POORA address (localhost:8080/?state=...&code=...) copy karke yahin bhej do.")
+def login_finish(text):
+    if not LOGIN or time.time() > LOGIN.get("until", 0): LOGIN.clear(); return send("Login ka time nikal gaya. Dobara: /login <channel>", [b_menu()])
+    ch = LOGIN["ch"]
+    try:
+        os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+        LOGIN["flow"].fetch_token(authorization_response=text.strip()); creds = LOGIN["flow"].credentials
+        (HERE / "tokens").mkdir(exist_ok=True); (HERE / "tokens" / f"yt_{ch}.json").write_text(creds.to_json())
+    except Exception as e:
+        return send(f"❌ Login fail: {str(e)[:200]}\nDobara: /login {ch}", [b_menu()])
+    finally: LOGIN.clear()
+    title = "?"
+    try:
+        from googleapiclient.discovery import build
+        title = build("youtube", "v3", credentials=creds).channels().list(part="snippet", mine=True).execute()["items"][0]["snippet"]["title"]
+    except Exception as e: log(f"login title: {str(e)[:80]}")
+    send(f"✅ {CH_LABEL[ch]} login ho gaya: YouTube channel '{title}'. Token agle 7 din chalega.\n(Galat channel? Dobara /login {ch} aur dusra account chuno.)", [[("🔑 Agla login", "/login"), b_menu()[0]]])
+
 def _handle(text):
     t = text.strip(); cmd, _, arg = t.partition(" "); cmd = cmd.lower().split("@")[0].lstrip("/"); arg = arg.strip()
+    if "code=" in t and "localhost" in t: return login_finish(t)
+    if cmd == "login": return login_start(arg.lower() or next((c for c in CHANNELS if not (HERE / "tokens" / f"yt_{c}.json").exists() or time.time() - (HERE / "tokens" / f"yt_{c}.json").stat().st_mtime > 5 * 86400), ""))
     if cmd in ("start", "menu"): show_menu()
     elif cmd == "help": send(HELP, [b_menu()])
     elif cmd == "status": send(status(), [[("▶️ YouTube", "/youtube"), b_menu()[0]]])
@@ -744,16 +803,17 @@ def _handle(text):
             cid, _, nm = rest.strip().partition(" ")
             if not cid.lstrip("-").isdigit(): send("ID likho, jaise:  /helper add 123456789 Naam")
             else:
-                h[cid] = nm.strip() or "Helper"; HELPERS.write_text(json.dumps(h, ensure_ascii=False))
+                h[cid] = nm.strip() or "Helper"; HELPERS.write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8")
                 send(f"✅ {h[cid]} (ID {cid}) ab Instagram helper hai: sirf video + caption + Done. Upload ya baaki kuch wo nahi kar sakte/sakti.", [[("👩 Helpers", "/helper"), b_menu()[0]]])
                 tg_text(cid, "Aap jud gaye ✅ /menu bhejo.")
         elif sub == "remove" and rest.strip() in h:
-            nm = h.pop(rest.strip()); HELPERS.write_text(json.dumps(h, ensure_ascii=False)); send(f"🗑️ {nm} ko hata diya.", [[("👩 Helpers", "/helper")]])
+            nm = h.pop(rest.strip()); HELPERS.write_text(json.dumps(h, ensure_ascii=False), encoding="utf-8"); send(f"🗑️ {nm} ko hata diya.", [[("👩 Helpers", "/helper")]])
         else: send("👩 Instagram helpers:\n" + ("\n".join(f" {v}: {k}" for k, v in h.items()) or " (koi nahi)") + "\n\nJodne ke liye helper ko is bot mein /start bhejne bolo, aapko uski ID mil jayegi, phir:\n/helper add ID Naam\nHatane ke liye: /helper remove ID", [[b_menu()[0]]])
     elif cmd == "igskip":
         if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
         send("Instagram par in weeks ke video NAHI jayenge: " + (", ".join(sorted(ig_skip(), key=int)) or "(koi nahi)") + "\nBadalne ke liye: /igskip 1,2,6   (sab dobara chalu: /igskip none)", [[("📲 Manual post", "/igman"), b_menu()[0]]])
     elif cmd == "friday": bridge_pairing()
+    elif cmd == "dashcheck": threading.Thread(target=dash_check, daemon=True).start()
     elif cmd == "yt2now":
         ask(["yt_publish.py", Q2, "--now"] + (["--per-channel", arg] if arg.isdigit() else []), "YouTube Week 2 TURANT PUBLIC",
             "⚠ Week 2: " + (f"har channel ke agle {arg} video" if arg.isdigit() else "saare baaki video") + " abhi PUBLIC ho jayenge (schedule nahi).")
@@ -769,7 +829,7 @@ def _handle(text):
     elif cmd == "igdone": ig_done_cmd(arg)
     elif cmd == "igundo": ig_done_cmd(arg, on=False)
     elif cmd == "igdoneall":
-        ids = json.loads(IGB.read_text()) if IGB.exists() else []
+        ids = json.loads(IGB.read_text(encoding="utf-8")) if IGB.exists() else []
         if ids:
             ig_done_cmd(" ".join(ids)); IGB.write_text("[]")
             if in_button():     # the "Sab post ho gaye" message itself turns into the confirmation
@@ -812,7 +872,7 @@ def _handle(text):
             send(f"'{t[:30]}' samajh nahi aaya. Upload karna hai? Neeche se week chuno, galat command se bachne ke liye.", [[("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [b_menu()[0]]])
         else: show_menu("Ye samajh nahi aaya.")
 
-BOT_COMMANDS = [("menu", "Main buttons"), ("status", "Kya ho chuka, kya baaki"), ("youtube", "YouTube upload"), ("instagram", "Instagram"), ("more", "Aur options"), ("cancel", "Rok do"), ("help", "Madad")]
+BOT_COMMANDS = [("menu", "Main buttons"), ("login", "YouTube login (phone se)"), ("status", "Kya ho chuka, kya baaki"), ("youtube", "YouTube upload"), ("instagram", "Instagram"), ("more", "Aur options"), ("cancel", "Rok do"), ("help", "Madad")]
 
 def main():
     if not TOKEN or not CHAT: raise SystemExit("bot.env mein BOT_TOKEN aur CHAT_ID chahiye (bot.env.example dekho).")
