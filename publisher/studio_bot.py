@@ -601,6 +601,9 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
 for _n, (_lbl, _q) in WEEKS.items():   # check/upload buttons for weeks added only as folders
     ACTIONS.setdefault(f"yt{_n}check", (False, ["yt_publish.py", _q, "--dry-run"], f"YouTube {_lbl} check"))
     ACTIONS.setdefault(f"yt{_n}upload", (True, ["yt_publish.py", _q], f"YouTube {_lbl} upload (schedule ke saath)"))
+# old weeks: a video whose date has passed gets a new free date (21:00) instead of going public at once
+for _k, (_c, _a, _l) in list(ACTIONS.items()):
+    if re.fullmatch(r"yt\d*(upload|check)", _k) and _a[0] == "yt_publish.py" and "--redate-past" not in _a: ACTIONS[_k] = (_c, _a + ["--redate-past"], _l)
 EXPLAIN = {  # one plain sentence shown before the Haan/Nahi question
     "yttest": "Sirf test: Week 1 ka ek video (i1) upload hoga.",
     "ytupload": "Week 1 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge.",
@@ -754,14 +757,11 @@ def autoyt_once(manual=False):
             rows = qrows(WEEKS[n][1])
             if not rows: continue
             up = jload(HERE / "uploaded.json")
-            def _fut(r):
-                try: return datetime.strptime(r["publish_at"].strip(), "%Y-%m-%d %H:%M") > now + __import__("datetime").timedelta(minutes=20)
-                except Exception: return False
-            todo = [r for r in rows if r["id"].strip() not in up and r["channel"].strip() not in limited and _fut(r)]
+            todo = [r for r in rows if r["id"].strip() not in up and r["channel"].strip() not in limited]   # past-dated rows get a new date (--redate-past)
             if not todo: continue
             wdir = Path(WEEKS[n][1]).parent
             if any(not (wdir / r["file"].strip()).exists() for r in todo): missing.append(n)
-            args = [sys.executable, "-u", str(HERE / "yt_publish.py"), WEEKS[n][1], "--future-only"] + (["--skip-channels", ",".join(sorted(limited))] if limited else [])
+            args = [sys.executable, "-u", str(HERE / "yt_publish.py"), WEEKS[n][1], "--redate-past"] + (["--skip-channels", ",".join(sorted(limited))] if limited else [])
             out = subprocess.run(args, cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3 * 3600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}).stdout
             for l in out.splitlines():
                 if l.startswith("   OK"): ok += 1; lines.append(f"W{n} " + l.strip()[:90])

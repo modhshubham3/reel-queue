@@ -426,6 +426,8 @@ function renderHome(el){
     <div class="chgrid">${CH.map(chCard).join("")}</div>
     ${igSection(D)}`;
 }
+// busy = from the fresh status (sent every ~2 min), not from the data file (which can be hours old)
+function isBusy(){ return !!(STATUS && STATUS.ts && (Date.now()/1000 - STATUS.ts) < 600 && STATUS.busy); }
 function autoCard(D){
   const ap = D.autopilot, ver = D.version;
   if (!ap && !ver) return "";
@@ -535,10 +537,10 @@ function renderPost(el){
     return `<div class="card week"><div class="top"><b>${esc(w.name)}</b><span class="muted">${w.done}/${w.total}</span></div>
       <div class="prog"><i style="width:${pct}%"></i></div>
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
-      ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${DATA.busy?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
-      <div class="row" style="margin-top:6px"><button class="btn" ${DATA.busy?"disabled":""} onclick="goPublic('${k}')">⚡ Abhi public (har channel 1)</button></div></div>`; };
+      ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
+      <div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ Abhi public (har channel 1)</button></div></div>`; };
   el.innerHTML = `
-    ${DATA.busy ? `<div class="card"><b class="warn-t">Bot par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
+    ${isBusy() ? `<div class="card"><b class="warn-t">Bot par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
     <h2>YouTube: baaki weeks</h2>
     ${pending.length ? pending.map(wk).join("") : `<div class="card empty">Sab weeks YouTube par ja chuke ✅</div>`}
     <div class="muted" style="margin:-4px 0 10px">YouTube ek din mein ~6 upload deta hai (quota). Limit aaye to kal dobara dabao: jo ja chuke wo dobara nahi jayenge.</div>
