@@ -448,6 +448,7 @@ const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
 /* ---------------- tabs ---------------- */
 let TAB = store("studio_tab") || "home"; if (TAB === "apps") TAB = "home"; let VF = {ch:"all", sort:"views", q:""};
 function render(){
+  if (DATA && IGAPI && Object.keys(IGAPI).length) DATA.ig_stats = {...(DATA.ig_stats||{}), ...IGAPI};
   const fresh = STATUS && STATUS.ts ? (Date.now()/1000 - STATUS.ts) : 1e9;
   const okAge = isCloud() ? 2700 : 400, who = isCloud() ? "cloud" : "laptop";
   $("#liveDot").className = "dot " + (!PAIR ? "" : fresh < okAge ? "on" : fresh < (isCloud() ? 4*3600 : 3600) ? "warn" : "off");
@@ -735,6 +736,11 @@ function coachAnswer(q){
 
 /* ================= AI: My HQ (alag app) ka /api/chat. Inventory/Control Room ab sirf My HQ mein (private). ================= */
 const HUB_URL = "https://my-hq-kappa.vercel.app";
+// Instagram ke asli numbers: My HQ server Meta API se laata hai (tokens wahi rehte hain), yahan sirf numbers.
+let IGAPI = store("studio_igapi") || null;
+async function igApiLoad(){ try{ const r = await fetch(HUB_URL+"/api/ig", {cache:"no-store"}); if (!r.ok) return; const j = await r.json();
+  if (j && j.ig_stats && Object.keys(j.ig_stats).length){ IGAPI = j.ig_stats; store("studio_igapi", IGAPI); render(); } }catch(e){} }
+setTimeout(igApiLoad, 1500); setInterval(()=>{ if (!document.hidden) igApiLoad(); }, 15*60*1000);
 function setHubToken(){ const t = prompt("AI token (My HQ ke HUB_TOKENS mein 'studio:' ke baad wala). Sirf is phone mein save hoga:", store("studio_hub") || ""); if (t !== null){ store("studio_hub", t.trim()); toast(t.trim() ? "Hub token save ✅ Coach ab asli AI use karega" : "Hub token hataya"); render(); } }
 async function hubAsk(q){
   const tok = store("studio_hub"); if (!tok) return null;
