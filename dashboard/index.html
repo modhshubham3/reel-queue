@@ -325,16 +325,21 @@ async function sendCmd(cmd, label){
   const rec = {id, ts, cmd, label: label || cmd, state:"bheja"};
   CMDS.unshift(rec); CMDS = CMDS.slice(0, 40); store("studio_cmds", CMDS);
   try{
-    const r = await fetch(`${PAIR.host}/${PAIR.topic}-cmd`, {method:"POST", body: JSON.stringify({id, ts, cmd, sig})});
-    if (!r.ok) throw new Error("ntfy "+r.status);
+    let r;
+    for (let i = 0; i < 4; i++){   // 429 = ntfy "thoda ruko": 8, 16, 24 sec baad khud dobara
+      r = await fetch(`${PAIR.host}/${PAIR.topic}-cmd`, {method:"POST", body: JSON.stringify({id, ts, cmd, sig})});
+      if (r.status !== 429) break;
+      toast(`Message-pipe busy hai, ${8*(i+1)} sec mein khud dobara bhej raha hoon…`, 7000); await new Promise(z=>setTimeout(z, 8000*(i+1)));
+    }
+    if (!r.ok) throw new Error(r.status === 429 ? "ntfy busy (429): 1 min baad dabao" : "ntfy "+r.status);
     toast("Bot ko bheja: "+(label||cmd)+(isCloud() ? " (cloud bot agli baar jaagte hi chalayega, ≤30 min)" : " (≈20 sec mein chalega)"));
   }catch(e){ rec.state = "fail: "+e.message; store("studio_cmds", CMDS); toast("Bhej nahi paaya: "+e.message); render(); return; }
   render(); waitAck(rec);
 }
 async function waitAck(rec){
-  const n = isCloud() ? 1 : 18;   // cloud bot answers on its next wake-up; load() re-checks open commands
+  const n = isCloud() ? 1 : 9;   // cloud bot answers on its next wake-up; load() re-checks open commands
   for (let i = 0; i < n; i++){
-    await new Promise(r=>setTimeout(r, 5000));
+    await new Promise(r=>setTimeout(r, 10000));   // ntfy ~12 requests/min deta hai: kam poochho (429 se bacho)
     try{
       const r = await fetch(`${PAIR.host}/${PAIR.topic}-ack/json?poll=1&since=${rec.ts-5}`, {cache:"no-store"});
       const hit = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(JSON.parse(l).message)}catch(e){return null}}).find(a=>a && a.id===rec.id);
@@ -820,7 +825,11 @@ function renderJobBar(){
     box.innerHTML = `<div class="jb ${L.good ? "done" : "bad"}" onclick="this.parentNode.innerHTML=''"><b>${L.good ? "✅" : "⚠"} Khatam: ${esc(L.label)}</b> <span class="muted" style="font-size:12px">· ${L.ok ? nf(L.ok)+" ho gaye" : L.plan ? nf(L.plan)+" check kiye" : "kuch naya nahi"}${L.fail ? " · "+nf(L.fail)+" ruke" : ""} · ${mins(Date.now()/1000 - L.end)} pehle (tap = chhupao)</span></div>`;
   } else box.innerHTML = "";
 }
-setInterval(()=>{ if (document.visibilityState === "visible" && isBusy()) load(true); }, 20000);   // kaam chal raha ho to har 20 sec taaza
+async function quickStatus(){   // kaam chalte waqt sirf chhota status (1 request), poora data nahi
+  try{ const st = await latest("status"); if (st){ STATUS = JSON.parse(st.message); store("studio_status", STATUS); } }catch(e){}
+  renderJobBar(); if (!isBusy()) load(true);   // kaam khatam: ek baar poora data
+}
+setInterval(()=>{ if (document.visibilityState === "visible" && isBusy()) quickStatus(); }, 40000);
 function isBusy(){ return !!(STATUS && STATUS.ts && (Date.now()/1000 - STATUS.ts) < 600 && STATUS.busy); }
 let LATEST = (()=>{ try{ return JSON.parse(localStorage.getItem("studio_latest")||"null"); }catch(e){ return null; } })();
 async function latestCheck(){   // GitHub pe bot ka naya code? (10 min mein ek baar)
