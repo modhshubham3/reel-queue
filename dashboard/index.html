@@ -547,6 +547,7 @@ function renderHome(el){
     <h2>Channels <span class="h2-sub">tap karo: us channel ke videos</span></h2>
     <div class="chgrid">${CH.map(chCard).join("")}</div>
     ${igSection(D)}
+    ${botCard(D)}
     <div class="row" style="margin:14px 0 4px;gap:8px"><a class="btn" style="flex:1;text-align:center" href="studio.apk" download>📲 Studio APK</a><a class="btn" style="flex:1;text-align:center" href="${HUB_URL}" target="_blank" rel="noopener">◆ My HQ kholo ↗</a></div>`;
 }
 /* ================= COACH: khud analysis, ideas, earning roadmap, chat (free, tumhare data se) ================= */
@@ -793,6 +794,11 @@ function runwayMini(D){
 }
 // busy = from the fresh status (sent every ~2 min), not from the data file (which can be hours old)
 function isBusy(){ return !!(STATUS && STATUS.ts && (Date.now()/1000 - STATUS.ts) < 600 && STATUS.busy); }
+function botCard(D){
+  const v = D.version || {}, ago = v.at ? Math.max(0, Math.round((Date.now()/1000 - v.at)/3600)) : null;
+  return `<h2>🤖 Laptop bot</h2><div class="task task-ok"><span class="task-ico">🔄</span><div class="task-txt"><b>Bot ka version: ${v.sha ? esc(v.sha.slice(0,7)) : "–"}</b><span>${v.msg ? esc(String(v.msg).split("\n")[0].slice(0,70)) : "Naya code GitHub pe aaye to bot 10 min mein khud update hota hai"}${ago !== null ? " · "+(ago < 1 ? "abhi" : ago+" ghante")+" pehle" : ""}</span></div>
+    <button class="btn sm" onclick="if(confirm('Laptop bot ko abhi update karu? (~15 sec band rahega)'))sendCmd('update','Bot update')">🔄 Update</button></div>`;
+}
 function autoCard(D){
   const ap = D.autopilot, ver = D.version;
   if (!ap && !ver) return "";
