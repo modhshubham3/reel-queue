@@ -61,6 +61,20 @@ def service(channel):
     if not tok.exists(): raise SystemExit(f"tokens/yt_{channel}.json missing: run  python yt_auth.py {channel}")
     return build("youtube", "v3", credentials=Credentials.from_authorized_user_file(str(tok)))
 
+REDATED = Path(__file__).with_name("redated.json")
+REDATE_TIME, REDATE_FROM = "21:00", "2026-12-17"     # 21:00 is unused by every queue; from 17 Dec the queues post 1 per channel per day
+
+def new_slot(rid, ch, now):
+    """Old (past-dated) video: give it the next free day at 21:00 for its channel. Remembered in redated.json."""
+    m = json.loads(REDATED.read_text(encoding="utf-8")) if REDATED.exists() else {}
+    if rid in m and datetime.strptime(m[rid]["at"], "%Y-%m-%d %H:%M").replace(tzinfo=IST) > now + timedelta(minutes=20): return m[rid]["at"]
+    m.pop(rid, None)
+    d = max((now + timedelta(days=1)).date(), datetime.strptime(REDATE_FROM, "%Y-%m-%d").date())
+    used = {v["at"][:10] for v in m.values() if v["ch"] == ch}
+    while d.isoformat() in used: d += timedelta(days=1)
+    at = f"{d.isoformat()} {REDATE_TIME}"; m[rid] = {"ch": ch, "at": at}
+    REDATED.write_text(json.dumps(m, indent=1), encoding="utf-8"); return at
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv; only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
@@ -70,6 +84,10 @@ def main():
     go = "--now" in sys.argv
     per = int(sys.argv[sys.argv.index("--per-channel") + 1]) if "--per-channel" in sys.argv else None; cnt = {}; blocked = set()
     only_ch = sys.argv[sys.argv.index("--channel") + 1].strip().lower() if "--channel" in sys.argv else None   # e.g. --channel kahani
+    future_only = "--future-only" in sys.argv     # autopilot: never upload a row whose time has passed (it would go public at once)
+    redate = "--redate-past" in sys.argv          # autopilot: a row whose time has passed gets a NEW future slot (never goes public at once)
+    skip_ch = set(x.strip().lower() for x in sys.argv[sys.argv.index("--skip-channels") + 1].split(",")) if "--skip-channels" in sys.argv else set()
+    print(f"TOTAL {sum(1 for r in rows if not only or only in r['id'].strip())}", flush=True)   # the bot's progress bar reads this
     for r in rows:
         rid = r["id"].strip()
         if only and only not in rid: continue
@@ -78,6 +96,14 @@ def main():
         if not f.exists(): print(f"ERROR  {rid}: file not found: {f}"); continue
         ch = r["channel"].strip()
         if only_ch and ch.lower() != only_ch: continue
+        if ch.lower() in skip_ch: continue
+        if future_only or redate:
+            try: _w = datetime.strptime(r["publish_at"].strip(), "%Y-%m-%d %H:%M").replace(tzinfo=IST)
+            except Exception: _w = now
+            if _w <= now + timedelta(minutes=20):
+                if not redate: print(f"skip   {rid}: time nikal gaya ({r['publish_at'].strip()}), future-only mode mein nahi bhejte"); continue
+                r["publish_at"] = new_slot(rid, ch, now)
+                print(f"redate {rid}: purani date {_w.strftime('%Y-%m-%d %H:%M')} nikal gayi, nayi date {r['publish_at']}")
         if per is not None and cnt.get(ch, 0) >= per: continue
         if ch in blocked: print(f"skip   {rid}: [{ch}] channel ki daily upload limit lag chuki hai (baaki channels chalte rahenge)"); continue
         body, when = body_for(r, go)

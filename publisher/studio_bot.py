@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -45,7 +45,7 @@ def send(text, buttons=None, html_mode=False):
         data = {"chat_id": cur_chat(), "text": c}
         if html_mode: data["parse_mode"] = "HTML"
         if buttons and n == len(chunks) - 1:
-            data["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d} for l, d in row] for row in buttons]})
+            data["reply_markup"] = json.dumps({"inline_keyboard": [[({"text": l, "url": d} if d.startswith("https://") else {"text": l, "callback_data": d}) for l, d in row] for row in buttons]})
         r = tg("sendMessage", data=data, t=30)
     return ((r or {}).get("result") or {}).get("message_id")
 
@@ -68,6 +68,9 @@ WEEK16 = HERE.parent / "week16"; Q16 = str(WEEK16 / "queue.csv")   # laptop Clau
 WEEK17 = HERE.parent / "week17"; Q17 = str(WEEK17 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 8 Dec 2026, 19-28 Feb 2027
 WEEK18 = HERE.parent / "week18"; Q18 = str(WEEK18 / "queue.csv")   # laptop Claude: 30 NEW ~1 min Shorts, made 8 Dec 2026, 1-10 Mar 2027
 WEEKS = {"1": ("Week 1", Q), "2": ("Week 2", Q2), "3": ("Week 3", Q3), "4": ("Week 4", Q4), "5": ("Week 5 (v2)", Q5), "6": ("Week 6 (lambi kahani)", Q6), "7": ("Week 7 (Shorts parts)", Q7), "8": ("Week 8 (Shorts parts)", Q8), "9": ("Week 9 (Shorts parts)", Q9), "10": ("Week 10 (naye 1-min Shorts)", Q10), "11": ("Week 11 (30 naye 1-min Shorts)", Q11), "12": ("Week 12 (30 naye 1-min Shorts)", Q12), "13": ("Week 13 (30 naye 1-min Shorts)", Q13), "14": ("Week 14 (30 naye 1-min Shorts)", Q14), "15": ("Week 15 (30 naye 1-min Shorts)", Q15), "16": ("Week 16 (30 naye 1-min Shorts)", Q16), "17": ("Week 17 (30 naye 1-min Shorts)", Q17), "18": ("Week 18 (30 naye 1-min Shorts)", Q18)}
+for _q in sorted(HERE.parent.glob("week*/queue.csv")):   # any new weekN folder (made by the laptop Claude) shows up without editing this file
+    _n = _q.parent.name[4:]
+    if _n.isdigit() and _n not in WEEKS: WEEKS[_n] = (f"Week {_n}", str(_q))
 
 # ---------------------------------------------------------------- sending videos to the phone
 def send_video(path, caption=""):
@@ -157,7 +160,9 @@ def get_week(n):
             (W / "videos").mkdir(parents=True, exist_ok=True)
             r = requests.get(f"{RAW}/week{n}/queue.csv", timeout=60); r.raise_for_status(); (W / "queue.csv").write_bytes(r.content)
             rows_ = list(csv.DictReader(open(W / "queue.csv", encoding="utf-8-sig"))); got = miss = 0; last = time.time()
+            JOB.clear(); JOB.update({"label": f"Week {n} download (laptop pe)", "start": int(time.time()), "n": 0, "total": len(rows_), "ok": 0, "fail": 0, "last": ""})
             for row in rows_:
+                JOB.update({"n": got + miss, "ok": got, "fail": miss, "last": row["file"].strip()[-60:]})
                 dest = W / row["file"].strip()
                 try:
                     h = requests.head(f"{RAW}/week{n}/{row['file'].strip()}", timeout=60, allow_redirects=True)
@@ -173,7 +178,7 @@ def get_week(n):
                 if time.time() - last > 25: send(f"... {got}/{len(rows_)} videos aa chuke"); last = time.time()
             send(f"✅ Week {n}: {got}/{len(rows_)} videos laptop par hain" + (f", {miss} fail (dobara dabao)" if miss else f". Ab YouTube ▶ Week {n} se check aur upload."), [[("▶️ YouTube", "/youtube"), ("🏠 Menu", "/menu")]])
         except Exception as e: send(f"Error: {e}")
-        finally: busy.release()
+        finally: JOB.clear(); busy.release()
     threading.Thread(target=work, daemon=True).start()
 
 def get_week2(): get_week("2")
@@ -207,10 +212,11 @@ def ig_skip():
     d = jload(IGSKIP); return set(d.get("weeks", ["6"]))
 
 def ig_pending(ch=None):
-    """videos that are already on YouTube but not on Instagram yet (not in Publora, not marked done), NEWEST week first, parts in order"""
+    """videos that are made (file on the laptop, or already on YouTube) but not on Instagram yet (not in Publora, not marked done).
+    Same order as YouTube: oldest week first, then by publish slot, parts in order. Instagram no longer waits for the YouTube upload."""
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
-    rows = [r for r in all_rows() if r["id"].strip() in yt and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
-    return sorted(rows, key=lambda r: (-int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))
+    rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
+    return sorted(rows, key=lambda r: (int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
 
@@ -241,7 +247,8 @@ def ig_counts():
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); ig = pub | man; sw = ig_skip(); rows = [r for r in all_rows() if r["_week"] not in sw]; out = {}
     for ch in CHANNELS:
         ids = [r["id"].strip() for r in rows if r["channel"].strip() == ch]
-        out[ch] = (sum(i in yt for i in ids), sum(i in ig for i in ids), sum(i in yt and i not in ig for i in ids))
+        ready = {r["id"].strip() for r in rows if r["channel"].strip() == ch and (r["id"].strip() in yt or r["_path"].exists())}   # bana hua video: YouTube pe ho ya na ho
+        out[ch] = (sum(i in yt for i in ids), sum(i in ig for i in ids), sum(i in ready and i not in ig for i in ids))
     return out
 
 def show_igman(ch=""):
@@ -318,7 +325,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|igapi( now| on| off)?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -348,8 +355,36 @@ def bridge_status():
         if pr: weeks[n] = {"name": WEEKS[n][0], "yt": pr[0], "total": pr[1]}
     st = jload(HERE / "yt_stats.json"); ch = st.get("channels", {})
     return {"v": 1, "ts": int(time.time()), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "weeks": weeks,
-            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(),
+            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB),
             "report": (jload_text(HERE / "yt_report.txt") or "")[:1500], "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
+
+def plan_data():
+    """Studio ka 'Aaj ka plan': kis time kya public hoga (YouTube 10:00/18:00, Insta 13:00/19:30), aage ki line, aaj kya ho gaya"""
+    today = datetime.now().strftime("%Y-%m-%d"); out = {"day": today}
+    try:
+        yd = jload(HERE / "yt_daily.json"); up = jload(HERE / "uploaded.json"); pubs = set(jload(HERE / "yt_public.json"))
+        priv = {k: v.get("privacy") for k, v in (jload(HERE / "yt_stats.json").get("videos") or {}).items()}
+        rows = sorted(all_rows(), key=lambda r: int(r["_week"]))
+        nxt = {}
+        for ch in CHANNELS:
+            mine = [r for r in rows if r["channel"].strip() == ch]
+            a = [r for r in mine if r["id"].strip() in up and r["id"].strip() not in pubs and priv.get(r["id"].strip()) != "public"]
+            b = [r for r in mine if r["id"].strip() not in up and r["_path"].exists()]
+            nxt[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "up"} for r in a[:4]] + [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "new"} for r in b[:4]]
+            nxt[ch] = nxt[ch][:4] + [{"n": len(a) + len(b)}]
+        aj = jload(AUTOYT)
+        out["yt"] = {"slots": [f"{h:02d}:{m:02d}" for h, m in YT_SLOTS], "done": [x[11:] for x in aj.get("slots", []) if x.startswith(today)], "on": autoyt_on(),
+                     "count": yd.get(today, {}), "max": 2, "next": nxt, "log": [x for x in yd.get("log", []) if x.get("d") == today]}
+    except Exception as e: out["yt_err"] = str(e)[:120]
+    try:
+        st = igapi_state(); nx = {}
+        for ch in CH_HANDLE:
+            pend = [r for r in ig_pending(ch) if r["_path"].exists()]
+            nx[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80]} for r in pend[:4]] + [{"n": len(pend)}]
+        out["ig"] = {"slots": [f"{h:02d}:{m:02d}" for h, m in IGAPI_SLOTS], "done": {k[11:]: v for k, v in (st.get("done") or {}).items() if k.startswith(today)},
+                     "ran": [x[11:] for x in st.get("slots", []) if x.startswith(today)], "on": igapi_on(), "next": nx, "log": [x for x in st.get("log", []) if x.get("d") == today]}
+    except Exception as e: out["ig_err"] = str(e)[:120]
+    return out
 
 def dash_data():
     """everything the web dashboard shows, in one JSON (sent as an ntfy attachment, so no 4 KB limit). No secrets in here."""
@@ -368,15 +403,33 @@ def dash_data():
     weeks = {}
     for n in WEEKS:
         pr = week_progress(n)
-        if pr: weeks[n] = {"name": WEEKS[n][0], "done": pr[0], "total": pr[1], "per": {c: list(x) for c, x in pr[2].items()}, "upload": upload_cmd(n).lstrip("/"), "check": check_cmd(n).lstrip("/")}
+        if pr:
+            _d = sorted((r.get("publish_at") or "").strip()[:10] for r in qrows(WEEKS[n][1]) if (r.get("publish_at") or "").strip())
+            weeks[n] = {"name": WEEKS[n][0], "done": pr[0], "total": pr[1], "per": {c: list(x) for c, x in pr[2].items()}, "upload": upload_cmd(n).lstrip("/"), "check": check_cmd(n).lstrip("/"),
+                        "from": _d[0] if _d else "", "to": _d[-1] if _d else ""}
     c = ig_counts(); toks = {}
     for n in CHANNELS:
         f = HERE / "tokens" / f"yt_{n}.json"
         toks[n] = round((now - f.stat().st_mtime) / 86400, 1) if f.exists() else None
-    return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "auto_ig": auto_on(),
+    return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB), "auto_ig": auto_on(),
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
-            "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:]}
+            "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
+            "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
+            "plan": plan_data(), "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+
+def bpub(t, body, file=False):
+    """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
+    -> object with .status_code (200 = pahunch gaya)"""
+    try:
+        if os.environ.get("LAPTOP_IG_KEY"):
+            r = requests.post(f"{HQ_URL}/api/relay", json={"t": t, "body": body.decode("utf-8") if isinstance(body, bytes) else body},
+                              headers={"x-laptop-key": os.environ["LAPTOP_IG_KEY"]}, timeout=60)
+            if r.ok: return r
+            log(f"hq relay {r.status_code}: {r.text[:100]}")
+    except Exception as e: log(f"hq relay error: {str(e)[:100]}")
+    if file: return requests.put(f"{BRIDGE_HOST}/{t}", data=body, headers={"Filename": "data.json", "Cache": "yes", "Title": "studio-data"}, timeout=60)
+    return requests.post(f"{BRIDGE_HOST}/{t}", data=body, headers={"Cache": "yes"}, timeout=20)
 
 BRIDGE_ERR = {}
 def dash_check():
@@ -386,6 +439,10 @@ def dash_check():
         try: body = json.dumps(fn(), ensure_ascii=False); out.append(f"✅ {name}: {len(body)//1024} KB")
         except Exception as e: out.append(f"❌ {name}: {type(e).__name__}: {str(e)[:200]}"); body = None
     try:
+        r = requests.post(f"{HQ_URL}/api/relay", json={"t": f"{t}-ack", "body": json.dumps({"id": "check", "ok": True, "msg": "dashcheck"})}, headers={"x-laptop-key": igapi_key()}, timeout=30)
+        out.append(f"{'✅' if r.ok else '❌'} My HQ raasta (naya, ntfy limit se bacha): HTTP {r.status_code}" + ("" if r.ok else " → Telegram ke '🔗 Laptop ko ijazat do' button se HQ mein Haan dabao"))
+    except Exception as e: out.append(f"❌ My HQ tak nahi pahunch paaya: {str(e)[:150]}")
+    try:
         r = requests.post(f"{BRIDGE_HOST}/{t}-status", data=json.dumps({"v": 1, "ts": int(time.time()), "check": True}).encode(), headers={"Cache": "yes"}, timeout=20)
         out.append(f"{'✅' if r.ok else '❌'} {BRIDGE_HOST} tak pahunch: HTTP {r.status_code} {'' if r.ok else r.text[:150]}")
     except Exception as e: out.append(f"❌ {BRIDGE_HOST} tak nahi pahunch paaya (internet/ISP block?): {type(e).__name__}: {str(e)[:200]}")
@@ -393,20 +450,30 @@ def dash_check():
 
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
-    topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = 0.0; since = "5m"
+    topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = last_data_sent = 0.0; since = "5m"; h_data = h_stat = ""
     while True:
         try:
-            if time.time() - last_pub > 120:
-                stt = bridge_status(); body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
+            # ntfy.sh free limits (requests + messages + attachment size per day, laptop aur phone ek WiFi = ek IP): sirf zaroorat pe bhejo
+            if FORCE_DATA.is_set(): FORCE_DATA.clear(); last_data = 0.0; last_pub = 0.0; h_data = h_stat = ""
+            stt = bridge_status(); key = json.dumps({k: v for k, v in stt.items() if k not in ("ts", "at")}, sort_keys=True, default=str)
+            gap = time.time() - last_pub
+            if (busy.locked() and gap > 90) or (key != h_stat and gap > 120) or gap > 900:     # ntfy: 250 msg/din per IP, isliye kam
+                body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
                 while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
-                requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time()
+                rr = bpub(f"{topic}-status", body.encode("utf-8")); last_pub = time.time(); h_stat = key
+                if rr.status_code == 429: log("ntfy 429 on status: slowing down"); last_pub = time.time() + 300
             fast = busy.locked() or time.time() - last_cmd < 900
-            if time.time() - last_data > (90 if fast else 600):
+            if time.time() - last_data > (300 if fast else 1800):
                 last_data = time.time()     # set first: a failing upload must not retry every 20 s
-                try: requests.put(f"{BRIDGE_HOST}/{topic}-data", data=json.dumps(dash_data(), ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-                                  headers={"Filename": "data.json", "Cache": "yes", "Title": "studio-data"}, timeout=60)
+                try:
+                    dd = dash_data(); dkey = json.dumps({k: v for k, v in dd.items() if k not in ("ts", "at")}, sort_keys=True, default=str)
+                    if dkey != h_data or time.time() - last_data_sent > 3600:
+                        rr = bpub(f"{topic}-data", json.dumps(dd, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), file=True)
+                        if rr.status_code == 429: log("ntfy 429 on data: slowing down"); last_data = time.time() + 900
+                        else: h_data = dkey; last_data_sent = time.time()
                 except Exception as e: log(f"dashboard data error: {str(e)[:100]}")
             r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
+            if r.status_code == 429: log("ntfy 429 on cmd poll"); time.sleep(60); continue
             for line in r.text.splitlines():
                 try: ev = json.loads(line)
                 except Exception: continue
@@ -419,10 +486,13 @@ def bridge_loop():
                 if mid: seen.add(mid); BSEEN.write_text(json.dumps({"ids": sorted(seen)[-300:]}))
                 msg = "ok" if ok else "refused (signature, time, repeat or not on the safe list)"
                 log(f"bridge cmd {cmd[:40]}: {msg}")
-                try: requests.post(f"{BRIDGE_HOST}/{topic}-ack", data=json.dumps({"id": mid, "ok": ok, "msg": msg}).encode(), timeout=15)
+                try: bpub(f"{topic}-ack", json.dumps({"id": mid, "ok": ok, "msg": msg}).encode())
                 except Exception: pass
                 if ok:
                     last_cmd = time.time(); last_pub = 0.0; last_data = 0.0
+                    go = re.fullmatch(r"/?ytgo (\d{1,2}) ([1-9]\d?)", cmd)
+                    if go and go.group(1) in WEEKS:     # the dashboard already asked "sure?": run without a second Telegram confirm
+                        send(f"🖥 Dashboard: {WEEKS[go.group(1)][0]}, har channel ke {go.group(2)} video ABHI PUBLIC"); run(["yt_go_public.py", WEEKS[go.group(1)][1], go.group(2)], f"{WEEKS[go.group(1)][0]}: abhi public"); continue
                     up = BRIDGE_UPLOAD.match(cmd); act = ACTIONS.get(up.group(1)) if up else None
                     if up and act: send(f"🖥 Dashboard se upload shuru: {act[2]}"); run(act[1], act[2])
                     elif up: send(f"🖥 Dashboard: '{cmd}' naam ka upload nahi mila.")
@@ -443,6 +513,12 @@ def make_report(refresh=False):
     r = subprocess.run([sys.executable, str(HERE / "yt_report.py")], cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
     return (r.stdout or r.stderr or "report nahi bana").strip()
 
+IG_ASK_TEXT = ("📸 Instagram numbers (1 minute):\nInstagram app → har account → Professional dashboard → Followers aur 'Views' (last 30 days).\n\n"
+               "Teeno ek saath, is order mein (Interview, Kahani, GTA), followers phir views:\n/igset 51 14800 120 30000 9 900\n\nYa ek-ek:  /igset kahani 120 30000")
+def ig_reminder_due():
+    d = jload(HERE / "ig_stats.json")
+    return not d or any(time.time() - (d.get(c) or {}).get("ts", 0) > 6.5 * 86400 for c in CHANNELS if not (d.get(c) or {}).get("api"))
+
 def report_loop():
     """every day at 21:00 (laptop time): fresh numbers + the analysis, sent to the owner"""
     while True:
@@ -450,7 +526,9 @@ def report_loop():
             now = datetime.now(); nxt = now.replace(hour=21, minute=0, second=0, microsecond=0)
             if nxt <= now: nxt = nxt + __import__("datetime").timedelta(days=1)
             time.sleep(max(60, (nxt - now).total_seconds()))
-            _tls.chat = CHAT; send(make_report(refresh=True), [[("📈 Dobara", "/report"), b_menu()[0]]]); _tls.chat = None
+            _tls.chat = CHAT; send(make_report(refresh=True), [[("📈 Dobara", "/report"), b_menu()[0]]])
+            if ig_reminder_due(): send("⏰ Hafte ka Instagram update ka time.\n\n" + IG_ASK_TEXT)   # weekly nudge until the Graph API does it
+            _tls.chat = None
         except Exception as e: log(f"report loop error: {str(e)[:100]}"); time.sleep(600)
 
 def stats_loop():
@@ -478,7 +556,7 @@ def status():
     toks = [n for n in CHANNELS if (HERE / "tokens" / f"yt_{n}.json").exists()]
     out = ["📊 STATUS", "", "YouTube (upload ho gaye / kul):"]
     todo = []
-    for n in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"):
+    for n in sorted(WEEKS, key=int):
         p = week_progress(n)
         if p is None: out.append(f" {WEEKS[n][0]}: queue file nahi mili"); continue
         d, t, per = p
@@ -497,11 +575,15 @@ def status():
     return "\n".join(out)
 
 # ---------------------------------------------------------------- running scripts
+JOB, LASTJOB = {}, {}
+FORCE_DATA = threading.Event()     # the job running now (dashboard shows a live progress bar) and the last finished one
+
 def run(cmd, label):
     """run a script in a thread, send its output back as it appears, then a plain-language summary"""
     def work():
         if not busy.acquire(blocking=False): send("Ek kaam pehle se chal raha hai, thoda ruko."); return
         try:
+            JOB.clear(); JOB.update({"label": label, "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
             send(f"▶ {label} shuru... (bas intezaar karo, ye khud batayega)")
             p = subprocess.Popen([sys.executable, "-u"] + cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             buf, last = [], time.time(); ok = fail = limit = skip = plan = pub = held = 0
@@ -514,6 +596,10 @@ def run(cmd, label):
                 elif line.startswith("skip") and ("limit" in line or "Limit" in line): held += 1      # skipped because the channel hit its daily limit: NOT done
                 elif line.startswith("skip"): skip += 1                                               # already uploaded / already public / already scheduled
                 elif line.startswith("plan"): plan += 1
+                tm = re.match(r"^TOTAL (\d+)", line)
+                if tm and JOB.get("total") is None: JOB["total"] = int(tm.group(1)); continue
+                JOB.update({"n": ok + pub + skip + fail + limit + held + plan, "ok": ok + pub, "fail": fail + limit + held})
+                if line and not line.startswith(("skip", "TOTAL")): JOB["last"] = line.strip()[:120]
                 if line and not line.startswith("skip"): buf.append(line[:300])   # 'skip' lines are counted, not spammed
                 if buf and time.time() - last > 25: send("\n".join(buf)); buf, last = [], time.time()
             p.wait()
@@ -526,10 +612,16 @@ def run(cmd, label):
             if limit or held: bits.append(f"⚠ {limit + held} video LIMIT ki wajah se NAHI gaye: abhi bhi baaki hain. Kal dobara dabao.")
             if fail: bits.append(f"{fail} fail ❌ (upar ka message dekho)")
             bad = fail or ((limit or held) and not (ok or pub))
+            if cmd and cmd[0] in ("yt_publish.py", "yt_daily.py", "yt_go_public.py", "yt_make_public.py") and "--dry-run" not in cmd and (ok or pub or skip):
+                JOB.update({"label": "YouTube se naye numbers la raha hoon (public/scheduled)", "n": 0, "total": None, "last": ""})
+                try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+                except Exception as e: log(f"stats after job: {str(e)[:100]}")
+                FORCE_DATA.set()      # dashboard ko turant naya data
+            LASTJOB.clear(); LASTJOB.update({"label": label, "end": int(time.time()), "ok": ok + pub, "skip": skip, "fail": fail + limit + held, "plan": plan, "good": not bad and p.returncode == 0})
             head = ("✅" if p.returncode == 0 and not bad else "⚠") + f" {label} khatam."
             send(head + ("\n" + "\n".join("• " + b for b in bits) if bits else "") + ("" if p.returncode == 0 else f"\n(code {p.returncode})"), [[("📊 Status", "/status"), ("🏠 Menu", "/menu")]])
         except Exception as e: send(f"Error: {e}")
-        finally: busy.release()
+        finally: JOB.clear(); busy.release()
     threading.Thread(target=work, daemon=True).start()
 
 def ask(argv, label, text):
@@ -542,39 +634,39 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
     "yttest": (True, ["yt_publish.py", Q, "--only", "i1"], "YouTube test (i1)"),
     "ytupload": (True, ["yt_publish.py", Q], "YouTube Week 1 upload"),
     "yt2check": (False, ["yt_publish.py", Q2, "--dry-run"], "YouTube Week 2 check"),
-    "yt2upload": (True, ["yt_publish.py", Q2], "YouTube Week 2 upload (schedule ke saath)"),
+    "yt2upload": (True, ["yt_publish.py", Q2], "YouTube Week 2 → seedha PUBLIC (max 2 roz)"),
     "yt3check": (False, ["yt_publish.py", Q3, "--dry-run"], "YouTube Week 3 check"),
-    "yt3upload": (True, ["yt_publish.py", Q3], "YouTube Week 3 upload (schedule ke saath)"),
+    "yt3upload": (True, ["yt_publish.py", Q3], "YouTube Week 3 → seedha PUBLIC (max 2 roz)"),
     "yt4check": (False, ["yt_publish.py", Q4, "--dry-run"], "YouTube Week 4 check"),
-    "yt4upload": (True, ["yt_publish.py", Q4], "YouTube Week 4 upload (schedule ke saath)"),
+    "yt4upload": (True, ["yt_publish.py", Q4], "YouTube Week 4 → seedha PUBLIC (max 2 roz)"),
     "yt5check": (False, ["yt_publish.py", Q5, "--dry-run"], "YouTube Week 5 check"),
-    "yt5upload": (True, ["yt_publish.py", Q5], "YouTube Week 5 upload (schedule ke saath)"),
+    "yt5upload": (True, ["yt_publish.py", Q5], "YouTube Week 5 → seedha PUBLIC (max 2 roz)"),
     "yt6check": (False, ["yt_publish.py", Q6, "--dry-run"], "YouTube Week 6 check"),
-    "yt6upload": (True, ["yt_publish.py", Q6], "YouTube Week 6 upload (schedule ke saath)"),
+    "yt6upload": (True, ["yt_publish.py", Q6], "YouTube Week 6 → seedha PUBLIC (max 2 roz)"),
     "yt7check": (False, ["yt_publish.py", Q7, "--dry-run"], "YouTube Week 7 check"),
-    "yt7upload": (True, ["yt_publish.py", Q7], "YouTube Week 7 upload (schedule ke saath)"),
+    "yt7upload": (True, ["yt_publish.py", Q7], "YouTube Week 7 → seedha PUBLIC (max 2 roz)"),
     "yt8check": (False, ["yt_publish.py", Q8, "--dry-run"], "YouTube Week 8 check"),
-    "yt8upload": (True, ["yt_publish.py", Q8], "YouTube Week 8 upload (schedule ke saath)"),
+    "yt8upload": (True, ["yt_publish.py", Q8], "YouTube Week 8 → seedha PUBLIC (max 2 roz)"),
     "yt9check": (False, ["yt_publish.py", Q9, "--dry-run"], "YouTube Week 9 check"),
-    "yt9upload": (True, ["yt_publish.py", Q9], "YouTube Week 9 upload (schedule ke saath)"),
+    "yt9upload": (True, ["yt_publish.py", Q9], "YouTube Week 9 → seedha PUBLIC (max 2 roz)"),
     "yt10check": (False, ["yt_publish.py", Q10, "--dry-run"], "YouTube Week 10 check"),
-    "yt10upload": (True, ["yt_publish.py", Q10], "YouTube Week 10 upload (schedule ke saath)"),
+    "yt10upload": (True, ["yt_publish.py", Q10], "YouTube Week 10 → seedha PUBLIC (max 2 roz)"),
     "yt11check": (False, ["yt_publish.py", Q11, "--dry-run"], "YouTube Week 11 check"),
-    "yt11upload": (True, ["yt_publish.py", Q11], "YouTube Week 11 upload (schedule ke saath)"),
+    "yt11upload": (True, ["yt_publish.py", Q11], "YouTube Week 11 → seedha PUBLIC (max 2 roz)"),
     "yt12check": (False, ["yt_publish.py", Q12, "--dry-run"], "YouTube Week 12 check"),
-    "yt12upload": (True, ["yt_publish.py", Q12], "YouTube Week 12 upload (schedule ke saath)"),
+    "yt12upload": (True, ["yt_publish.py", Q12], "YouTube Week 12 → seedha PUBLIC (max 2 roz)"),
     "yt13check": (False, ["yt_publish.py", Q13, "--dry-run"], "YouTube Week 13 check"),
-    "yt13upload": (True, ["yt_publish.py", Q13], "YouTube Week 13 upload (schedule ke saath)"),
+    "yt13upload": (True, ["yt_publish.py", Q13], "YouTube Week 13 → seedha PUBLIC (max 2 roz)"),
     "yt14check": (False, ["yt_publish.py", Q14, "--dry-run"], "YouTube Week 14 check"),
-    "yt14upload": (True, ["yt_publish.py", Q14], "YouTube Week 14 upload (schedule ke saath)"),
+    "yt14upload": (True, ["yt_publish.py", Q14], "YouTube Week 14 → seedha PUBLIC (max 2 roz)"),
     "yt15check": (False, ["yt_publish.py", Q15, "--dry-run"], "YouTube Week 15 check"),
-    "yt15upload": (True, ["yt_publish.py", Q15], "YouTube Week 15 upload (schedule ke saath)"),
+    "yt15upload": (True, ["yt_publish.py", Q15], "YouTube Week 15 → seedha PUBLIC (max 2 roz)"),
     "yt16check": (False, ["yt_publish.py", Q16, "--dry-run"], "YouTube Week 16 check"),
-    "yt16upload": (True, ["yt_publish.py", Q16], "YouTube Week 16 upload (schedule ke saath)"),
+    "yt16upload": (True, ["yt_publish.py", Q16], "YouTube Week 16 → seedha PUBLIC (max 2 roz)"),
     "yt17check": (False, ["yt_publish.py", Q17, "--dry-run"], "YouTube Week 17 check"),
-    "yt17upload": (True, ["yt_publish.py", Q17], "YouTube Week 17 upload (schedule ke saath)"),
+    "yt17upload": (True, ["yt_publish.py", Q17], "YouTube Week 17 → seedha PUBLIC (max 2 roz)"),
     "yt18check": (False, ["yt_publish.py", Q18, "--dry-run"], "YouTube Week 18 check"),
-    "yt18upload": (True, ["yt_publish.py", Q18], "YouTube Week 18 upload (schedule ke saath)"),
+    "yt18upload": (True, ["yt_publish.py", Q18], "YouTube Week 18 → seedha PUBLIC (max 2 roz)"),
     "stats": (False, ["yt_stats.py"], "YouTube numbers (views, likes, comments)"),
     "ythash": (True, ["yt_hashtags.py", Q], "YouTube: purane videos mein hashtags"),
     "igcheck": (False, ["ig_publish.py", M, "--dry-run"], "Instagram check"),
@@ -583,26 +675,36 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
     "igfree": (True, ["ig_publish.py", M, "--lanes", "interview,kahani"], "Instagram free-plan (interview+kahani)"),
     "igall": (True, ["ig_publish.py", M], "Instagram poora hafta"),
 }
+for _n, (_lbl, _q) in WEEKS.items():   # check/upload buttons for weeks added only as folders
+    ACTIONS.setdefault(f"yt{_n}check", (False, ["yt_publish.py", _q, "--dry-run"], f"YouTube {_lbl} check"))
+    ACTIONS.setdefault(f"yt{_n}upload", (True, ["yt_publish.py", _q], f"YouTube {_lbl} → seedha PUBLIC (max 2 roz)"))
+# old weeks: a video whose date has passed gets a new free date (21:00) instead of going public at once
+for _k, (_c, _a, _l) in list(ACTIONS.items()):
+    if re.fullmatch(r"yt\d*(upload|check)", _k) and _a[0] == "yt_publish.py" and "--redate-past" not in _a: ACTIONS[_k] = (_c, _a + ["--redate-past"], _l)
+# NAYA NIYAM (owner): koi schedule nahi. "upload" = us week ki agli videos SEEDHA PUBLIC, har channel max 2 roz, public pakka hone pe hi ✅
+for _k, (_c, _a, _l) in list(ACTIONS.items()):
+    if re.fullmatch(r"yt\d*upload", _k) and _a[0] == "yt_publish.py":
+        ACTIONS[_k] = (_c, ["yt_daily.py", _a[1], "--per", "2", "--daily", "2"], _l.replace("→ seedha PUBLIC (max 2 roz)", "→ seedha PUBLIC (har channel max 2 roz)").replace(" upload", " → seedha PUBLIC (max 2 roz)"))
 EXPLAIN = {  # one plain sentence shown before the Haan/Nahi question
     "yttest": "Sirf test: Week 1 ka ek video (i1) upload hoga.",
-    "ytupload": "Week 1 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge.",
-    "yt2upload": "Week 2 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge.",
-    "yt3upload": "Week 3 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge (28 Nov se 2 Dec). Jo ho chuke wo dobara nahi jayenge.",
-    "yt5upload": "Week 5 (naye v2 style) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
-    "yt9upload": "Week 9 (baaki 21 kahaniyan x 4 Shorts parts, 7 Dec se roz 3 har channel par) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt10upload": "Week 10 (naye ~1 minute ke Shorts, 5 beats, har channel ka 1 roz, 17 Dec se) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt11upload": "Week 11 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 21-30 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt12upload": "Week 12 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 31 Dec - 9 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt13upload": "Week 13 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 10-19 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt14upload": "Week 14 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 20-29 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt15upload": "Week 15 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 30 Jan - 8 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt16upload": "Week 16 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 9-18 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt17upload": "Week 17 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 19-28 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt18upload": "Week 18 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 1-10 Mar 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt8upload": "Week 8 (6 kahaniyan x 3 Shorts parts, 5-6 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge. Pehle YouTube sign-in (token) taaza hona chahiye.",
-    "yt7upload": "Week 7 (3 kahaniyon ke 4-4 Shorts parts, 29 Nov) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. YouTube ka upload quota ~6 video/din hai: quota khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt6upload": "Week 6 (lambi kahani style, 13-17 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
-    "yt4upload": "Week 4 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge (3 Dec se 7 Dec). Jo ho chuke wo dobara nahi jayenge.",
+    "ytupload": "Week 1 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi).",
+    "yt2upload": "Week 2 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi).",
+    "yt3upload": "Week 3 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi) (28 Nov se 2 Dec). Jo ho chuke wo dobara nahi jayenge.",
+    "yt5upload": "Week 5 (naye v2 style) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Jo ho chuke wo dobara nahi jayenge.",
+    "yt9upload": "Week 9 (baaki 21 kahaniyan x 4 Shorts parts, 7 Dec se roz 3 har channel par) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt10upload": "Week 10 (naye ~1 minute ke Shorts, 5 beats, har channel ka 1 roz, 17 Dec se) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt11upload": "Week 11 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 21-30 Dec) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt12upload": "Week 12 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 31 Dec - 9 Jan) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt13upload": "Week 13 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 10-19 Jan) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt14upload": "Week 14 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 20-29 Jan) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt15upload": "Week 15 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 30 Jan - 8 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt16upload": "Week 16 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 9-18 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt17upload": "Week 17 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 19-28 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt18upload": "Week 18 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 1-10 Mar 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt8upload": "Week 8 (6 kahaniyan x 3 Shorts parts, 5-6 Dec) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge. Pehle YouTube sign-in (token) taaza hona chahiye.",
+    "yt7upload": "Week 7 (3 kahaniyon ke 4-4 Shorts parts, 29 Nov) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). YouTube ka upload quota ~6 video/din hai: quota khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt6upload": "Week 6 (lambi kahani style, 13-17 Dec) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Jo ho chuke wo dobara nahi jayenge.",
+    "yt4upload": "Week 4 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi) (3 Dec se 7 Dec). Jo ho chuke wo dobara nahi jayenge.",
     "ythash": "Purane YouTube videos ke description mein hashtags jode jayenge.",
     "igtest": "Sirf test: Instagram par ek video (i2).",
     "igfree": "Instagram par Interview + Kahani ke video schedule honge (free plan ki limit ke andar).",
@@ -619,7 +721,7 @@ def show_menu(prefix=""):
          [[("📊 Status: kya ho chuka", "/status"), ("📈 Report", "/report")], [("▶️ YouTube upload", "/youtube")], [("📸 Instagram", "/instagram")], [("⚙️ Aur options", "/more")]])
 
 def show_youtube():
-    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🧩 Week 9 (parts, 84)", "/week 9"), ("🆕 Week 10 (1-min Shorts)", "/week 10")], [("🆕 Week 11 (1-min, 30)", "/week 11"), ("🆕 Week 12 (1-min, 30)", "/week 12")], [("🆕 Week 13 (1-min, 30)", "/week 13"), ("🆕 Week 14 (1-min, 30)", "/week 14")], [("🆕 Week 15 (1-min, 30)", "/week 15"), ("🆕 Week 16 (1-min, 30)", "/week 16")], [("🆕 Week 17 (1-min, 30)", "/week 17"), ("🆕 Week 18 (1-min, 30)", "/week 18")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], [b_menu()[0]]])
+    send("YouTube: kaunsa week?\n(Week 6 = naya lamba storyteller style, 13-17 Dec | Week 5 = v2 style, 8-12 Dec | Week 4 = purana style)", [[("🧩 Week 7 (parts, 12)", "/week 7"), ("🧩 Week 8 (parts, 18)", "/week 8")], [("🧩 Week 9 (parts, 84)", "/week 9"), ("🆕 Week 10 (1-min Shorts)", "/week 10")], [("🆕 Week 11 (1-min, 30)", "/week 11"), ("🆕 Week 12 (1-min, 30)", "/week 12")], [("🆕 Week 13 (1-min, 30)", "/week 13"), ("🆕 Week 14 (1-min, 30)", "/week 14")], [("🆕 Week 15 (1-min, 30)", "/week 15"), ("🆕 Week 16 (1-min, 30)", "/week 16")], [("🆕 Week 17 (1-min, 30)", "/week 17"), ("🆕 Week 18 (1-min, 30)", "/week 18")], [("🆕 Week 6 (lambi, 30)", "/week 6"), ("⭐ Week 5 (v2, 30)", "/week 5")], [("Week 4 (30)", "/week 4")], [("Week 3 (30)", "/week 3")], [("Week 2 (30)", "/week 2"), ("Week 1 (21)", "/week 1")], *[[(f"🆕 Week {k}", f"/week {k}")] for k in sorted((k for k in WEEKS if int(k) > 18), key=int)], [b_menu()[0]]])
 
 def show_week(n):
     if n not in WEEKS: return show_youtube()
@@ -638,7 +740,7 @@ def show_week(n):
 
 def show_instagram():
     send("Instagram:\n• ⚡ Abhi post = agle video TURANT Instagram par (schedule nahi). Har post 15/mahine ki free limit mein se katega.\n• Check = sirf dekho (kuch post nahi)\n• Plan = limits dekho\n• Schedule = time par post hoga\nAuto: bot khud har 3 ghante mein agla video schedule karta hai.\nSirf jo Instagram account Publora mein connected hai, wahi chalega.",
-         [[("📲 Manual post (video + caption)", "/igman")], [("⚡ Abhi post: agla 1", "/igpost 1"), ("⚡ Abhi post: agle 3", "/igpost 3")], [("🔍 Check (safe)", "/igcheck"), ("📋 Plan/limits", "/igplan")], [("🗓️ Schedule (free plan)", "/igfree")], [("🗓️ Schedule poora hafta", "/igall")],
+         [[("📸 AUTO-POST (Meta API, roz 2 baar)", "/igapi")], [("📲 Manual post (video + caption)", "/igman")], [("⚡ Abhi post: agla 1", "/igpost 1"), ("⚡ Abhi post: agle 3", "/igpost 3")], [("🔍 Check (safe)", "/igcheck"), ("📋 Plan/limits", "/igplan")], [("🗓️ Schedule (free plan)", "/igfree")], [("🗓️ Schedule poora hafta", "/igall")],
           [("🤖 Auto ON", "/igauto on"), ("Auto OFF", "/igauto off")], [b_menu()[0]]])
 
 def show_more():
@@ -647,7 +749,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"igapi", "autopilot", "ytgo", "dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -659,33 +761,271 @@ def autopilot():
         kick.wait(30)
         try:
             forced = kick.is_set(); kick.clear()
-            if not auto_on() or (not forced and time.time() - last < 3 * 3600): continue
+            if not auto_on() or igapi_on() or (not forced and time.time() - last < 3 * 3600): continue   # Meta API auto-post chalu = Publora (schedule) band
             if not busy.acquire(blocking=False): continue
             try:
-                last = time.time()
+                last = time.time(); JOB.clear(); JOB.update({"label": "Auto Instagram (Publora)", "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
                 out = subprocess.run([sys.executable, str(HERE / "ig_publish.py"), M, "--lanes", "interview,kahani"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800, cwd=str(HERE)).stdout
                 keep = [l.strip()[:200] for l in out.splitlines() if l.startswith(("upload", "   OK", "   FAILED", "   ERROR", "   STOP", "No API"))]
                 if any(("OK" in l or "FAILED" in l or "ERROR" in l) for l in keep): send("Auto Instagram:\n" + "\n".join(keep))
-            finally: busy.release()
+            finally: JOB.clear(); busy.release()
         except Exception as e: log(f"autopilot error: {e}")
 
-def update():
+GH_API = "https://api.github.com/repos/modhshubham3/reel-queue/commits/" + RAW.rsplit("/", 1)[1]
+VERFILE = HERE / "bot_version.txt"
+def remote_head():
+    """-> (sha, first line of the commit message) of the newest bot code, or (None, '')"""
+    try:
+        j = requests.get(GH_API, timeout=30).json()
+        return j.get("sha"), (j.get("commit", {}).get("message", "").splitlines() or [""])[0][:200]
+    except Exception: return None, ""
+def update(sha=None, msg="", auto=False):
+    """download every bot file (pinned to one commit, so no CDN cache), refuse code that does not even compile, keep the old copy in .prev/, then restart"""
     ok = []; base = RAW
-    try:   # pin to the newest commit: raw.githubusercontent caches a branch URL for ~5 min, a commit URL is always exact
-        sha = requests.get("https://api.github.com/repos/modhshubham3/reel-queue/commits/" + RAW.rsplit("/", 1)[1], headers={"Accept": "application/vnd.github.sha"}, timeout=30).text.strip()
-        if re.fullmatch(r"[0-9a-f]{40}", sha): base = RAW.rsplit("/", 1)[0] + "/" + sha; ok.append(f"version {sha[:7]}")
-    except Exception: pass
+    if not sha: sha, msg = remote_head()
+    if sha and re.fullmatch(r"[0-9a-f]{40}", sha): base = RAW.rsplit("/", 1)[0] + "/" + sha
+    got = {}
     for f in FILES:
         try:
-            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status()
-            (HERE / f).write_bytes(r.content); ok.append(f)
+            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status(); got[f] = r.content
+            if f.endswith(".py"): compile(r.content.decode("utf-8"), f, "exec")      # a broken file would crash-loop the bot: never install it
+            ok.append(f)
+        except SyntaxError as e: ok.append(f"{f} FAIL (code mein galti, install nahi kiya: line {e.lineno})")
         except Exception as e: ok.append(f"{f} FAIL ({str(e)[:60]})")
+    if any("FAIL" in x for x in ok):
+        send("⚠ Update ruka (purana code chalta rahega):\n" + "\n".join(x for x in ok if "FAIL" in x)); return False
+    prev = HERE / ".prev"; prev.mkdir(exist_ok=True)
+    for f, data in got.items():
+        try:
+            if (HERE / f).exists(): (prev / f).write_bytes((HERE / f).read_bytes())
+        except Exception: pass
+        (HERE / f).write_bytes(data)
     for f in ("meta.json", "queue.csv"):
         try:
-            r = requests.get(f"{base}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content); ok.append("week1/" + f)
-        except Exception as e: ok.append(f"week1/{f} FAIL ({str(e)[:60]})")
-    send("Update:\n" + "\n".join(ok) + "\n\nBot dobara chalu karne ke liye run_studio_bot.bat apne aap restart karega (agar wo chal raha hai).")
-    if all("FAIL" not in x for x in ok): os._exit(3)   # supervisor (run_studio_bot.bat) restarts with the new code
+            r = requests.get(f"{base}/week1/{f}", timeout=60); r.raise_for_status(); WEEK.mkdir(exist_ok=True); (WEEK / f).write_bytes(r.content)
+        except Exception: pass
+    if sha: VERFILE.write_text(json.dumps({"sha": sha, "msg": msg, "at": int(time.time())}), encoding="utf-8")
+    send(("🔄 Bot apne aap update ho raha hai" if auto else "🔄 Update ho gaya") + (f" (version {sha[:7]})" if sha else "") + (f"\nKya naya: {msg}" if msg else "") + "\n~15 second mein wapas chalu.")
+    os._exit(3)   # run_studio_bot.bat restarts with the new code
+
+def auto_update_loop():
+    """every 10 min: newer bot code on GitHub? install it by itself (only when no upload is running)"""
+    time.sleep(60)
+    if not VERFILE.exists():                      # first run of this feature: remember the current version, do not restart
+        sha, msg = remote_head()
+        if sha: VERFILE.write_text(json.dumps({"sha": sha, "msg": msg, "at": int(time.time())}), encoding="utf-8")
+    while True:
+        try:
+            cur = jload(VERFILE).get("sha"); sha, msg = remote_head()
+            heal = False
+            missing = [f for f in FILES if not (HERE / f).exists()]       # an older update() may not have known a newer file: heal it (max once an hour)
+            if missing and sha and time.time() - jload(HERE / "auto_update.json").get("heal", 0) > 3600:
+                a = jload(HERE / "auto_update.json"); a["heal"] = int(time.time()); (HERE / "auto_update.json").write_text(json.dumps(a), encoding="utf-8")
+                log(f"missing files {missing}: reinstalling"); heal = True
+            if sha and (heal or (cur and sha != cur)) and not jload(HERE / "auto_update.json").get("off"):
+                if busy.acquire(blocking=False):
+                    busy.release(); _tls.chat = CHAT; update(sha, msg, auto=True)
+        except Exception as e: log(f"auto update error: {str(e)[:100]}")
+        time.sleep(600)
+
+# ---------------------------------------------------------------- Autopilot v1: YouTube uploads + login reminders without pressing anything
+AUTOYT = HERE / "autopilot_yt.json"
+def autoyt_on(): return not jload(AUTOYT).get("off")
+YT_SLOTS = [(10, 0), (18, 0)]        # roz 2 baar: har baar har channel ki 1 video seedha PUBLIC (din mein max 2)
+def autoyt_once(manual=False):
+    """har channel ki agli video SEEDHA PUBLIC (pehle se upload-par-private wali pehle). Koi schedule nahi. Public pakka hone pe hi ✅"""
+    if not busy.acquire(blocking=False):
+        if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
+        return False
+    try:
+        _tls.chat = CHAT; ok = 0; lines = []; probs = []
+        JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
+        qs = [WEEKS[n][1] for n in sorted(WEEKS, key=int)]
+        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", "1", "--daily", "2"], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        for l in p.stdout:
+            l = l.rstrip()
+            if l.startswith("   PUBLIC"):
+                ok += 1; m = re.match(r"\s+PUBLIC (\S+)\s+\[(\w+)\] (.*)", l)
+                lines.append(f"✅ {CH_LABEL.get(m.group(2), m.group(2))}: {m.group(3)[:60]}\n{m.group(1)}" if m else l.strip()[:150])
+                JOB.update({"n": ok, "ok": ok, "last": l.strip()[:120]})
+            elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs)
+            elif l.startswith(("public", "upload")): JOB["last"] = l.strip()[:120]
+        p.wait()
+        if ok or probs or manual:
+            msg = (f"▶️ YouTube: {ok} video PUBLIC ho gayi (YouTube se check kiya) ✅" if ok else "▶️ YouTube: is baar koi nayi video public nahi hui.")
+            send(msg + ("\n\n" + "\n".join(lines) if lines else "") + ("\n\n" + "\n".join(probs[:6]) if probs else ""), [[("📊 Status", "/status"), b_menu()[0]]])
+        if ok:
+            try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            except Exception: pass
+            FORCE_DATA.set()
+        jw = jload(AUTOYT); jw["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "ok": ok, "limited": [x[:60] for x in probs[:3]]}; AUTOYT.write_text(json.dumps(jw), encoding="utf-8")
+        return True
+    finally: JOB.clear(); busy.release()
+
+def autoyt_loop():
+    """every morning ~09:10 (laptop time): uploads; every evening 20:00: login reminder for tokens about to expire"""
+    done_day = jload(AUTOYT).get("day"); warned_day = None
+    while True:
+        try:
+            now = datetime.now(); today = now.strftime("%Y-%m-%d")
+            if autoyt_on():
+                j = jload(AUTOYT); dn = [x for x in j.get("slots", []) if x.startswith(today)]
+                for h, m in YT_SLOTS:
+                    key = f"{today} {h:02d}:{m:02d}"
+                    if (now.hour, now.minute) >= (h, m) and now.hour < h + 4 and key not in dn:
+                        if autoyt_once():
+                            j = jload(AUTOYT); j["slots"] = dn + [key]; j["day"] = today; AUTOYT.write_text(json.dumps(j), encoding="utf-8")
+                        break
+            if now.hour >= 20 and warned_day != today:
+                warned_day = today; old = []
+                for c in CHANNELS:
+                    f = HERE / "tokens" / f"yt_{c}.json"
+                    if not f.exists() or time.time() - f.stat().st_mtime > 5.5 * 86400: old.append(c)
+                if old:
+                    _tls.chat = CHAT; send("🔑 YouTube login kal tak expire hoga: " + ", ".join(CH_LABEL[c] for c in old) + ". 1 minute ka kaam, warna kal ka autopilot upload rukega.", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in old]])
+        except Exception as e: log(f"autopilot yt error: {str(e)[:120]}")
+        time.sleep(300)
+
+# ---------------------------------------------------------------- Instagram AUTO-POST (Meta API, through My HQ). Roz 2 slot (13:00, 19:30), har juda account 1 reel per slot.
+# Video laptop se Vercel Blob (temp) mein jaati hai -> My HQ us URL se Reel post karta hai -> file delete. Instagram token kabhi laptop pe nahi aata.
+# Laptop ki pehchaan: bot.env ka LAPTOP_IG_KEY (yahin banta hai). Owner Telegram link se My HQ mein 1 tap karke isko ijazat deta hai.
+HQ_URL = os.environ.get("HQ_URL", "https://my-hq-kappa.vercel.app").rstrip("/")
+IGAPI = HERE / "igapi.json"
+IGAPI_SLOTS = [(13, 0), (19, 30)]
+CH_HANDLE = {"interview": "interview.chai", "kahani": "kahaniyon.wali.raat", "gta": "bawaalmoments"}
+def igapi_key():
+    if not os.environ.get("LAPTOP_IG_KEY"):
+        k = secrets.token_hex(24)
+        with open(HERE / "bot.env", "a", encoding="utf-8") as f: f.write(f"\nLAPTOP_IG_KEY={k}\n")
+        os.environ["LAPTOP_IG_KEY"] = k
+    return os.environ["LAPTOP_IG_KEY"]
+def igapi_link(): return f"{HQ_URL}/#laptop={hashlib.sha256(igapi_key().encode()).hexdigest()}"
+def hq_ig(body, timeout=90):
+    r = requests.post(f"{HQ_URL}/api/ig", json=body, headers={"x-laptop-key": igapi_key()}, timeout=timeout)
+    try: j = r.json()
+    except Exception: j = {"error": r.text[:200]}
+    if r.status_code == 401: raise PermissionError(j.get("error") or "laptop juda nahi")
+    if not r.ok: raise RuntimeError(j.get("error") or f"HQ {r.status_code}")
+    return j
+def igapi_state(): return jload(IGAPI)
+def igapi_save(d): IGAPI.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
+def igapi_on(): return not igapi_state().get("off")
+def igapi_upload(path):
+    """file -> public temp URL on Vercel Blob (one PUT, token valid 1 h, only video, max 300 MB)"""
+    t = hq_ig({"action": "blob_token"}, timeout=40)
+    size = Path(path).stat().st_size
+    with open(path, "rb") as f:
+        r = requests.put(f"{t['api']}/?pathname={t['pathname']}", data=f, timeout=900,
+                         headers={"authorization": "Bearer " + t["token"], "x-api-version": t.get("api_version", "11"), "x-content-type": "video/mp4", "x-add-random-suffix": "0", "x-content-length": str(size)})
+    if not r.ok: raise RuntimeError(f"upload {r.status_code}: {r.text[:200]}")
+    return r.json()["url"]
+def igapi_post_one(ch, r):
+    """one row -> Instagram. -> (state, text). state: posted | skipped | pending | error"""
+    rid = r["id"].strip(); cap, com = ig_text(r); handle = CH_HANDLE[ch]
+    url = igapi_upload(r["_path"])
+    try: j = hq_ig({"action": "publish", "handle": handle, "channel": ch, "video_url": url, "caption": cap, "comment": com}, timeout=120)
+    except Exception:
+        try: hq_ig({"action": "discard", "video_url": url}, timeout=30)
+        except Exception: pass
+        raise
+    if j.get("posted") or j.get("skipped"):
+        ig_mark([rid]); return ("posted" if j.get("posted") else "skipped"), (j.get("permalink") or "")
+    if j.get("pending"):
+        st = igapi_state(); st.setdefault("pending", {})[rid] = {"ch": ch, "c": j["pending"], "url": url, "com": com, "t": int(time.time())}; igapi_save(st)
+        return "pending", j.get("status", "")
+    return "error", json.dumps(j)[:200]
+def igapi_finish_pending():
+    st = igapi_state(); pend = st.get("pending", {}); changed = False
+    for rid, p in list(pend.items()):
+        try:
+            j = hq_ig({"action": "finish", "handle": CH_HANDLE[p["ch"]], "channel": p["ch"], "container": p["c"], "video_url": p["url"], "comment": p["com"]}, timeout=90)
+            if j.get("posted"): ig_mark([rid]); pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"📸 {CH_LABEL[p['ch']]}: reel post ho gayi ✅ ({rid})\n{j.get('permalink') or ''}")
+            elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
+        except Exception as e: log(f"igapi finish {rid}: {str(e)[:100]}")
+    if changed: st["pending"] = pend; igapi_save(st)
+def igapi_run(slot, manual=False):
+    """har juda account: agla baaki video (file laptop pe ho) -> Instagram. Returns lines for Telegram."""
+    _tls.chat = CHAT; lines = []
+    acc = hq_ig({"action": "accounts"}, timeout=40).get("accounts", [])
+    chans = [a["channel"] for a in acc if a.get("channel") in CH_HANDLE]
+    if not chans: return ["Koi Insta account My HQ se juda nahi."]
+    st = igapi_state(); done = st.setdefault("done", {}).setdefault(slot, [])
+    for ch in chans:
+        if ch in done and not manual: continue
+        pend = [r for r in ig_pending(ch) if r["_path"].exists() and r["id"].strip() not in st.get("pending", {})]
+        if not pend: lines.append(f"{CH_LABEL[ch]}: post karne ko video nahi bacha (laptop pe file nahi / sab ho gaye)"); done.append(ch); continue
+        r = pend[0]; rid = r["id"].strip()
+        JOB.update({"label": f"📸 Instagram auto-post: {CH_LABEL[ch]}", "last": rid})
+        try:
+            state, info = igapi_post_one(ch, r)
+            if state == "posted":
+                _s = igapi_state(); _s["log"] = [x for x in _s.get("log", []) if x.get("d") == datetime.now().strftime("%Y-%m-%d")][-40:] + [{"d": datetime.now().strftime("%Y-%m-%d"), "t": datetime.now().strftime("%H:%M"), "ch": ch, "id": rid, "title": clean_title(r)[:90], "url": str(info)[:200]}]; igapi_save(_s)
+            lines.append({"posted": f"✅ {CH_LABEL[ch]}: {rid} post ho gaya {info}", "skipped": f"↩ {CH_LABEL[ch]}: {rid} pehle se Insta pe tha (mark kar diya)",
+                          "pending": f"⏳ {CH_LABEL[ch]}: {rid} Instagram process kar raha hai, 5-10 min mein post ho jayega", "error": f"⚠ {CH_LABEL[ch]}: {rid} {info}"}[state])
+            if state == "skipped":      # pehle se tha: isi slot mein agla try karo (ek baar)
+                pend2 = [x for x in ig_pending(ch) if x["_path"].exists() and x["id"].strip() not in st.get("pending", {})]
+                if pend2:
+                    s2, i2 = igapi_post_one(ch, pend2[0]); lines.append(f"{'✅' if s2 == 'posted' else '⏳' if s2 == 'pending' else '↩' if s2 == 'skipped' else '⚠'} {CH_LABEL[ch]}: {pend2[0]['id'].strip()} {s2} {i2}")
+            done.append(ch)
+        except PermissionError as e:
+            lines.append(f"🔑 Laptop abhi My HQ se juda nahi ({e}). Neeche wala button 1 baar dabao."); break
+        except Exception as e: lines.append(f"⚠ {CH_LABEL[ch]}: {str(e)[:200]}"); done.append(ch)
+        st = {**igapi_state(), "done": {**igapi_state().get("done", {}), slot: done}}; igapi_save(st)
+    st = igapi_state(); st["done"] = {k: v for k, v in st.get("done", {}).items() if k >= (datetime.now().strftime("%Y-%m-%d"))[:10] or k == slot}; st["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "lines": lines[-6:]}; igapi_save(st)
+    return lines
+def igapi_loop():
+    time.sleep(120)
+    try:      # pehli baar: owner ko ijazat wala link
+        st = igapi_state()
+        if not st.get("linked_msg"):
+            _tls.chat = CHAT
+            send("📸 Instagram AUTO-POST taiyaar hai.\nRoz 1:00 pm aur 7:30 pm, har juda Insta account pe 1 reel apne aap (caption + pehla comment ke saath).\n\nBas 1 baar: neeche wala button dabao → My HQ khulega → 'Haan' dabao. (Laptop ko post karne ki ijazat; Insta ka password/token laptop pe nahi aata.)",
+                 [[("🔗 Laptop ko ijazat do (1 tap)", igapi_link())], [("📸 Auto-post status", "/igapi"), b_menu()[0]]])
+            st["linked_msg"] = int(time.time()); igapi_save(st)
+    except Exception as e: log(f"igapi intro: {str(e)[:100]}")
+    while True:
+        try:
+            if igapi_state().get("pending"): igapi_finish_pending()
+            now = datetime.now()
+            for h, m in IGAPI_SLOTS:
+                slot = now.strftime("%Y-%m-%d") + f" {h:02d}:{m:02d}"
+                if igapi_on() and (now.hour, now.minute) >= (h, m) and now.hour < h + 3 and slot not in igapi_state().get("slots", []):
+                    if not busy.acquire(blocking=False): break      # YouTube upload chal raha: baad mein
+                    try:
+                        JOB.clear(); JOB.update({"label": "📸 Instagram auto-post", "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
+                        lines = igapi_run(slot)
+                    finally: JOB.clear(); busy.release()
+                    st = igapi_state(); st["slots"] = (st.get("slots", []) + [slot])[-20:]; igapi_save(st)      # ye slot ho gaya (fail ho to bhi: agla slot phir try)
+                    if lines:
+                        _tls.chat = CHAT; need = any("🔑" in l for l in lines)
+                        send("📸 Instagram auto-post (" + slot[-5:] + "):\n" + "\n".join(lines), [[("🔗 Laptop ko ijazat do", igapi_link())]] if need else [[("📸 Status", "/igapi"), b_menu()[0]]])
+                    FORCE_DATA.set()
+        except Exception as e: log(f"igapi loop: {str(e)[:150]}")
+        time.sleep(300)
+def igapi_cmd(arg):
+    a = arg.lower().strip()
+    if a in ("on", "off"):
+        st = igapi_state(); st["off"] = a == "off"; igapi_save(st); send("📸 Instagram auto-post " + ("BAND ⏸" if a == "off" else "CHALU ▶ (1:00 pm, 7:30 pm)"), [[("📸 Status", "/igapi"), b_menu()[0]]]); return
+    if a == "now":
+        if not busy.acquire(blocking=False): send("Ek kaam pehle se chal raha hai, thoda ruko."); return
+        def work():
+            try:
+                _tls.chat = CHAT; JOB.clear(); JOB.update({"label": "📸 Instagram: abhi post", "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
+                send("📸 Abhi har juda account pe 1 reel bhej raha hoon (1-3 min)...")
+                lines = igapi_run(datetime.now().strftime("%Y-%m-%d %H:%M") + " manual", manual=True)
+                send("📸 Instagram:\n" + "\n".join(lines), [[("🔗 Laptop ko ijazat do", igapi_link())]] if any("🔑" in l for l in lines) else [[("📸 Status", "/igapi"), b_menu()[0]]])
+            except Exception as e: send(f"⚠ Instagram: {str(e)[:300]}")
+            finally: JOB.clear(); busy.release(); FORCE_DATA.set()
+        threading.Thread(target=work, daemon=True).start(); return
+    st = igapi_state(); c = ig_counts()
+    try: acc = [a["u"] for a in hq_ig({"action": "accounts"}, timeout=30).get("accounts", [])]; linked = "✅ juda"
+    except PermissionError: acc, linked = [], "❌ abhi nahi (neeche button)"
+    except Exception as e: acc, linked = [], f"? ({str(e)[:80]})"
+    last = st.get("last") or {}
+    send("📸 Instagram AUTO-POST\n" + f"Haal: {'BAND ⏸' if st.get('off') else 'CHALU ▶'} · roz 1:00 pm + 7:30 pm, har account 1 reel\nLaptop ↔ My HQ: {linked}\nJude accounts: {', '.join('@' + u for u in acc) or '–'}\n" +
+         "Baaki: " + " · ".join(f"{CH_LABEL[n]} {c[n][2]}" for n in CHANNELS) + (f"\nProcess ho rahe: {len(st.get('pending', {}))}" if st.get("pending") else "") +
+         (f"\n\nPichhli baar ({last.get('at')}):\n" + "\n".join(last.get("lines", [])) if last else ""),
+         [[("▶ Abhi 1-1 post karo", "/igapi now")], [("⏸ Band karo" if not st.get("off") else "▶ Chalu karo", "/igapi " + ("off" if not st.get("off") else "on"))], [("🔗 Laptop ko ijazat do", igapi_link())], [b_menu()[0]]])
 
 # ---------------------------------------------------------------- command handling (typed text and button taps both land here)
 # ---------------------------------------------------------------- helpers (e.g. the person who posts the Instagram videos by hand)
@@ -807,6 +1147,7 @@ def _handle(text):
     elif cmd == "more": show_more()
     elif cmd == "week": show_week(arg)
     elif cmd == "update": update()
+    elif cmd == "igapi": igapi_cmd(arg)
     elif cmd == "cancel": pending.clear(); send("Cancel kar diya. Kuch nahi hua.", [b_menu()])
     elif cmd == "confirm":
         p = pending.pop("p", None)
@@ -819,12 +1160,17 @@ def _handle(text):
         send("📈 Numbers nikal raha hoon (1-2 minute)...") if arg.lower() == "fresh" else None
         def _work(): send(make_report(refresh=(arg.lower() == "fresh")), [[("🔄 Naye numbers", "/report fresh"), b_menu()[0]]])
         threading.Thread(target=_work, daemon=True).start()
-    elif cmd == "igset":     # Instagram numbers by hand until the Instagram API is connected:  /igset interview 51 14800
-        a = arg.split()
-        if len(a) == 3 and a[0].lower() in CHANNELS and a[1].isdigit() and a[2].isdigit():
-            d = jload(HERE / "ig_stats.json"); d[a[0].lower()] = {"followers": int(a[1]), "views30": int(a[2]), "at": datetime.now().strftime("%d %b")}
-            (HERE / "ig_stats.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8"); send(f"✅ {CH_LABEL[a[0].lower()]}: {a[1]} followers, {a[2]} views (30 din) save. /report mein dikhega.", [[("📈 Report", "/report")]])
-        else: send("Aise likho:  /igset interview 51 14800\n(channel, followers, pichhle 30 din ke views)", [[b_menu()[0]]])
+    elif cmd == "igset":     # Instagram numbers by hand until the Instagram API is connected:  /igset interview 51 14800   or all three:  /igset 51 14800 120 30000 9 900
+        a = arg.split(); rows = []
+        if len(a) == 3 and a[0].lower() in CHANNELS and a[1].isdigit() and a[2].isdigit(): rows = [(a[0].lower(), int(a[1]), int(a[2]))]
+        elif len(a) == 6 and all(x.isdigit() for x in a): rows = [(c, int(a[2 * i]), int(a[2 * i + 1])) for i, c in enumerate(CHANNELS)]
+        if rows:
+            d = jload(HERE / "ig_stats.json"); now = int(time.time())
+            for c, f, v in rows: d[c] = {**{k: x for k, x in (d.get(c) or {}).items() if k in ("media", "api")}, "followers": f, "views30": v, "at": datetime.now().strftime("%d %b"), "ts": now}
+            (HERE / "ig_stats.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            with open(HERE / "ig_history.jsonl", "a", encoding="utf-8") as fh: fh.write(json.dumps({"ts": now, "ch": {c: {"followers": f, "views30": v} for c, f, v in rows}}) + "\n")
+            send("✅ Instagram save:\n" + "\n".join(f"{CH_LABEL[c]}: {f} followers, {v} views (30 din)" for c, f, v in rows) + "\nDashboard pe 2 minute mein dikhega.", [[("📈 Report", "/report"), b_menu()[0]]])
+        else: send(IG_ASK_TEXT, [[b_menu()[0]]])
     elif cmd == "helper":
         h = helpers(); sub, _, rest = arg.partition(" "); sub = sub.lower()
         if sub == "add":
@@ -878,6 +1224,17 @@ def _handle(text):
         w = arg.strip()
         if w in WEEKS: ask(["yt_make_public.py", WEEKS[w][1]], f"YouTube {WEEKS[w][0]}: ABHI PUBLIC", f"⚠ {WEEKS[w][0]} ke jo video schedule ke saath upload hue the (abhi private), wo TURANT PUBLIC ho jayenge. Schedule ka time ignore hoga. Ye wapas nahi hota (chaho to Studio mein dobara private kar sakte ho).")
         else: show_youtube()
+    elif cmd == "autopilot":
+        if arg.lower() == "off": AUTOYT.write_text(json.dumps({**jload(AUTOYT), "off": True}), encoding="utf-8"); send("🤖 Autopilot YouTube OFF. Upload ab sirf button se.", [b_menu()])
+        elif arg.lower() == "on": j = jload(AUTOYT); j.pop("off", None); AUTOYT.write_text(json.dumps(j), encoding="utf-8"); send("🤖 Autopilot YouTube ON: roz 10:00 + 18:00, har channel ki 1 video seedha PUBLIC (din mein max 2).", [b_menu()])
+        elif arg.lower() == "now": threading.Thread(target=autoyt_once, kwargs={"manual": True}, daemon=True).start(); send("🤖 Autopilot abhi chal raha hai... (khatam hote hi bataunga)")
+        else:
+            l = jload(AUTOYT).get("last") or {}
+            send(f"🤖 Autopilot YouTube: {'ON' if autoyt_on() else 'OFF'}\nPichhli baar: {l.get('at', 'abhi nahi')} · {l.get('ok', 0)} public", [[("▶ Abhi chalao", "/autopilot now")], [("ON", "/autopilot on"), ("OFF", "/autopilot off")]])
+    elif cmd == "ytgo":      # "/ytgo 12 1": next video of each channel in week 12 goes public right now
+        w, _, k = arg.partition(" "); k = k.strip() if re.fullmatch(r"[1-9]\d?", k.strip()) else "1"
+        if w in WEEKS: ask(["yt_go_public.py", WEEKS[w][1], k], f"{WEEKS[w][0]}: abhi public", f"⚡ {WEEKS[w][0]}: har channel ka agla {k} video ABHI PUBLIC hoga (schedule wala bhi). Wapas nahi hota.")
+        else: show_youtube()
     elif cmd == "ytpubcheck":
         w = arg.strip()
         if w in WEEKS: run(["yt_make_public.py", WEEKS[w][1], "--dry-run"], f"YouTube {WEEKS[w][0]}: public check")
@@ -910,6 +1267,9 @@ def main():
     threading.Thread(target=bridge_loop, daemon=True).start()
     threading.Thread(target=stats_loop, daemon=True).start()
     threading.Thread(target=report_loop, daemon=True).start()
+    threading.Thread(target=auto_update_loop, daemon=True).start()
+    threading.Thread(target=autoyt_loop, daemon=True).start()
+    threading.Thread(target=igapi_loop, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None
