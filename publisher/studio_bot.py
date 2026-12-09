@@ -1153,7 +1153,18 @@ def login_start(ch):
     send(f"🔑 {CH_LABEL[ch]} channel ka YouTube login (15 minute ke andar):\n\n1. Ye link kholo:\n{url}\n\n"
          f"2. Wo Google account chuno jisme {CH_LABEL[ch]} channel hai.\n"
          "3. 'Google hasn't verified this app' aaye: Advanced → Go to ... (unsafe). Ye aapka hi app hai.\n4. Continue / Allow dabao.\n"
-         "5. Aakhri page 'site can't be reached' dikhayega: theek hai. Address bar ka POORA address (localhost:8080/?state=...&code=...) copy karke yahin bhej do.")
+         "5. Aakhri page 'site can't be reached' dikhayega: theek hai. Address bar ka POORA address (localhost:8080/?state=...&code=...) copy karke yahin bhej do."
+         + app_fix_hint())
+def app_fix_hint():
+    """'Access blocked ... not completed the Google verification' aaye to: is account ko Test users mein daalne ka seedha link (project_id secret nahi hai)"""
+    try:
+        c = json.loads((HERE / "client_secret.json").read_text(encoding="utf-8")); pid = (c.get("installed") or c.get("web") or {}).get("project_id")
+    except Exception: pid = None
+    if not pid: return ""
+    return ("\n\n⚠ Agar 'Access blocked: ... has not completed the Google verification' aaye (naya Gmail account):\n"
+            f"a) Laptop pe ye link kholo: https://console.cloud.google.com/auth/audience?project={pid}\n"
+            "b) 'Permission nahi hai' aaye to upar photo pe tap karke dusra Gmail chuno (jisse ye app bana tha).\n"
+            "c) Test users → + Add users → naya Gmail likho → Save. Phir dobara /login.")
 def login_finish(text):
     if not LOGIN or time.time() > LOGIN.get("until", 0): LOGIN.clear(); return send("Login ka time nikal gaya. Dobara: /login <channel>", [b_menu()])
     ch = LOGIN["ch"]
