@@ -948,7 +948,13 @@ function igAutoCard(D){   // laptop bot ka Instagram auto-post (Meta API): haal,
     <button class="btn" onclick="sendCmd('igapi ${A.on ? "off" : "on"}','Instagram auto-post ${A.on ? "band" : "chalu"}')">${A.on ? "⏸ Band" : "▶ Chalu"}</button>
     ${A.link ? `<a class="btn" href="${esc(A.link)}" target="_blank" rel="noopener">🔗 Ijazat</a>` : ""}</div></div>`;
 }
-function go(t){ TAB = t; store("studio_tab", t); render(); window.scrollTo(0,0); }
+const KEY_TAB = "studio_tab";
+function go(t){ if (t !== TAB) try{ history.pushState({tab:t}, ""); }catch(e){} TAB = t; store("studio_tab", t); render(); window.scrollTo(0,0); }
+/* Back button: pichhla tab (app band nahi). Har tab badalne pe history mein ek kadam; back = wapas; Home pe back = app band (normal). */
+function closeDlgs(){ let c = false; for (const d of document.querySelectorAll("dialog[open]")){ d.close(); c = true; } return c; }
+addEventListener("popstate", e => { if (closeDlgs()) { history.pushState({tab:TAB}, ""); return; } const t = (e.state && e.state.tab) || "home"; TAB = t; store(KEY_TAB, t); render(); scrollTo(0,0); });
+try{ history.replaceState({tab:"home"}, ""); if (TAB !== "home") history.pushState({tab:TAB}, ""); }catch(e){}
+
 
 function vrow(v){
   const dur = v.secs ? (v.secs >= 60 ? Math.floor(v.secs/60)+"m"+String(v.secs%60).padStart(2,"0") : v.secs+"s") : "";
@@ -1190,9 +1196,9 @@ $("#pairCancel").onclick = () => $("#pairDlg").close();
 $("#pairSave").onclick = () => { const p = parsePair($("#pairIn").value); if (!p) return toast("Line sahi nahi lagi. Telegram /friday wali poori line paste karo."); PAIR = {...p, host: ($("#hostIn").value.trim() || "https://ntfy.sh").replace(/\/+$/,"")}; store("studio_pair", PAIR); $("#pairDlg").close(); toast("Jud gaya ✓"); load(); };
 $("#unpairBtn").onclick = () => { localStorage.clear(); PAIR = DATA = STATUS = null; CMDS = []; $("#pairDlg").close(); render(); };
 $("#refreshBtn").onclick = () => load();
-for (const b of document.querySelectorAll("nav button")) b.onclick = () => { TAB = b.dataset.t; store("studio_tab", TAB); render(); scrollTo(0,0); };
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => go(b.dataset.t);
 // one-tap pairing link:  .../#pair=friday-pair:topic:secret  (the hash never reaches any server)
-if (location.hash.startsWith("#pair=")){ const p = parsePair(decodeURIComponent(location.hash.slice(6))); if (p){ PAIR = {...p, host:"https://ntfy.sh"}; store("studio_pair", PAIR); } history.replaceState(null, "", location.pathname); }
+if (location.hash.startsWith("#pair=")){ const p = parsePair(decodeURIComponent(location.hash.slice(6))); if (p){ PAIR = {...p, host:"https://ntfy.sh"}; store("studio_pair", PAIR); } history.replaceState({tab:TAB}, "", location.pathname); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 render(); load(true);
 setInterval(()=>{ if (document.visibilityState === "visible") load(true); }, 120000);
