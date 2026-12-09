@@ -865,7 +865,7 @@ def auto_update_loop():
 AUTOYT = HERE / "autopilot_yt.json"
 def autoyt_on(): return not jload(AUTOYT).get("off")
 YT_SLOTS = [(10, 0), (18, 0)]        # roz 2 baar: har baar har channel ki 1 video seedha PUBLIC (din mein max 2)
-def autoyt_once(manual=False):
+def autoyt_once(manual=False, only=None, per=1):
     """har channel ki agli video SEEDHA PUBLIC (pehle se upload-par-private wali pehle). Koi schedule nahi. Public pakka hone pe hi ✅"""
     if not busy.acquire(blocking=False):
         if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
@@ -874,7 +874,7 @@ def autoyt_once(manual=False):
         _tls.chat = CHAT; ok = 0; lines = []; probs = []; why = []; tail = []
         JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
         qs = [WEEKS[n][1] for n in yt_weeks()]
-        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", "1", "--daily", "2"], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", str(per), "--daily", "2", *(["--channel", only] if only else [])], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         for l in p.stdout:
             l = l.rstrip()
             if l.startswith("   PUBLIC"):
@@ -987,11 +987,12 @@ def igapi_finish_pending():
             elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
         except Exception as e: log(f"igapi finish {rid}: {str(e)[:100]}")
     if changed: st["pending"] = pend; igapi_save(st)
-def igapi_run(slot, manual=False):
+def igapi_run(slot, manual=False, only=None):
     """har juda account: agla baaki video (file laptop pe ho) -> Instagram. Returns lines for Telegram."""
     _tls.chat = CHAT; lines = []
     acc = hq_ig({"action": "accounts"}, timeout=40).get("accounts", [])
-    chans = [a["channel"] for a in acc if a.get("channel") in CH_HANDLE]
+    chans = [a["channel"] for a in acc if a.get("channel") in CH_HANDLE and (not only or a.get("channel") == only)]
+    if not chans and only: return [f"{CH_LABEL.get(only, only)} ka Insta My HQ se juda nahi."]
     if not chans: return ["Koi Insta account My HQ se juda nahi."]
     st = igapi_state(); done = st.setdefault("done", {}).setdefault(slot, [])
     for ch in chans:
@@ -1050,6 +1051,20 @@ def igapi_cmd(arg):
     a = arg.lower().strip()
     if a in ("on", "off"):
         st = igapi_state(); st["off"] = a == "off"; igapi_save(st); send("📸 Instagram auto-post " + ("BAND ⏸" if a == "off" else "CHALU ▶ (1:00 pm, 7:30 pm)"), [[("📸 Status", "/igapi"), b_menu()[0]]]); return
+    m = re.fullmatch(r"now\s+(\w+)(?:\s+([1-3]))?", a)     # "/igapi now cricket 2": sirf us channel pe N reel abhi
+    if m and m.group(1) in CH_HANDLE:
+        ch, n = m.group(1), int(m.group(2) or 1)
+        if not busy.acquire(blocking=False): send("Ek kaam pehle se chal raha hai, thoda ruko."); return
+        def work1():
+            try:
+                _tls.chat = CHAT; JOB.clear(); JOB.update({"label": f"📸 Instagram: {CH_LABEL[ch]} abhi {n}", "start": int(time.time()), "n": 0, "total": n, "ok": 0, "fail": 0, "last": ""})
+                send(f"📸 {CH_LABEL[ch]}: {n} reel abhi bhej raha hoon (har ek 1-3 min)...")
+                lines = []
+                for i in range(n): lines += igapi_run(datetime.now().strftime("%Y-%m-%d %H:%M") + f" manual-{ch}-{i}", manual=True, only=ch)
+                send("📸 Instagram:\n" + "\n".join(lines), [[("📸 Status", "/igapi"), b_menu()[0]]])
+            except Exception as e: send(f"⚠ Instagram: {str(e)[:300]}")
+            finally: JOB.clear(); busy.release(); FORCE_DATA.set()
+        threading.Thread(target=work1, daemon=True).start(); return
     if a == "now":
         if not busy.acquire(blocking=False): send("Ek kaam pehle se chal raha hai, thoda ruko."); return
         def work():
@@ -1069,7 +1084,7 @@ def igapi_cmd(arg):
     send("📸 Instagram AUTO-POST\n" + f"Haal: {'BAND ⏸' if st.get('off') else 'CHALU ▶'} · roz 1:00 pm + 7:30 pm, har account 1 reel\nLaptop ↔ My HQ: {linked}\nJude accounts: {', '.join('@' + u for u in acc) or '–'}\n" +
          "Baaki: " + " · ".join(f"{CH_LABEL[n]} {c[n][2]}" for n in CHANNELS) + (f"\nProcess ho rahe: {len(st.get('pending', {}))}" if st.get("pending") else "") +
          (f"\n\nPichhli baar ({last.get('at')}):\n" + "\n".join(last.get("lines", [])) if last else ""),
-         [[("▶ Abhi 1-1 post karo", "/igapi now")], [("⏸ Band karo" if not st.get("off") else "▶ Chalu karo", "/igapi " + ("off" if not st.get("off") else "on"))], [("🔗 Laptop ko ijazat do", igapi_link())], [b_menu()[0]]])
+         [[("▶ Abhi 1-1 post karo", "/igapi now")], [("🏏 Sirf Cricket: 2 abhi", "/igapi now cricket 2")], [("⏸ Band karo" if not st.get("off") else "▶ Chalu karo", "/igapi " + ("off" if not st.get("off") else "on"))], [("🔗 Laptop ko ijazat do", igapi_link())], [b_menu()[0]]])
 
 # ---------------------------------------------------------------- command handling (typed text and button taps both land here)
 # ---------------------------------------------------------------- helpers (e.g. the person who posts the Instagram videos by hand)
@@ -1282,10 +1297,13 @@ def _handle(text):
     elif cmd == "autopilot":
         if arg.lower() == "off": AUTOYT.write_text(json.dumps({**jload(AUTOYT), "off": True}), encoding="utf-8"); send("🤖 Autopilot YouTube OFF. Upload ab sirf button se.", [b_menu()])
         elif arg.lower() == "on": j = jload(AUTOYT); j.pop("off", None); AUTOYT.write_text(json.dumps(j), encoding="utf-8"); send("🤖 Autopilot YouTube ON: roz 10:00 + 18:00, har channel ki 1 video seedha PUBLIC (din mein max 2).", [b_menu()])
+        elif re.fullmatch(r"now\s+\w+(\s+[12])?", arg.lower()) and arg.lower().split()[1] in CHANNELS:     # "/autopilot now cricket 2": sirf us channel ki N video abhi PUBLIC
+            _p = arg.lower().split(); _ch, _n = _p[1], int(_p[2]) if len(_p) > 2 else 1
+            threading.Thread(target=autoyt_once, kwargs={"manual": True, "only": _ch, "per": _n}, daemon=True).start(); send(f"🤖 YouTube: sirf {CH_LABEL[_ch]} ki {_n} video abhi PUBLIC kar raha hoon... (khatam hote hi bataunga)")
         elif arg.lower() == "now": threading.Thread(target=autoyt_once, kwargs={"manual": True}, daemon=True).start(); send("🤖 Autopilot abhi chal raha hai... (khatam hote hi bataunga)")
         else:
             l = jload(AUTOYT).get("last") or {}
-            send(f"🤖 Autopilot YouTube: {'ON' if autoyt_on() else 'OFF'}\nPichhli baar: {l.get('at', 'abhi nahi')} · {l.get('ok', 0)} public", [[("▶ Abhi chalao", "/autopilot now")], [("ON", "/autopilot on"), ("OFF", "/autopilot off")]])
+            send(f"🤖 Autopilot YouTube: {'ON' if autoyt_on() else 'OFF'}\nPichhli baar: {l.get('at', 'abhi nahi')} · {l.get('ok', 0)} public", [[("▶ Abhi chalao", "/autopilot now")], [("🏏 Sirf Cricket: 2 abhi", "/autopilot now cricket 2")], [("ON", "/autopilot on"), ("OFF", "/autopilot off")]])
     elif cmd == "ytgo":      # "/ytgo 12 1": next video of each channel in week 12 goes public right now
         w, _, k = arg.partition(" "); k = k.strip() if re.fullmatch(r"[1-9]\d?", k.strip()) else "1"
         if w in WEEKS: ask(["yt_go_public.py", WEEKS[w][1], k], f"{WEEKS[w][0]}: abhi public", f"⚡ {WEEKS[w][0]}: har channel ka agla {k} video ABHI PUBLIC hoga (schedule wala bhi). Wapas nahi hota.")
