@@ -306,11 +306,36 @@ let STATUS = store("studio_status"); // last small status (every ~2 min)
 let CMDS = store("studio_cmds") || []; // my sent commands + their ack
 
 function parsePair(s){ const m = String(s).trim().match(/friday-pair:([A-Za-z0-9_\-]+):([0-9a-fA-F]{16,})/); return m ? {topic:m[1], secret:m[2]} : null; }
-async function latest(suffix){
-  const r = await fetch(`${PAIR.host}/${PAIR.topic}-${suffix}/json?poll=1&since=latest`, {cache:"no-store"});
+/* Phone ab ntfy se seedha baat nahi karta: My HQ server ke raaste (/api/relay). ntfy 250 msg/din PER IP deta hai, aur phone + laptop
+   ek WiFi pe = ek IP, to phone laptop ka quota kha jaata tha (429). Relay fail ho to purana seedha raasta. */
+const RELAY = "https://my-hq-kappa.vercel.app/api/relay";
+const useRelay = () => PAIR && /ntfy\.sh$/.test(PAIR.host || "https://ntfy.sh");
+async function pollEv(suffix, since, file){
+  if (useRelay()) try{
+    const r = await fetch(`${RELAY}?t=${PAIR.topic}-${suffix}&since=${since}${file?"&file=1":""}`, {cache:"no-store"});
+    if (r.ok){ const j = await r.json(); return {events: j.events || [], file: j.file || null}; }
+  }catch(e){}
+  const r = await fetch(`${PAIR.host}/${PAIR.topic}-${suffix}/json?poll=1&since=${since}`, {cache:"no-store"});
   if (!r.ok) throw new Error("ntfy "+r.status);
-  const ev = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(e=>e && e.event==="message");
-  return ev[ev.length-1] || null;
+  const events = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(e=>e && e.event==="message");
+  let f = null; const last = events[events.length-1];
+  if (file && last && last.attachment && last.attachment.url){ const fr = await fetch(last.attachment.url, {cache:"no-store"}); if (fr.ok) f = await fr.json(); }
+  return {events, file: f};
+}
+async function latest(suffix, file){
+  const {events, file: f} = await pollEv(suffix, "latest", file);
+  const ev = events[events.length-1] || null; if (ev && f) ev._file = f; return ev;
+}
+async function publishCmd(body){
+  if (useRelay()) try{
+    const r = await fetch(RELAY, {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({t: PAIR.topic+"-cmd", body})});
+    if (r.ok) return r;
+  }catch(e){}
+  return fetch(`${PAIR.host}/${PAIR.topic}-cmd`, {method:"POST", body});
+}
+async function acksSince(ts){
+  const {events} = await pollEv("ack", ts, false);
+  return events.map(e=>{try{return JSON.parse(e.message)}catch(x){return null}}).filter(Boolean);
 }
 async function hmacHex(key, msg){
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
@@ -329,11 +354,11 @@ async function sendCmd(cmd, label){
   try{
     let r;
     for (let i = 0; i < 4; i++){   // 429 = ntfy "thoda ruko": 8, 16, 24 sec baad khud dobara
-      r = await fetch(`${PAIR.host}/${PAIR.topic}-cmd`, {method:"POST", body: JSON.stringify({id, ts, cmd, sig})});
+      r = await publishCmd(JSON.stringify({id, ts, cmd, sig}));
       if (r.status !== 429) break;
       toast(`Message-pipe busy hai, ${8*(i+1)} sec mein khud dobara bhej raha hoon…`, 7000); await new Promise(z=>setTimeout(z, 8000*(i+1)));
     }
-    if (!r.ok) throw new Error(r.status === 429 ? "ntfy busy (429): 1 min baad dabao" : "ntfy "+r.status);
+    if (!r.ok) throw new Error(r.status === 429 ? "message-pipe busy (429): 1 min baad dabao, ya Telegram mein bhejo" : "ntfy "+r.status);
     toast("Bot ko bheja: "+(label||cmd)+(isCloud() ? " (cloud bot agli baar jaagte hi chalayega, ≤30 min)" : " (≈20 sec mein chalega)"));
   }catch(e){ rec.state = "fail: "+e.message; store("studio_cmds", CMDS); toast("Bhej nahi paaya: "+e.message); render(); return; }
   render(); waitAck(rec);
@@ -343,8 +368,7 @@ async function waitAck(rec){
   for (let i = 0; i < n; i++){
     await new Promise(r=>setTimeout(r, 10000));   // ntfy ~12 requests/min deta hai: kam poochho (429 se bacho)
     try{
-      const r = await fetch(`${PAIR.host}/${PAIR.topic}-ack/json?poll=1&since=${rec.ts-5}`, {cache:"no-store"});
-      const hit = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(JSON.parse(l).message)}catch(e){return null}}).find(a=>a && a.id===rec.id);
+      const hit = (await acksSince(rec.ts-5)).find(a=>a && a.id===rec.id);
       if (hit){ rec.state = hit.ok ? "chal gaya ✓" : "mana kiya: "+hit.msg; store("studio_cmds", CMDS); render(); if (hit.ok) setTimeout(()=>load(true), 25000); return; }
     }catch(e){}
   }
@@ -356,8 +380,7 @@ async function recheckAcks(){
   const open = CMDS.filter(c => c.state && !/✓|mana|fail/.test(c.state) && Date.now()/1000 - c.ts < 6*3600);
   if (!PAIR || !open.length) return;
   try{
-    const r = await fetch(`${PAIR.host}/${PAIR.topic}-ack/json?poll=1&since=${Math.min(...open.map(c=>c.ts))-5}`, {cache:"no-store"});
-    const acks = (await r.text()).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(JSON.parse(l).message)}catch(e){return null}}).filter(Boolean);
+    const acks = await acksSince(Math.min(...open.map(c=>c.ts))-5);
     let ch = false;
     for (const c of open){ const h = acks.find(a=>a.id===c.id); if (h){ c.state = h.ok ? "chal gaya ✓" : "mana kiya: "+h.msg; ch = true; } }
     if (ch){ store("studio_cmds", CMDS); render(); }
@@ -371,10 +394,11 @@ async function load(quiet){
   try{
     const st = await latest("status"); DIAG.status = st ? "mila ("+ago(st.time)+")" : "khali: bot ne abhi tak kuch nahi bheja";
     if (st){ try{ STATUS = JSON.parse(st.message); store("studio_status", STATUS); }catch(e){} }
-    const m = await latest("data"); DIAG.data = m ? (m.attachment ? "file mili ("+ago(m.time)+")" : "message mila, file nahi") : "khali: naya bot (/update) abhi nahi chala";
+    const m = await latest("data", true); DIAG.data = m ? (m.attachment ? "file mili ("+ago(m.time)+")" : "message mila, file nahi") : "khali: naya bot (/update) abhi nahi chala";
     if (m){
       let d = null;
-      if (m.attachment && m.attachment.url){ const r = await fetch(m.attachment.url, {cache:"no-store"}); if (r.ok) d = await r.json(); }
+      if (m._file) d = m._file;
+      else if (m.attachment && m.attachment.url){ const r = await fetch(m.attachment.url, {cache:"no-store"}); if (r.ok) d = await r.json(); }
       else { try{ d = JSON.parse(m.message); }catch(e){} }
       if (d && d.v >= 2){ DATA = d; store("studio_data", d); }
     }
@@ -898,7 +922,19 @@ function igSection(D){
   return `<h2>📸 Instagram <span class="h2-sub">${esc(Object.values(igs).map(x=>x.at).filter(Boolean).sort().pop() || "")}</span></h2>
     <div class="igmini card">${CH.map(c => { const g = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${kfmt(g.followers)}</b><span>followers · ${kfmt(g.views30)} views/30d${g.reach30 != null ? " · reach "+kfmt(g.reach30) : ""}</span></div>`; }).join("")}</div>
     ${reels.length ? `<div class="trend">${reels.map(m => `<a class="tcard" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener" style="--c:${COLOR[m.ch]}"><div class="tthumb ig">${m.thumb ? `<img loading="lazy" onerror="this.remove()" src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer">` : ""}<span class="tbadge">${kfmt(m.views)} views</span></div><div class="ttitle">${esc((m.caption||"").split("\n")[0])}</div><div class="tmeta"><i class="sw" style="background:${COLOR[m.ch]}"></i>${LABEL[m.ch]} · ❤${kfmt(m.likes)} 💬${kfmt(m.comments)}</div></a>`).join("")}</div>` : ""}
+    ${igAutoCard(D)}
     <button class="btn" style="width:100%;margin-top:10px" onclick="AP='ig';store('studio_ap',AP);go('analysis')">📸 Poora Instagram analysis →</button>`;
+}
+function igAutoCard(D){   // laptop bot ka Instagram auto-post (Meta API): haal, pichhli baar kya hua, button
+  const A = D.igapi;
+  if (!A) return `<div class="card" style="margin-top:10px"><b>🤖 Auto-post</b><div class="muted">Laptop bot ka naya version aate hi yahan dikhega (roz 1:00 pm + 7:30 pm, har account 1 reel).</div></div>`;
+  const L = A.last || {};
+  return `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b>🤖 Auto-post ${A.on ? '<span class="up">CHALU</span>' : '<span class="warn-t">BAND</span>'}</b><span class="muted" style="font-size:12px">roz ${esc((A.slots||[]).join(" + "))} · har account 1 reel</span></div>
+    ${L.at ? `<div class="muted" style="font-size:12px;margin-top:6px">Pichhli baar ${esc(L.at)}:<br>${(L.lines||[]).map(esc).join("<br>")}</div>` : `<div class="muted" style="font-size:12px;margin-top:6px">Abhi tak koi slot nahi chala.</div>`}
+    ${A.pending ? `<div class="muted" style="font-size:12px">⏳ ${nf(A.pending)} reel Instagram process kar raha hai</div>` : ""}
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" style="flex:1" onclick="if(confirm('Abhi har juda account pe 1 reel post karun?')) sendCmd('igapi now','Instagram: abhi 1-1 post')">▶ Abhi 1-1 post</button>
+    <button class="btn" onclick="sendCmd('igapi ${A.on ? "off" : "on"}','Instagram auto-post ${A.on ? "band" : "chalu"}')">${A.on ? "⏸ Band" : "▶ Chalu"}</button>
+    ${A.link ? `<a class="btn" href="${esc(A.link)}" target="_blank" rel="noopener">🔗 Ijazat</a>` : ""}</div></div>`;
 }
 function go(t){ TAB = t; store("studio_tab", t); render(); window.scrollTo(0,0); }
 

@@ -45,7 +45,7 @@ def send(text, buttons=None, html_mode=False):
         data = {"chat_id": cur_chat(), "text": c}
         if html_mode: data["parse_mode"] = "HTML"
         if buttons and n == len(chunks) - 1:
-            data["reply_markup"] = json.dumps({"inline_keyboard": [[{"text": l, "callback_data": d} for l, d in row] for row in buttons]})
+            data["reply_markup"] = json.dumps({"inline_keyboard": [[({"text": l, "url": d} if d.startswith("https://") else {"text": l, "callback_data": d}) for l, d in row] for row in buttons]})
         r = tg("sendMessage", data=data, t=30)
     return ((r or {}).get("result") or {}).get("message_id")
 
@@ -325,7 +325,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|igapi( now| on| off)?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -387,7 +387,8 @@ def dash_data():
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
-            "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})}}
+            "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
+            "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 BRIDGE_ERR = {}
 def dash_check():
@@ -411,13 +412,13 @@ def bridge_loop():
             if FORCE_DATA.is_set(): FORCE_DATA.clear(); last_data = 0.0; last_pub = 0.0; h_data = h_stat = ""
             stt = bridge_status(); key = json.dumps({k: v for k, v in stt.items() if k not in ("ts", "at")}, sort_keys=True, default=str)
             gap = time.time() - last_pub
-            if (busy.locked() and gap > 40) or (key != h_stat and gap > 60) or gap > 600:
+            if (busy.locked() and gap > 90) or (key != h_stat and gap > 120) or gap > 900:     # ntfy: 250 msg/din per IP, isliye kam
                 body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
                 while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
                 rr = requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time(); h_stat = key
                 if rr.status_code == 429: log("ntfy 429 on status: slowing down"); last_pub = time.time() + 300
             fast = busy.locked() or time.time() - last_cmd < 900
-            if time.time() - last_data > (180 if fast else 1800):
+            if time.time() - last_data > (300 if fast else 1800):
                 last_data = time.time()     # set first: a failing upload must not retry every 20 s
                 try:
                     dd = dash_data(); dkey = json.dumps({k: v for k, v in dd.items() if k not in ("ts", "at")}, sort_keys=True, default=str)
@@ -567,7 +568,7 @@ def run(cmd, label):
             if limit or held: bits.append(f"⚠ {limit + held} video LIMIT ki wajah se NAHI gaye: abhi bhi baaki hain. Kal dobara dabao.")
             if fail: bits.append(f"{fail} fail ❌ (upar ka message dekho)")
             bad = fail or ((limit or held) and not (ok or pub))
-            if cmd and cmd[0] in ("yt_publish.py", "yt_go_public.py", "yt_make_public.py") and "--dry-run" not in cmd and (ok or pub):
+            if cmd and cmd[0] in ("yt_publish.py", "yt_go_public.py", "yt_make_public.py") and "--dry-run" not in cmd and (ok or pub or skip):
                 JOB.update({"label": "YouTube se naye numbers la raha hoon (public/scheduled)", "n": 0, "total": None, "last": ""})
                 try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                 except Exception as e: log(f"stats after job: {str(e)[:100]}")
@@ -691,7 +692,7 @@ def show_week(n):
 
 def show_instagram():
     send("Instagram:\n• ⚡ Abhi post = agle video TURANT Instagram par (schedule nahi). Har post 15/mahine ki free limit mein se katega.\n• Check = sirf dekho (kuch post nahi)\n• Plan = limits dekho\n• Schedule = time par post hoga\nAuto: bot khud har 3 ghante mein agla video schedule karta hai.\nSirf jo Instagram account Publora mein connected hai, wahi chalega.",
-         [[("📲 Manual post (video + caption)", "/igman")], [("⚡ Abhi post: agla 1", "/igpost 1"), ("⚡ Abhi post: agle 3", "/igpost 3")], [("🔍 Check (safe)", "/igcheck"), ("📋 Plan/limits", "/igplan")], [("🗓️ Schedule (free plan)", "/igfree")], [("🗓️ Schedule poora hafta", "/igall")],
+         [[("📸 AUTO-POST (Meta API, roz 2 baar)", "/igapi")], [("📲 Manual post (video + caption)", "/igman")], [("⚡ Abhi post: agla 1", "/igpost 1"), ("⚡ Abhi post: agle 3", "/igpost 3")], [("🔍 Check (safe)", "/igcheck"), ("📋 Plan/limits", "/igplan")], [("🗓️ Schedule (free plan)", "/igfree")], [("🗓️ Schedule poora hafta", "/igall")],
           [("🤖 Auto ON", "/igauto on"), ("Auto OFF", "/igauto off")], [b_menu()[0]]])
 
 def show_more():
@@ -700,7 +701,7 @@ def show_more():
 HELP = ("Bas /menu bhejo aur button dabao. Kuch type karne ki zaroorat nahi.\n\n"
         "Short list:\n/menu  main buttons\n/status  kya ho chuka, kya baaki\n/youtube  YouTube upload (week chuno)\n/instagram  Instagram\n/more  aur options\n/cancel  rok do\n\n"
         "Purane commands bhi chalte hain: /yt3check /yt3upload /yt3 ID /yt2upload /ytcheck /igcheck /update ...\n\nInstagram haath se: /igman (channel + kitne videos), /igdone ID (post ho gaya), /igundo ID, /iglist kahani")
-KNOWN = set(ACTIONS) | {"autopilot", "ytgo", "dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
+KNOWN = set(ACTIONS) | {"igapi", "autopilot", "ytgo", "dashcheck", "login", "menu", "status", "youtube", "instagram", "more", "help", "start", "update", "cancel", "confirm", "w2get", "w7get", "w8get", "report", "igset", "helper", "igskip", "friday", "yt2now", "igauto", "ignow", "yt3", "yt", "ig", "week", "ytch", "ytpub", "ytpubcheck", "watch", "igpost", "igman", "igsend", "igdone", "igdoneall", "igundo", "iglist"}
 
 SAFE_SUGGEST = {"menu", "status", "youtube", "instagram", "more", "help", "cancel", "start"}
 AUTO = HERE / "auto.json"; kick = threading.Event()
@@ -836,6 +837,145 @@ def autoyt_loop():
         except Exception as e: log(f"autopilot yt error: {str(e)[:120]}")
         time.sleep(300)
 
+# ---------------------------------------------------------------- Instagram AUTO-POST (Meta API, through My HQ). Roz 2 slot (13:00, 19:30), har juda account 1 reel per slot.
+# Video laptop se Vercel Blob (temp) mein jaati hai -> My HQ us URL se Reel post karta hai -> file delete. Instagram token kabhi laptop pe nahi aata.
+# Laptop ki pehchaan: bot.env ka LAPTOP_IG_KEY (yahin banta hai). Owner Telegram link se My HQ mein 1 tap karke isko ijazat deta hai.
+HQ_URL = os.environ.get("HQ_URL", "https://my-hq-kappa.vercel.app").rstrip("/")
+IGAPI = HERE / "igapi.json"
+IGAPI_SLOTS = [(13, 0), (19, 30)]
+CH_HANDLE = {"interview": "interview.chai", "kahani": "kahaniyon.wali.raat", "gta": "bawaalmoments"}
+def igapi_key():
+    if not os.environ.get("LAPTOP_IG_KEY"):
+        k = secrets.token_hex(24)
+        with open(HERE / "bot.env", "a", encoding="utf-8") as f: f.write(f"\nLAPTOP_IG_KEY={k}\n")
+        os.environ["LAPTOP_IG_KEY"] = k
+    return os.environ["LAPTOP_IG_KEY"]
+def igapi_link(): return f"{HQ_URL}/#laptop={hashlib.sha256(igapi_key().encode()).hexdigest()}"
+def hq_ig(body, timeout=90):
+    r = requests.post(f"{HQ_URL}/api/ig", json=body, headers={"x-laptop-key": igapi_key()}, timeout=timeout)
+    try: j = r.json()
+    except Exception: j = {"error": r.text[:200]}
+    if r.status_code == 401: raise PermissionError(j.get("error") or "laptop juda nahi")
+    if not r.ok: raise RuntimeError(j.get("error") or f"HQ {r.status_code}")
+    return j
+def igapi_state(): return jload(IGAPI)
+def igapi_save(d): IGAPI.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
+def igapi_on(): return not igapi_state().get("off")
+def igapi_upload(path):
+    """file -> public temp URL on Vercel Blob (one PUT, token valid 1 h, only video, max 300 MB)"""
+    t = hq_ig({"action": "blob_token"}, timeout=40)
+    size = Path(path).stat().st_size
+    with open(path, "rb") as f:
+        r = requests.put(f"{t['api']}/?pathname={t['pathname']}", data=f, timeout=900,
+                         headers={"authorization": "Bearer " + t["token"], "x-api-version": t.get("api_version", "11"), "x-content-type": "video/mp4", "x-add-random-suffix": "0", "x-content-length": str(size)})
+    if not r.ok: raise RuntimeError(f"upload {r.status_code}: {r.text[:200]}")
+    return r.json()["url"]
+def igapi_post_one(ch, r):
+    """one row -> Instagram. -> (state, text). state: posted | skipped | pending | error"""
+    rid = r["id"].strip(); cap, com = ig_text(r); handle = CH_HANDLE[ch]
+    url = igapi_upload(r["_path"])
+    try: j = hq_ig({"action": "publish", "handle": handle, "video_url": url, "caption": cap, "comment": com}, timeout=120)
+    except Exception:
+        try: hq_ig({"action": "discard", "video_url": url}, timeout=30)
+        except Exception: pass
+        raise
+    if j.get("posted") or j.get("skipped"):
+        ig_mark([rid]); return ("posted" if j.get("posted") else "skipped"), (j.get("permalink") or "")
+    if j.get("pending"):
+        st = igapi_state(); st.setdefault("pending", {})[rid] = {"ch": ch, "c": j["pending"], "url": url, "com": com, "t": int(time.time())}; igapi_save(st)
+        return "pending", j.get("status", "")
+    return "error", json.dumps(j)[:200]
+def igapi_finish_pending():
+    st = igapi_state(); pend = st.get("pending", {}); changed = False
+    for rid, p in list(pend.items()):
+        try:
+            j = hq_ig({"action": "finish", "handle": CH_HANDLE[p["ch"]], "container": p["c"], "video_url": p["url"], "comment": p["com"]}, timeout=90)
+            if j.get("posted"): ig_mark([rid]); pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"📸 {CH_LABEL[p['ch']]}: reel post ho gayi ✅ ({rid})\n{j.get('permalink') or ''}")
+            elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
+        except Exception as e: log(f"igapi finish {rid}: {str(e)[:100]}")
+    if changed: st["pending"] = pend; igapi_save(st)
+def igapi_run(slot, manual=False):
+    """har juda account: agla baaki video (file laptop pe ho) -> Instagram. Returns lines for Telegram."""
+    _tls.chat = CHAT; lines = []
+    acc = hq_ig({"action": "accounts"}, timeout=40).get("accounts", [])
+    chans = [a["channel"] for a in acc if a.get("channel") in CH_HANDLE]
+    if not chans: return ["Koi Insta account My HQ se juda nahi."]
+    st = igapi_state(); done = st.setdefault("done", {}).setdefault(slot, [])
+    for ch in chans:
+        if ch in done and not manual: continue
+        pend = [r for r in ig_pending(ch) if r["_path"].exists() and r["id"].strip() not in st.get("pending", {})]
+        if not pend: lines.append(f"{CH_LABEL[ch]}: post karne ko video nahi bacha (laptop pe file nahi / sab ho gaye)"); done.append(ch); continue
+        r = pend[0]; rid = r["id"].strip()
+        JOB.update({"label": f"📸 Instagram auto-post: {CH_LABEL[ch]}", "last": rid})
+        try:
+            state, info = igapi_post_one(ch, r)
+            lines.append({"posted": f"✅ {CH_LABEL[ch]}: {rid} post ho gaya {info}", "skipped": f"↩ {CH_LABEL[ch]}: {rid} pehle se Insta pe tha (mark kar diya)",
+                          "pending": f"⏳ {CH_LABEL[ch]}: {rid} Instagram process kar raha hai, 5-10 min mein post ho jayega", "error": f"⚠ {CH_LABEL[ch]}: {rid} {info}"}[state])
+            if state == "skipped":      # pehle se tha: isi slot mein agla try karo (ek baar)
+                pend2 = [x for x in ig_pending(ch) if x["_path"].exists() and x["id"].strip() not in st.get("pending", {})]
+                if pend2:
+                    s2, i2 = igapi_post_one(ch, pend2[0]); lines.append(f"{'✅' if s2 == 'posted' else '⏳' if s2 == 'pending' else '↩' if s2 == 'skipped' else '⚠'} {CH_LABEL[ch]}: {pend2[0]['id'].strip()} {s2} {i2}")
+            done.append(ch)
+        except PermissionError as e:
+            lines.append(f"🔑 Laptop abhi My HQ se juda nahi ({e}). Neeche wala button 1 baar dabao."); break
+        except Exception as e: lines.append(f"⚠ {CH_LABEL[ch]}: {str(e)[:200]}"); done.append(ch)
+        st = {**igapi_state(), "done": {**igapi_state().get("done", {}), slot: done}}; igapi_save(st)
+    st = igapi_state(); st["done"] = {k: v for k, v in st.get("done", {}).items() if k >= (datetime.now().strftime("%Y-%m-%d"))[:10] or k == slot}; st["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "lines": lines[-6:]}; igapi_save(st)
+    return lines
+def igapi_loop():
+    time.sleep(120)
+    try:      # pehli baar: owner ko ijazat wala link
+        st = igapi_state()
+        if not st.get("linked_msg"):
+            _tls.chat = CHAT
+            send("📸 Instagram AUTO-POST taiyaar hai.\nRoz 1:00 pm aur 7:30 pm, har juda Insta account pe 1 reel apne aap (caption + pehla comment ke saath).\n\nBas 1 baar: neeche wala button dabao → My HQ khulega → 'Haan' dabao. (Laptop ko post karne ki ijazat; Insta ka password/token laptop pe nahi aata.)",
+                 [[("🔗 Laptop ko ijazat do (1 tap)", igapi_link())], [("📸 Auto-post status", "/igapi"), b_menu()[0]]])
+            st["linked_msg"] = int(time.time()); igapi_save(st)
+    except Exception as e: log(f"igapi intro: {str(e)[:100]}")
+    while True:
+        try:
+            if igapi_state().get("pending"): igapi_finish_pending()
+            now = datetime.now()
+            for h, m in IGAPI_SLOTS:
+                slot = now.strftime("%Y-%m-%d") + f" {h:02d}:{m:02d}"
+                if igapi_on() and (now.hour, now.minute) >= (h, m) and now.hour < h + 3 and slot not in igapi_state().get("slots", []):
+                    if not busy.acquire(blocking=False): break      # YouTube upload chal raha: baad mein
+                    try:
+                        JOB.clear(); JOB.update({"label": "📸 Instagram auto-post", "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
+                        lines = igapi_run(slot)
+                    finally: JOB.clear(); busy.release()
+                    st = igapi_state(); st["slots"] = (st.get("slots", []) + [slot])[-20:]; igapi_save(st)      # ye slot ho gaya (fail ho to bhi: agla slot phir try)
+                    if lines:
+                        _tls.chat = CHAT; need = any("🔑" in l for l in lines)
+                        send("📸 Instagram auto-post (" + slot[-5:] + "):\n" + "\n".join(lines), [[("🔗 Laptop ko ijazat do", igapi_link())]] if need else [[("📸 Status", "/igapi"), b_menu()[0]]])
+                    FORCE_DATA.set()
+        except Exception as e: log(f"igapi loop: {str(e)[:150]}")
+        time.sleep(300)
+def igapi_cmd(arg):
+    a = arg.lower().strip()
+    if a in ("on", "off"):
+        st = igapi_state(); st["off"] = a == "off"; igapi_save(st); send("📸 Instagram auto-post " + ("BAND ⏸" if a == "off" else "CHALU ▶ (1:00 pm, 7:30 pm)"), [[("📸 Status", "/igapi"), b_menu()[0]]]); return
+    if a == "now":
+        if not busy.acquire(blocking=False): send("Ek kaam pehle se chal raha hai, thoda ruko."); return
+        def work():
+            try:
+                _tls.chat = CHAT; JOB.clear(); JOB.update({"label": "📸 Instagram: abhi post", "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
+                send("📸 Abhi har juda account pe 1 reel bhej raha hoon (1-3 min)...")
+                lines = igapi_run(datetime.now().strftime("%Y-%m-%d %H:%M") + " manual", manual=True)
+                send("📸 Instagram:\n" + "\n".join(lines), [[("🔗 Laptop ko ijazat do", igapi_link())]] if any("🔑" in l for l in lines) else [[("📸 Status", "/igapi"), b_menu()[0]]])
+            except Exception as e: send(f"⚠ Instagram: {str(e)[:300]}")
+            finally: JOB.clear(); busy.release(); FORCE_DATA.set()
+        threading.Thread(target=work, daemon=True).start(); return
+    st = igapi_state(); c = ig_counts()
+    try: acc = [a["u"] for a in hq_ig({"action": "accounts"}, timeout=30).get("accounts", [])]; linked = "✅ juda"
+    except PermissionError: acc, linked = [], "❌ abhi nahi (neeche button)"
+    except Exception as e: acc, linked = [], f"? ({str(e)[:80]})"
+    last = st.get("last") or {}
+    send("📸 Instagram AUTO-POST\n" + f"Haal: {'BAND ⏸' if st.get('off') else 'CHALU ▶'} · roz 1:00 pm + 7:30 pm, har account 1 reel\nLaptop ↔ My HQ: {linked}\nJude accounts: {', '.join('@' + u for u in acc) or '–'}\n" +
+         "Baaki: " + " · ".join(f"{CH_LABEL[n]} {c[n][2]}" for n in CHANNELS) + (f"\nProcess ho rahe: {len(st.get('pending', {}))}" if st.get("pending") else "") +
+         (f"\n\nPichhli baar ({last.get('at')}):\n" + "\n".join(last.get("lines", [])) if last else ""),
+         [[("▶ Abhi 1-1 post karo", "/igapi now")], [("⏸ Band karo" if not st.get("off") else "▶ Chalu karo", "/igapi " + ("off" if not st.get("off") else "on"))], [("🔗 Laptop ko ijazat do", igapi_link())], [b_menu()[0]]])
+
 # ---------------------------------------------------------------- command handling (typed text and button taps both land here)
 # ---------------------------------------------------------------- helpers (e.g. the person who posts the Instagram videos by hand)
 HELPERS = HERE / "helpers.json"
@@ -956,6 +1096,7 @@ def _handle(text):
     elif cmd == "more": show_more()
     elif cmd == "week": show_week(arg)
     elif cmd == "update": update()
+    elif cmd == "igapi": igapi_cmd(arg)
     elif cmd == "cancel": pending.clear(); send("Cancel kar diya. Kuch nahi hua.", [b_menu()])
     elif cmd == "confirm":
         p = pending.pop("p", None)
@@ -1077,6 +1218,7 @@ def main():
     threading.Thread(target=report_loop, daemon=True).start()
     threading.Thread(target=auto_update_loop, daemon=True).start()
     threading.Thread(target=autoyt_loop, daemon=True).start()
+    threading.Thread(target=igapi_loop, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None
