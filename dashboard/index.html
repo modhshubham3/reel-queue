@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>try{var t=JSON.parse(localStorage.getItem("theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
 :root{
   color-scheme: dark;
@@ -22,7 +23,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:5;background:rgba(18,18,18,.92);backdrop-filter:blur(8px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:var(--hdr);backdrop-filter:blur(8px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 header h1{font-size:17px;margin:0;flex:1;letter-spacing:.2px}
 .pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--text-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--text-3)}
@@ -50,7 +51,7 @@ h2:first-child{margin-top:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
 .chip{background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;white-space:nowrap;color:var(--text-2)}
-.chip.on{background:var(--text);color:#111;border-color:var(--text)}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 input,select,textarea{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
 textarea{min-height:80px}
 .vrow{display:grid;grid-template-columns:4px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -73,7 +74,7 @@ a{color:var(--accent);text-decoration:none}
 pre.report{white-space:pre-wrap;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0;color:var(--text)}
 .log{font-size:13px;white-space:pre-wrap;border-bottom:1px solid var(--line);padding:9px 0}
 .log time{display:block;color:var(--text-3);font-size:11px;margin-bottom:2px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(18,18,18,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--hdr);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;padding:9px 0 10px;color:var(--text-3);font-size:11px;display:grid;gap:2px;justify-items:center}
 nav button b{font-size:19px;font-weight:400;line-height:1}
 nav button.on{color:var(--text)}
@@ -133,6 +134,23 @@ details summary{cursor:pointer;color:var(--text-2);font-size:13px}
 .chc .spark{width:100%;height:40px}
 .chc-foot{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--text-2);flex-wrap:wrap}
 .igcta{border-style:dashed}
+.segs{display:flex;background:var(--surface-2);border-radius:11px;padding:3px;margin-bottom:12px}
+.segs button{flex:1;background:none;border-radius:9px;padding:8px;font-weight:600;font-size:13px;color:var(--text-2)}
+.segs button.on{background:var(--surface-1);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.say{font-size:15px;margin:2px 0 8px}
+.hbar.rk{grid-template-columns:120px 1fr 54px}.hbar.rk .rank{margin-right:6px}
+.sub3{font-size:13px;margin:16px 0 8px}
+.kq{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px;background:var(--text-2)}
+.kq.ig,.split i.ig,.pb i.ig{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 2px,transparent 2px 5px)}
+.rcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.rc{background:var(--surface-2);border-radius:12px;padding:10px;display:grid;gap:6px;border-left:3px solid var(--c)}
+.rc-h{display:flex;justify-content:space-between;font-size:14px}.rc-h span{color:var(--text-2);font-size:13px;font-variant-numeric:tabular-nums}
+.split{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden}.split i{background:var(--c);min-width:3px}
+.rc-f{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--text-2)}.rc-f span:nth-child(2){text-align:center}
+.rc-tip{font-size:12px;color:var(--text)}
+.pair{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.pb{display:flex;align-items:center;gap:6px;height:14px;margin:2px 0}.pb i{display:block;height:100%;background:var(--c);border-radius:0 4px 4px 0}.pb em{font-style:normal;font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.gloss{margin-top:12px;font-size:13px;color:var(--text-2)}.gloss summary{cursor:pointer;color:var(--text)}.gloss div{margin:6px 0}
 .cmpwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px}
 .cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:12px;font-variant-numeric:tabular-nums}
 .cmp th{font-weight:600;color:var(--text-3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px}
@@ -255,6 +273,35 @@ nav button{font-size:10px}
 @media (prefers-reduced-motion: reduce){*,*::before{animation:none!important;transition:none!important}}
 @media (max-width:420px){.hero-num{font-size:38px}.hero-side{gap:12px}.igmini b{font-size:17px}}
 
+
+/* ===== THEME: auto (phone jaisa) / light / dark. Dark tokens upar :root mein; light yahan. Hero/runway = dark island ===== */
+:root{--hdr:rgba(18,18,18,.92)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f5f6f8;--surface-1:#ffffff;--surface-2:#eef0f3;--line:#dde0e5;--grid:#eceef1;--text:#17191e;--text-2:#525862;--text-3:#7a808a;--hdr:rgba(245,246,248,.92);--good:#0a8f1e;--warning:#b8860b}
+:root[data-theme="light"] .hero,:root[data-theme="light"] .runway{--text:#ededed;--text-2:#b9c8e2;--text-3:#9fb0cc;--surface-2:rgba(255,255,255,.08);--line:#2e2e2e;color:#ededed}
+:root[data-theme="light"] .tag-up{background:rgba(10,143,30,.12);color:#0a7d1d}
+:root[data-theme="light"] .stc.good{background:rgba(10,143,30,.1);color:#0a7d1d}
+:root[data-theme="light"] .stc.warning{background:rgba(184,134,11,.12);color:#8a6408}
+:root[data-theme="light"] .stc.serious{background:rgba(214,96,40,.12);color:#a8481a}
+:root[data-theme="light"] .stc.critical{background:rgba(220,60,61,.1);color:#b3261e}
+:root[data-theme="light"] .card,:root[data-theme="light"] .chc,:root[data-theme="light"] .kpi,:root[data-theme="light"] .task,:root[data-theme="light"] .tcard,:root[data-theme="light"] .brow,:root[data-theme="light"] .iga,:root[data-theme="light"] .lcard{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+:root[data-theme="light"] :root[data-theme="light"] header h1{background:linear-gradient(90deg,#17191e,#1f5fae 55%,#b4521c)!important;-webkit-background-clip:text!important;background-clip:text!important}
+@media (prefers-color-scheme: light){:root:not([data-theme]) header h1{background:linear-gradient(90deg,#17191e,#1f5fae 55%,#b4521c)!important;-webkit-background-clip:text!important;background-clip:text!important}}
+.gtip{box-shadow:0 6px 18px rgba(16,24,40,.18)}
+@media (prefers-color-scheme: light){
+:root:not([data-theme]){color-scheme:light;--bg:#f5f6f8;--surface-1:#ffffff;--surface-2:#eef0f3;--line:#dde0e5;--grid:#eceef1;--text:#17191e;--text-2:#525862;--text-3:#7a808a;--hdr:rgba(245,246,248,.92);--good:#0a8f1e;--warning:#b8860b}
+:root:not([data-theme]) .hero,:root:not([data-theme]) .runway{--text:#ededed;--text-2:#b9c8e2;--text-3:#9fb0cc;--surface-2:rgba(255,255,255,.08);--line:#2e2e2e;color:#ededed}
+:root:not([data-theme]) .tag-up{background:rgba(10,143,30,.12);color:#0a7d1d}
+:root:not([data-theme]) .stc.good{background:rgba(10,143,30,.1);color:#0a7d1d}
+:root:not([data-theme]) .stc.warning{background:rgba(184,134,11,.12);color:#8a6408}
+:root:not([data-theme]) .stc.serious{background:rgba(214,96,40,.12);color:#a8481a}
+:root:not([data-theme]) .stc.critical{background:rgba(220,60,61,.1);color:#b3261e}
+:root:not([data-theme]) .card,:root:not([data-theme]) .chc,:root:not([data-theme]) .kpi,:root:not([data-theme]) .task,:root:not([data-theme]) .tcard,:root:not([data-theme]) .brow,:root:not([data-theme]) .iga,:root:not([data-theme]) .lcard{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+:root:not([data-theme]) .gtip{box-shadow:0 6px 18px rgba(16,24,40,.18)}
+}
+.gtip{position:fixed;z-index:60;pointer-events:none;background:var(--text);color:var(--bg);font-size:12px;line-height:1.4;padding:7px 10px;border-radius:9px;max-width:250px;display:none;box-shadow:0 6px 18px rgba(0,0,0,.4);font-variant-numeric:tabular-nums}
+.gtip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+.gtip.below::after{bottom:auto;top:-5px}
+[data-tip],.cmp td[title]{cursor:help}
 </style>
 </head>
 <body>
@@ -262,6 +309,7 @@ nav button{font-size:10px}
   <h1>✦ Studio</h1>
   <span class="pill" id="live"><span class="dot" id="liveDot"></span><span id="liveTxt">…</span></span>
   <button class="icon-btn" id="refreshBtn" title="Reload data" aria-label="Reload data">↻</button>
+  <button class="icon-btn" id="themeBtn" aria-label="Light / dark mode" onclick="cycleTheme()">◐</button>
   <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings">⚙</button>
 </header>
 <div id="jobBar"></div>
@@ -977,35 +1025,74 @@ function chRow(D, c){
   return {c, yt, subs: yt ? cs.subs : null, ytv: yt ? cs.views : null, avg: yt ? k.avg_views : null, pub: yt ? k.public : null, s7: yt ? w.subs : null, v7: yt ? w.views : null,
     igf: g.api || g.followers != null ? g.followers : null, igv: g.views30 ?? null, igr: g.reach30 ?? null, igavg: im.avg, er: im.er, best: im.best, igapi: !!g.api};
 }
+let CMP = store("studio_cmp") || {mode:"easy", m:"daily"};
+function cmpSet(k, v){ CMP = {...CMP, [k]:v}; store("studio_cmp", CMP); render(); }
+const PCT = v => v == null ? "–" : (v >= 10 ? Math.round(v) : v.toFixed(1)) + "%";
 function compareSection(D){
-  const R = ALLCH(D).map(c => chRow(D, c));
-  const cols = [["subs","YT subs",""],["s7","Naye subs","7 din"],["ytv","YT views","kul"],["v7","YT views","7 din"],["avg","Avg views","har Short"],["igf","Insta","followers"],["igv","Insta views","30 din"],["igr","Insta reach","30 din"],["igavg","Avg views","har reel"],["er","Engagement","% (like+comment+save+share)"]];
+  const R = ALLCH(D).map(c => { const r = chRow(D, c);
+    r.ytd = r.v7 != null ? r.v7/7 : null; r.igd = r.igv != null ? r.igv/30 : null; r.dly = (r.ytd||0) + (r.igd||0);
+    r.fans = (r.subs||0) + (r.igf||0); r.vpf = r.igf ? r.igv/r.igf : null; r.vps = r.subs ? r.ytv/r.subs : null; r.rpf = r.igf ? r.igr/r.igf : null; return r; });
+  const tabs = `<div class="segs"><button class="${CMP.mode==="easy"?"on":""}" onclick="cmpSet('mode','easy')">🙂 Aasaan</button><button class="${CMP.mode==="adv"?"on":""}" onclick="cmpSet('mode','adv')">🔬 Advanced</button></div>`;
+  const legend = `<div class="legend">${R.map(r=>`<span><i class="sw" style="background:${COLOR[r.c]}"></i>${esc(LABEL[r.c])}${r.yt?"":" (sirf Insta)"}</span>`).join("")}</div>`;
+  return `<h2>⚖️ Sab channels: compare <span class="h2-sub">YouTube + Instagram ek saath</span></h2>
+    <div class="card">${tabs}${CMP.mode === "adv" ? cmpAdvanced(R, legend) : cmpEasy(R)}</div>`;
+}
+const MET = {
+  daily:{t:"Roz ke views", ico:"👀", v:r=>r.dly, f:v=>kfmt(Math.round(v)), why:"YouTube (pichhle 7 din ka roz avg) + Instagram (30 din ka roz avg). Asli 'kitne log dekh rahe' number."},
+  fans:{t:"Kul fans", ico:"👥", v:r=>r.fans, f:kfmt, why:"YouTube subscribers + Instagram followers."},
+  grow:{t:"Naye subs (7 din)", ico:"🌱", v:r=>r.s7, f:sgn, why:"Pichhle 7 din mein YouTube pe kitne naye log jude. Sirf YouTube channels."},
+  eng:{t:"Engagement", ico:"❤️", v:r=>r.er, f:PCT, why:"Insta reels pe (like + comment + save + share) ÷ views. 3%+ accha, 1% se kam = log dekh ke aage badh jaate hain."},
+  avg:{t:"Ek video pe views", ico:"🎯", v:r=>r.igavg != null || r.avg != null ? Math.max(r.igavg||0, r.avg||0) : null, f:v=>kfmt(Math.round(v)), why:"Har video/reel pe avg views (jo platform behtar ho)."},
+};
+function cmpEasy(R){
+  const m = MET[CMP.m] ? CMP.m : "daily", M = MET[m], X = R.filter(r => M.v(r) != null).sort((a,b)=>M.v(b)-M.v(a)), mx = Math.max(1, ...X.map(r=>Math.abs(M.v(r))));
+  const top = X[0], second = X[1], ratio = top && second && M.v(second) > 0 ? M.v(top)/M.v(second) : null;
+  const say = top ? `<b>${esc(LABEL[top.c])}</b> sabse aage${ratio && ratio >= 1.2 ? ` (${esc(LABEL[second.c])} se ${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}x)` : ratio ? `, ${esc(LABEL[second.c])} bilkul paas` : ""}.` : "Abhi data nahi.";
+  const card = r => { const yt = r.ytd || 0, ig = r.igd || 0, t = yt + ig;
+    const where = !t ? "Abhi views nahi" : !r.yt ? "Sirf Instagram" : !r.igapi ? "Sirf YouTube (Insta juda nahi)" : ig > yt*2 ? `Instagram ${Math.round(ig/Math.max(yt,1))}x zyada deta hai` : yt > ig*2 ? `YouTube ${Math.round(yt/Math.max(ig,1))}x zyada deta hai` : "Dono barabar";
+    const tip = r.er != null && r.er < 1 ? "Log dekh rahe, par like/save nahi: end mein sawaal pucho" : r.avg != null && r.avg < 5 && r.yt ? "YouTube pe Shorts ko test audience nahi mil rahi: hook badlo" : r.s7 > 0 ? "Badh raha hai: yahi format zyada banao" : "";
+    return `<div class="rc" style="--c:${COLOR[r.c]}"><div class="rc-h"><b><i class="sw" style="background:${COLOR[r.c]};margin-right:6px"></i>${esc(LABEL[r.c])}</b><span>${kfmt(Math.round(t))} roz</span></div>
+      <div class="split" title="${esc(LABEL[r.c])}: YouTube roz ~${nf(Math.round(yt))} · Instagram roz ~${nf(Math.round(ig))}">${yt ? `<i class="yt" style="flex:${yt}"></i>` : ""}${ig ? `<i class="ig" style="flex:${ig}"></i>` : ""}${!t ? `<i style="flex:1;background:var(--surface-2)"></i>` : ""}</div>
+      <div class="rc-f"><span>▶️ ${kfmt(Math.round(yt))}</span><span>${where}</span><span>📸 ${kfmt(Math.round(ig))}</span></div>${tip ? `<div class="rc-tip">💡 ${tip}</div>` : ""}</div>`; };
+  return `<div class="chips" style="margin:2px 0 10px">${Object.entries(MET).map(([k,x])=>`<button class="chip ${k===m?"on":""}" onclick="cmpSet('m','${k}')">${x.ico} ${x.t}</button>`).join("")}</div>
+    <div class="say">${say}</div>
+    ${X.map((r,i)=>`<div class="hbar rk" title="${esc(LABEL[r.c])} · ${M.t}: ${M.f(M.v(r))}"><span><span class="rank">#${i+1}</span>${esc(LABEL[r.c])}</span><span class="track"><i style="width:${Math.max(2, Math.abs(M.v(r))/mx*100)}%;background:${COLOR[r.c]}"></i></span><span class="v">${M.f(M.v(r))}</span></div>`).join("") || `<div class="muted">Is cheez ka data abhi nahi.</div>`}
+    <div class="muted" style="font-size:12px;margin:6px 0 2px">ℹ️ ${M.why}</div>
+    <h3 class="sub3">Har channel: views kahan se aate hain <span class="muted" style="font-weight:400">· <i class="kq yt"></i>YouTube <i class="kq ig"></i>Instagram</span></h3>
+    <div class="rcs">${R.map(card).join("")}</div>`;
+}
+function cmpAdvanced(R, legend){
+  const cols = [["subs","YT subs",""],["s7","Naye subs","7 din"],["ytv","YT views","kul"],["ytd","YT roz","7d avg"],["avg","YT avg","har Short"],["vps","Views/sub","YT"],
+    ["igf","Insta","followers"],["igd","Insta roz","30d avg"],["igr","Reach","30 din"],["rpf","Reach ÷","followers"],["vpf","Views ÷","followers"],["igavg","Insta avg","har reel"],["er","Engagement","%"]];
+  const fmt = (k, v) => k === "er" ? PCT(v) : k === "s7" ? sgn(v) : (k === "vpf" || k === "rpf" || k === "vps") ? (v >= 10 ? Math.round(v) : v.toFixed(1))+"x" : kfmt(Math.round(v));
   const mx = Object.fromEntries(cols.map(([k]) => [k, Math.max(0, ...R.map(r => +r[k] || 0))]));
   const cell = (r, k) => { const v = r[k];
-    if (v == null) return `<td class="na">${!r.yt && ["subs","s7","ytv","v7","avg"].includes(k) ? "YT nahi" : (k[0]==="i"||k==="er") && !r.igapi ? `<span class="jodo">Insta jodo</span>` : "–"}</td>`;
-    const f = k === "er" ? v.toFixed(1)+"%" : (k === "s7" || k === "v7") ? sgn(v) : kfmt(v), wd = mx[k] ? Math.max(3, Math.max(0, v)/mx[k]*100) : 0, top = mx[k] && v === mx[k] && R.filter(x=>x[k]!=null).length > 1;
-    return `<td title="${esc(LABEL[r.c])} · ${esc(cols.find(x=>x[0]===k)[1])}: ${nf(k==="er"?+v.toFixed(1):v)}"><div class="cv" style="--c:${COLOR[r.c]}"><b>${f}${top?" 👑":""}</b><i style="width:${wd}%"></i></div></td>`; };
+    if (v == null) return `<td class="na">${!r.yt && ["subs","s7","ytv","ytd","avg","vps"].includes(k) ? "YT nahi" : !r.igapi ? `<span class="jodo">jodo</span>` : "–"}</td>`;
+    const wd = mx[k] ? Math.max(3, Math.max(0, v)/mx[k]*100) : 0, top = mx[k] && v === mx[k] && R.filter(x=>x[k]!=null).length > 1;
+    return `<td title="${esc(LABEL[r.c])} · ${esc(cols.find(x=>x[0]===k).slice(1).join(" "))}: ${fmt(k, v)}"><div class="cv" style="--c:${COLOR[r.c]}"><b>${fmt(k, v)}${top?" 👑":""}</b><i style="width:${wd}%"></i></div></td>`; };
   const table = `<div class="cmpwrap"><table class="cmp"><thead><tr><th>Channel</th>${cols.map(([k,a,b])=>`<th>${a}<small>${b}</small></th>`).join("")}</tr></thead>
     <tbody>${R.map(r=>`<tr><td><i class="sw" style="background:${COLOR[r.c]};margin-right:6px"></i>${esc(LABEL[r.c])}</td>${cols.map(([k])=>cell(r,k)).join("")}</tr>`).join("")}</tbody></table></div>`;
   const share = (k, title) => { const X = R.filter(r => (r[k]||0) > 0), tot = X.reduce((a,r)=>a+r[k],0); if (!tot) return "";
-    return `<div class="sharelbl"><span>${title}</span><b>${kfmt(tot)}</b></div><div class="share" role="img" aria-label="${esc(title)}">${X.map(r=>{ const pc = r[k]/tot*100; return `<i style="flex:${r[k]};background:${COLOR[r.c]}" title="${esc(LABEL[r.c])}: ${nf(r[k])} (${pc.toFixed(0)}%)">${pc >= 12 ? Math.round(pc)+"%" : ""}</i>`; }).join("")}</div>`; };
-  const lead = (k, fmt) => { const r = R.filter(x => x[k] != null).sort((a,b)=>b[k]-a[k])[0]; return r ? `${esc(LABEL[r.c])} <span style="color:var(--text-3)">${fmt(r[k])}</span>` : "–"; };
-  const ytAll = R.reduce((a,r)=>a+(r.v7||0),0), igAll = R.reduce((a,r)=>a+(r.igv||0),0);
-  const bestReel = R.filter(r=>r.best).sort((a,b)=>b.best.views-a.best.views)[0];
-  return `<h2>⚖️ Sab channels: compare <span class="h2-sub">YouTube + Instagram ek saath · 👑 = sabse aage</span></h2>
-    <div class="card">
-      <div class="legend">${R.map(r=>`<span><i class="sw" style="background:${COLOR[r.c]}"></i>${esc(LABEL[r.c])}${r.yt?"":" (sirf Insta)"}</span>`).join("")}</div>
-      ${table}
-      ${share("ytv","YouTube kul views: kiska kitna hissa")}${share("igv","Instagram views (30 din): kiska kitna hissa")}${share("igf","Instagram followers: kiska kitna hissa")}
-      <div class="wins">
-        <div class="win">Sabse zyada YT subs<b>${lead("subs", kfmt)}</b></div>
-        <div class="win">Insta pe sabse aage<b>${lead("igv", v=>kfmt(v)+"/30d")}</b></div>
-        <div class="win">Sabse achhi engagement<b>${lead("er", v=>v.toFixed(1)+"%")}</b></div>
-        <div class="win">Platform<b>${igAll && ytAll ? (igAll/30 > ytAll/7 ? "📸 Insta roz zyada views deta" : "▶️ YouTube roz zyada views deta") : "–"}</b><span>roz ~${kfmt(Math.round(igAll/30))} Insta vs ~${kfmt(Math.round(ytAll/7))} YT</span></div>
-        ${bestReel ? `<a class="win" href="${esc(bestReel.best.permalink||"#")}" target="_blank" rel="noopener">Sabse hit reel (${esc(LABEL[bestReel.c])})<b>${kfmt(bestReel.best.views)} views</b><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((bestReel.best.caption||"").split("\n")[0])}</span></a>` : ""}
-      </div>
-      <div class="muted" style="font-size:11px;margin-top:8px">Table ko side mein swipe karo → · Kisi number pe ungli rakho = poora number</div>
-    </div>`;
+    return `<div class="sharelbl"><span>${title}</span><b>${kfmt(Math.round(tot))}</b></div><div class="share" role="img" aria-label="${esc(title)}">${X.map(r=>{ const pc = r[k]/tot*100; return `<i style="flex:${r[k]};background:${COLOR[r.c]}" title="${esc(LABEL[r.c])}: ${nf(Math.round(r[k]))} (${pc.toFixed(0)}%)">${pc >= 12 ? Math.round(pc)+"%" : ""}</i>`; }).join("")}</div>`; };
+  const lead = (k, f) => { const r = R.filter(x => x[k] != null).sort((a,b)=>b[k]-a[k])[0]; return r ? `${esc(LABEL[r.c])} <span style="color:var(--text-3)">${f(r[k])}</span>` : "–"; };
+  const ytAll = R.reduce((a,r)=>a+(r.ytd||0),0), igAll = R.reduce((a,r)=>a+(r.igd||0),0), bestReel = R.filter(r=>r.best).sort((a,b)=>b.best.views-a.best.views)[0];
+  const G = [["Views ÷ followers","Insta 30 din views ÷ followers. 10x+ = reels followers ke bahar ja rahi (Explore/Reels feed). Kam = sirf apne log dekh rahe."],["Reach ÷ followers","Kitne alag log tak pahuche, followers ke mukable."],["Views/sub","YouTube kul views ÷ subscribers. Zyada = log dekhte hain par subscribe nahi karte."],["Engagement","(like+comment+save+share) ÷ views, sirf reels."]];
+  return `${legend}${table}
+    <div class="muted" style="font-size:11px;margin:6px 0 4px">Side mein swipe karo → · Kisi number pe ungli = popup · 👑 = us column mein sabse aage</div>
+    ${share("dly","Roz ke views (YT + Insta): kiska hissa")}${share("ytv","YouTube kul views: kiska hissa")}${share("igv","Instagram views (30 din): kiska hissa")}${share("igf","Instagram followers: kiska hissa")}
+    <h3 class="sub3">YouTube vs Instagram: roz ke views <span class="muted" style="font-weight:400">· <i class="kq yt"></i>YouTube <i class="kq ig"></i>Instagram</span></h3>
+    ${(()=>{ const mx2 = Math.max(1, ...R.flatMap(r=>[r.ytd||0, r.igd||0])); return R.map(r=>`<div class="pair"><span>${esc(LABEL[r.c])}</span><div>
+      <div class="pb" title="${esc(LABEL[r.c])} · YouTube roz ~${nf(Math.round(r.ytd||0))}"><i class="yt" style="width:${Math.max(r.ytd?2:0,(r.ytd||0)/mx2*100)}%;--c:${COLOR[r.c]}"></i><em>${r.yt ? kfmt(Math.round(r.ytd||0)) : "–"}</em></div>
+      <div class="pb" title="${esc(LABEL[r.c])} · Instagram roz ~${nf(Math.round(r.igd||0))}"><i class="ig" style="width:${Math.max(r.igd?2:0,(r.igd||0)/mx2*100)}%;--c:${COLOR[r.c]}"></i><em>${r.igapi ? kfmt(Math.round(r.igd||0)) : "–"}</em></div></div></div>`).join(""); })()}
+    <div class="wins">
+      <div class="win">Sabse zyada fans<b>${lead("fans", kfmt)}</b></div>
+      <div class="win">Roz sabse zyada views<b>${lead("dly", v=>kfmt(Math.round(v)))}</b></div>
+      <div class="win">Sabse achhi engagement<b>${lead("er", PCT)}</b></div>
+      <div class="win">Sabse viral (views÷followers)<b>${lead("vpf", v=>kfmt(Math.round(v))+"x")}</b></div>
+      <div class="win">Platform<b>${igAll && ytAll ? (igAll > ytAll ? `📸 Insta ${(igAll/ytAll).toFixed(1)}x aage` : `▶️ YouTube ${(ytAll/igAll).toFixed(1)}x aage`) : "–"}</b><span>roz ~${kfmt(Math.round(igAll))} Insta vs ~${kfmt(Math.round(ytAll))} YT</span></div>
+      ${bestReel ? `<a class="win" href="${esc(bestReel.best.permalink||"#")}" target="_blank" rel="noopener" title="${esc((bestReel.best.caption||"").split("\n")[0])}">Sabse hit reel (${esc(LABEL[bestReel.c])})<b>${kfmt(bestReel.best.views)} views</b></a>` : ""}
+    </div>
+    <details class="gloss"><summary>📖 Ye numbers matlab kya?</summary>${G.map(([a,b])=>`<div><b>${a}</b>: ${b}</div>`).join("")}</details>`;
 }
 function igAccCard(c, g){
   const im = igMetrics(g), M = [...(g.media||[])].filter(m=>m.views!=null).sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).slice(-16), mx = Math.max(1, ...M.map(m=>m.views));
@@ -1295,6 +1382,29 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 render(); load(true);
 setInterval(()=>{ if (document.visibilityState === "visible") load(true); }, 120000);
 document.addEventListener("visibilitychange", ()=>{ if (document.visibilityState === "visible") load(true); });
+
+/* ===== THEME + HOVER POPUP (dono apps mein same) ===== */
+const THEMES = ["auto","light","dark"], MQL = matchMedia("(prefers-color-scheme: light)");
+function applyTheme(t){ t = THEMES.includes(t) ? t : "auto"; const R = document.documentElement;
+  if (t === "auto") R.removeAttribute("data-theme"); else R.setAttribute("data-theme", t);
+  const light = t === "light" || (t === "auto" && MQL.matches), m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = light ? "#f5f6f8" : "#121212"; const b = document.getElementById("themeBtn"); if (b) b.textContent = t === "auto" ? "◐" : light ? "☀" : "☾"; }
+function cycleTheme(){ const n = THEMES[(THEMES.indexOf(store("theme") || "auto") + 1) % 3]; store("theme", n); applyTheme(n); toast(n === "auto" ? "◐ Theme: phone jaisa (auto)" : n === "light" ? "☀ Light mode" : "☾ Dark mode", 1800); }
+applyTheme(store("theme")); try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
+(() => {   // har chart/number pe ungli ya mouse = chhota popup (title attribute se). Touch: pehla tap = popup, doosra = link khule
+  const tip = document.createElement("div"); tip.className = "gtip"; tip.setAttribute("role","tooltip"); document.body.appendChild(tip);
+  let tmr = 0, armed = null;
+  const find = t => { const el = t && t.closest && t.closest("[title],[data-tip]"); return el && !el.closest("header,nav,dialog") ? el : null; };
+  const show = el => { if (el.hasAttribute("title")){ el.dataset.tip = el.getAttribute("title"); el.removeAttribute("title"); } const s = el.dataset.tip; if (!s) return hide();
+    tip.innerHTML = esc(s).replace(/\n/g,"<br>"); tip.style.display = "block"; const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, cx = r.left + r.width/2;
+    const x = Math.max(8, Math.min(cx - w/2, innerWidth - w - 8)); let y = r.top - h - 10, below = false; if (y < 64){ y = r.bottom + 10; below = true; }
+    tip.classList.toggle("below", below); tip.style.left = x+"px"; tip.style.top = y+"px"; tip.style.setProperty("--ax", Math.max(10, Math.min(w-10, cx - x))+"px"); };
+  const hide = () => { tip.style.display = "none"; };
+  document.addEventListener("pointerover", e => { if (e.pointerType === "touch") return; const el = find(e.target); el ? show(el) : hide(); });
+  document.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; const el = find(e.target); if (el){ show(el); clearTimeout(tmr); tmr = setTimeout(hide, 3500); } else hide(); }, {passive:true});
+  document.addEventListener("click", e => { const el = find(e.target); if (!el || !el.matches("a[href]") || !matchMedia("(hover: none)").matches) return; if (armed !== el){ e.preventDefault(); armed = el; } else armed = null; }, true);
+  addEventListener("scroll", hide, {passive:true});
+})();
 </script>
 </body>
 </html>
