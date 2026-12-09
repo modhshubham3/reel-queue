@@ -22,6 +22,11 @@ def jl(p):
     try: return json.loads(p.read_text(encoding="utf-8"))
     except Exception: return {}
 
+def save_state(st, today, ch, rid, r, vid=None):
+    log = [x for x in st.get("log", []) if x.get("d") == today][-40:]
+    log.append({"d": today, "t": datetime.now().strftime("%H:%M"), "ch": ch, "id": rid, "title": (r.get("title") or "")[:90], "yt": vid or y.done.get(rid)})
+    STATE.write_text(json.dumps({today: st.get(today, {}), "log": log}), encoding="utf-8"); st["log"] = log
+
 def statuses(yt, vids):
     out = {}
     for i in range(0, len(vids), 50):
@@ -77,7 +82,7 @@ def main():
                     yt.videos().update(part="status", body={"id": v, "status": {**{k: s[k] for k in KEEP if k in s}, "privacyStatus": "public"}}).execute()
                     if verify(yt, v):
                         pub[rid] = v; PUBLIC.write_text(json.dumps(pub, indent=1), encoding="utf-8"); cnt[ch] = cnt.get(ch, 0) + 1; left -= 1; made += 1
-                        st[today] = cnt; STATE.write_text(json.dumps({today: cnt}), encoding="utf-8")
+                        st[today] = cnt; save_state(st, today, ch, rid, r)
                         print(f"   PUBLIC https://youtube.com/shorts/{v}  [{ch}] {r['title'][:70]}", flush=True)
                     else: print(f"   FAILED {rid}: public kiya par YouTube abhi bhi public nahi dikha raha. Agli baar phir try.")
             # 2) nayi video: upload seedha public
@@ -107,7 +112,7 @@ def main():
                 vid = resp["id"]; y.done[rid] = vid; y.done_path.write_text(json.dumps(y.done, indent=1))
                 if verify(yt, vid):
                     pub[rid] = vid; PUBLIC.write_text(json.dumps(pub, indent=1), encoding="utf-8"); cnt[ch] = cnt.get(ch, 0) + 1; left -= 1; made += 1
-                    st[today] = cnt; STATE.write_text(json.dumps({today: cnt}), encoding="utf-8")
+                    st[today] = cnt; save_state(st, today, ch, rid, r)
                     print(f"   PUBLIC https://youtube.com/shorts/{vid}  [{ch}] {body['snippet']['title'][:70]}", flush=True)
                 else: print(f"   FAILED {rid}: upload hua ({vid}) par public pakka nahi hua. Agli baar 'pehle se upload' wale raste se public hogi.")
             if left > 0 and not dry: print(f"skip   [{ch}]: aur video nahi bachi (sab public / file nahi)")

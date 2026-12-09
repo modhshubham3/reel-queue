@@ -358,6 +358,34 @@ def bridge_status():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB),
             "report": (jload_text(HERE / "yt_report.txt") or "")[:1500], "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
 
+def plan_data():
+    """Studio ka 'Aaj ka plan': kis time kya public hoga (YouTube 10:00/18:00, Insta 13:00/19:30), aage ki line, aaj kya ho gaya"""
+    today = datetime.now().strftime("%Y-%m-%d"); out = {"day": today}
+    try:
+        yd = jload(HERE / "yt_daily.json"); up = jload(HERE / "uploaded.json"); pubs = set(jload(HERE / "yt_public.json"))
+        priv = {k: v.get("privacy") for k, v in (jload(HERE / "yt_stats.json").get("videos") or {}).items()}
+        rows = sorted(all_rows(), key=lambda r: int(r["_week"]))
+        nxt = {}
+        for ch in CHANNELS:
+            mine = [r for r in rows if r["channel"].strip() == ch]
+            a = [r for r in mine if r["id"].strip() in up and r["id"].strip() not in pubs and priv.get(r["id"].strip()) != "public"]
+            b = [r for r in mine if r["id"].strip() not in up and r["_path"].exists()]
+            nxt[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "up"} for r in a[:4]] + [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "new"} for r in b[:4]]
+            nxt[ch] = nxt[ch][:4] + [{"n": len(a) + len(b)}]
+        aj = jload(AUTOYT)
+        out["yt"] = {"slots": [f"{h:02d}:{m:02d}" for h, m in YT_SLOTS], "done": [x[11:] for x in aj.get("slots", []) if x.startswith(today)], "on": autoyt_on(),
+                     "count": yd.get(today, {}), "max": 2, "next": nxt, "log": [x for x in yd.get("log", []) if x.get("d") == today]}
+    except Exception as e: out["yt_err"] = str(e)[:120]
+    try:
+        st = igapi_state(); nx = {}
+        for ch in CH_HANDLE:
+            pend = [r for r in ig_pending(ch) if r["_path"].exists()]
+            nx[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80]} for r in pend[:4]] + [{"n": len(pend)}]
+        out["ig"] = {"slots": [f"{h:02d}:{m:02d}" for h, m in IGAPI_SLOTS], "done": {k[11:]: v for k, v in (st.get("done") or {}).items() if k.startswith(today)},
+                     "ran": [x[11:] for x in st.get("slots", []) if x.startswith(today)], "on": igapi_on(), "next": nx, "log": [x for x in st.get("log", []) if x.get("d") == today]}
+    except Exception as e: out["ig_err"] = str(e)[:120]
+    return out
+
 def dash_data():
     """everything the web dashboard shows, in one JSON (sent as an ntfy attachment, so no 4 KB limit). No secrets in here."""
     st = jload(HERE / "yt_stats.json"); vids = st.get("videos", {}); now = time.time()
@@ -388,7 +416,7 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
-            "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+            "plan": plan_data(), "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
     """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
@@ -930,6 +958,8 @@ def igapi_run(slot, manual=False):
         JOB.update({"label": f"📸 Instagram auto-post: {CH_LABEL[ch]}", "last": rid})
         try:
             state, info = igapi_post_one(ch, r)
+            if state == "posted":
+                _s = igapi_state(); _s["log"] = [x for x in _s.get("log", []) if x.get("d") == datetime.now().strftime("%Y-%m-%d")][-40:] + [{"d": datetime.now().strftime("%Y-%m-%d"), "t": datetime.now().strftime("%H:%M"), "ch": ch, "id": rid, "title": clean_title(r)[:90], "url": str(info)[:200]}]; igapi_save(_s)
             lines.append({"posted": f"✅ {CH_LABEL[ch]}: {rid} post ho gaya {info}", "skipped": f"↩ {CH_LABEL[ch]}: {rid} pehle se Insta pe tha (mark kar diya)",
                           "pending": f"⏳ {CH_LABEL[ch]}: {rid} Instagram process kar raha hai, 5-10 min mein post ho jayega", "error": f"⚠ {CH_LABEL[ch]}: {rid} {info}"}[state])
             if state == "skipped":      # pehle se tha: isi slot mein agla try karo (ek baar)

@@ -134,6 +134,16 @@ details summary{cursor:pointer;color:var(--text-2);font-size:13px}
 .chc .spark{width:100%;height:40px}
 .chc-foot{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--text-2);flex-wrap:wrap}
 .igcta{border-style:dashed}
+.ptl{display:grid;gap:0}
+.pslot{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--grid);position:relative}
+.pslot:last-child{border-bottom:0}
+.pt{display:grid;align-content:start}.pt b{font-size:17px;font-variant-numeric:tabular-nums}.pt span{font-size:11px;color:var(--text-2)}
+.pbody{display:grid;gap:5px;min-width:0}
+.pst{font-size:12px;font-weight:700}.pst.good{color:var(--good)}.pst.warning{color:var(--warning)}.pst.critical{color:var(--critical)}.pst.info{color:var(--accent)}.pst.muted{color:var(--text-3)}
+.pslot.good{opacity:.85}
+.pit{display:grid;grid-template-columns:10px auto 1fr auto;gap:6px;align-items:center;font-size:12px;min-width:0;color:var(--text)}
+.pit .sw{width:9px;height:9px}.pit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}.pit em{font-style:normal;font-size:10px;color:var(--text-3);white-space:nowrap}
+.pit.done em{color:var(--good)}
 .segs{display:flex;background:var(--surface-2);border-radius:11px;padding:3px;margin-bottom:12px}
 .segs button{flex:1;background:none;border-radius:9px;padding:8px;font-weight:600;font-size:13px;color:var(--text-2)}
 .segs button.on{background:var(--surface-1);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
@@ -661,6 +671,7 @@ function renderHome(el){
       <div class="hero-foot"><span>Numbers: ${esc(D.stats_at || "–")}</span><button class="mini" onclick="sendCmd('stats','Naye YouTube numbers')">↻ Naye numbers</button></div>
     </div>
     ${homeKpis(D, s7)}
+    ${planSection(D, false)}
     ${(()=>{ const F = coach(D).filter(f=>f.sev!=="info").slice(0,2); return F.length ? `<h2>🧠 Coach ka kehna <span class="h2-sub">khud ka analysis</span></h2><div class="fgrid">${F.map(fcard).join("")}</div><button class="btn primary" style="width:100%;margin-top:8px" onclick="go('coach')">🧠 Poora analysis + chat kholo</button>` : ""; })()}
     ${tasks.length ? `<h2>Aaj kya karna hai</h2><div class="tasks">${tasks.map(t => `<div class="task task-${t.lvl}"><span class="task-ico">${t.ico}</span><div class="task-txt"><b>${esc(t.t)}</b><span>${esc(t.s)}</span></div>${t.act ? `<button class="btn primary sm" onclick="sendCmd('${t.act[0]}','${esc(t.act[1])}')">${esc(t.act[1])}</button>` : t.tab ? `<button class="btn sm" onclick="go('${t.tab}')">Kholo</button>` : ""}</div>`).join("")}</div>` : ""}
     ${dailyChart(D)}
@@ -1013,6 +1024,40 @@ function igOnlyCard(c){   // sirf-Instagram channel (YouTube nahi): Insta ke num
     <div class="chc-foot"><span>${nf(im.n)} reels</span><span>avg ${kfmt(im.avg)}/reel</span><span>${im.er!=null?im.er.toFixed(1)+"% eng":"–"}</span></div></a>`;
 }
 
+/* ================= AAJ KA PLAN: kis time kya public hoga (koi YouTube schedule nahi: bot khud us time pe seedha public karta hai) ================= */
+function planSection(D, full){
+  const P = D.plan; if (!P || (!P.yt && !P.ig)) return full ? `<div class="card muted">Plan laptop bot ke naye version ke baad dikhega (10 min mein khud update hota hai).</div>` : "";
+  const now = new Date(), hm = now.getHours()*60 + now.getMinutes(), toM = t => +t.slice(0,2)*60 + +t.slice(3,5), isToday = P.day === now.toISOString().slice(0,10) || P.day === now.toLocaleDateString("en-CA");
+  const igCh = IGC(D.ig_stats).filter(c => ((D.ig_stats||{})[c]||{}).api && (P.ig && P.ig.next && P.ig.next[c]));
+  const slots = [];
+  if (P.yt) P.yt.slots.forEach((t,i) => slots.push({p:"yt", t, i, ran: isToday && (P.yt.done||[]).includes(t), on: P.yt.on}));
+  if (P.ig) P.ig.slots.forEach((t,i) => slots.push({p:"ig", t, i, ran: isToday && (P.ig.ran||[]).includes(t), on: P.ig.on}));
+  slots.sort((a,b) => toM(a.t) - toM(b.t));
+  const used = {yt:{}, ig:{}};
+  const row = (s) => {
+    const chans = s.p === "yt" ? CH : igCh, win = s.p === "yt" ? 240 : 180, late = hm > toM(s.t) + win, due = hm >= toM(s.t) && !late;
+    const st = s.ran ? ["good","✅","ho gaya"] : !s.on ? ["muted","⏸","band hai"] : late ? ["critical","⚠","chhoot gaya"] : due ? ["warning","⏳","abhi chalega"] : ["info","🕒", `${Math.floor((toM(s.t)-hm)/60) ? Math.floor((toM(s.t)-hm)/60)+"h " : ""}${(toM(s.t)-hm)%60}m mein`];
+    const nextT = slots.filter(x => x.p === s.p && toM(x.t) > toM(s.t)).map(x => toM(x.t))[0] ?? 24*60;
+    const items = chans.map(c => {
+      if (s.ran){ const L = ((P[s.p]||{}).log||[]).filter(x => x.ch === c && toM(x.t) >= toM(s.t) - 5 && toM(x.t) < nextT);
+        return L.length ? L.map(x => `<a class="pit done" href="${s.p==="yt" && x.yt ? "https://youtube.com/shorts/"+esc(x.yt) : esc(x.url||"#")}" target="_blank" rel="noopener" title="${esc(LABEL[c])} · ${esc(x.t)} pe public"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span>${esc(x.title)}</span><em>✓ ${esc(x.t)}</em></a>`).join("")
+          : `<div class="pit"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span class="muted">kuch nahi gaya (limit / video khatam / error: Log dekho)</span></div>`; }
+      const q = ((P[s.p]||{}).next||{})[c] || [], k = used[s.p][c] || 0;
+      if (s.p === "yt"){ const left = Math.max(0, 2 - ((P.yt.count||{})[c]||0) - k); if (!left) return `<div class="pit"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span class="muted">aaj ke 2 ho chuke</span></div>`; }
+      const it = q[k]; used[s.p][c] = k + 1;
+      return it && it.id ? `<div class="pit" title="${esc(it.id)}${it.k==="up"?" · YouTube pe pehle se hai (private) → bas public hogi":it.k==="new"?" · nayi upload → seedha public":""}"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span>${esc(it.t)}</span><em>${s.p==="yt" ? (it.k==="up" ? "public hogi" : "upload + public") : "reel"}</em></div>`
+        : `<div class="pit"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span class="muted">koi video baaki nahi</span></div>`; }).join("");
+    return `<div class="pslot ${st[0]}"><div class="pt"><b>${s.t}</b><span>${s.p==="yt"?"▶️ YouTube":"📸 Insta"}</span></div><div class="pbody"><div class="pst ${st[0]}">${st[1]} ${st[2]}</div>${items || `<div class="muted" style="font-size:12px">Koi account juda nahi</div>`}</div></div>`;
+  };
+  const line = (pl, lbl) => (pl === "yt" ? CH : igCh).map(c => { const q = ((P[pl]||{}).next||{})[c] || [], n = (q.find(x => x.n != null)||{}).n || 0;
+    return `<div class="hbar" title="${esc(LABEL[c])}: ${n} video line mein → ~${Math.ceil(n/2)} din"><span>${esc(LABEL[c])}</span><span class="track"><i style="width:${Math.min(100, n/Math.max(1, ...((pl==="yt"?CH:igCh).map(x=>(((P[pl]||{}).next||{})[x]||[]).find(y=>y.n!=null)?.n||0)))*100)}%;background:${COLOR[c]}"></i></span><span class="v">${n} · ${Math.ceil(n/2)}d</span></div>`; }).join("");
+  const laptop = laptopOff() ? `<div class="muted warn-t" style="font-size:12px;margin-bottom:8px">💤 Laptop abhi band/offline: slot tabhi chalega jab laptop + bot on ho.</div>` : "";
+  return `<h2>📅 Aaj ka plan <span class="h2-sub">kis time kya public hoga · har channel roz 2</span></h2>
+    <div class="card">${laptop}<div class="ptl">${slots.map(row).join("")}</div>
+    ${full ? `<h3 class="sub3">Line mein kitni videos <span class="muted" style="font-weight:400">(roz 2 ke hisaab se kitne din)</span></h3><div class="muted" style="font-size:12px">▶️ YouTube</div>${line("yt")}${igCh.length ? `<div class="muted" style="font-size:12px;margin-top:8px">📸 Instagram</div>${line("ig")}` : ""}` : `<button class="btn sm" style="margin-top:8px" onclick="go('post')">Poori line dekho →</button>`}
+    <div class="muted" style="font-size:11px;margin-top:8px">YouTube pe koi schedule nahi lagta: bot isi time pe video seedha PUBLIC karta hai, aur ✅ tabhi jab YouTube/Instagram pe sach mein public dikhe.</div></div>`;
+}
+
 /* ================= COMPARE: saare channels, dono platform, ek table + hissa bars ================= */
 const ALLCH = D => IGC((D||DATA||{}).ig_stats);
 function igMetrics(g){   // ek Insta account ke derived numbers (media list se)
@@ -1325,6 +1370,7 @@ function renderPost(el){
   el.innerHTML = `
     ${head("⇪", "Post", "Bana → YouTube → Instagram: sab ek jagah", "linear-gradient(135deg,#7a5cff,#ff6fb5)")}
     ${isBusy() ? `<div class="card"><b class="warn-t">Bot par ek kaam chal raha hai.</b> <span class="muted">Khatam hone do, Log tab mein dikhega.</span></div>` : ""}
+    ${planSection(DATA, true)}
     ${runway}
     <h2>Channel pipeline</h2>
     ${pipe}
