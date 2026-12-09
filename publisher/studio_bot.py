@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "yt_order.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -358,13 +358,19 @@ def bridge_status():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB),
             "report": (jload_text(HERE / "yt_report.txt") or "")[:1500], "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
 
+def yt_weeks():
+    """autopilot kis kram mein weeks chalaye: yt_order.json (GitHub se aata hai). Default: naya week pehle, week 6 (lambi videos) skip"""
+    o = jload(HERE / "yt_order.json"); skip = set(o.get("skip", ["6"]))
+    ws = [n for n in WEEKS if n not in skip and Path(WEEKS[n][1]).exists()]
+    return sorted(ws, key=int, reverse=o.get("order", "newest") == "newest")
+
 def plan_data():
     """Studio ka 'Aaj ka plan': kis time kya public hoga (YouTube 10:00/18:00, Insta 13:00/19:30), aage ki line, aaj kya ho gaya"""
     today = datetime.now().strftime("%Y-%m-%d"); out = {"day": today}
     try:
         yd = jload(HERE / "yt_daily.json"); up = jload(HERE / "uploaded.json"); pubs = set(jload(HERE / "yt_public.json"))
         priv = {k: v.get("privacy") for k, v in (jload(HERE / "yt_stats.json").get("videos") or {}).items()}
-        rows = sorted(all_rows(), key=lambda r: int(r["_week"]))
+        _wk = yt_weeks(); rows = sorted((r for r in all_rows() if str(r["_week"]) in _wk), key=lambda r: _wk.index(str(r["_week"])))
         nxt = {}
         for ch in CHANNELS:
             mine = [r for r in rows if r["channel"].strip() == ch]
@@ -448,6 +454,27 @@ def dash_check():
     except Exception as e: out.append(f"❌ {BRIDGE_HOST} tak nahi pahunch paaya (internet/ISP block?): {type(e).__name__}: {str(e)[:200]}")
     send("\n".join(out), [b_menu()])
 
+def cmd_events(topic, since):
+    """phone ke commands: pehle seedha ntfy.sh; wahan na pahunche (ISP/SSL/429) to My HQ ke raaste (Vercel ntfy se poochta hai).
+    -> (events list | None, "ntfy"|"hq")"""
+    err = ""
+    try:
+        r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
+        if r.ok:
+            out = []
+            for line in r.text.splitlines():
+                try: out.append(json.loads(line))
+                except Exception: pass
+            return out, "ntfy"
+        err = f"ntfy {r.status_code}"
+    except Exception as e: err = f"ntfy {type(e).__name__}"
+    try:
+        r = requests.get(f"{HQ_URL}/api/relay", params={"t": f"{topic}-cmd", "since": "10m"}, headers={"x-laptop-key": igapi_key()}, timeout=40)
+        if r.ok: return r.json().get("events", []), "hq"
+        err += f", hq {r.status_code}"
+    except Exception as e: err += f", hq {type(e).__name__}"
+    raise RuntimeError(f"commands nahi mil rahe ({err})")
+
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
     topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = last_data_sent = 0.0; since = "5m"; h_data = h_stat = ""
@@ -472,13 +499,11 @@ def bridge_loop():
                         if rr.status_code == 429: log("ntfy 429 on data: slowing down"); last_data = time.time() + 900
                         else: h_data = dkey; last_data_sent = time.time()
                 except Exception as e: log(f"dashboard data error: {str(e)[:100]}")
-            r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
-            if r.status_code == 429: log("ntfy 429 on cmd poll"); time.sleep(60); continue
-            for line in r.text.splitlines():
-                try: ev = json.loads(line)
-                except Exception: continue
+            evs, via = cmd_events(topic, since)
+            if evs is None: time.sleep(60); continue
+            for ev in evs:
                 if ev.get("event") != "message": continue
-                since = ev.get("id", since)
+                if via == "ntfy": since = ev.get("id", since)
                 try: c = json.loads(ev.get("message", ""))
                 except Exception: continue
                 mid, ts, cmd, sig = str(c.get("id", "")), int(c.get("ts", 0)), str(c.get("cmd", "")).strip(), str(c.get("sig", ""))
@@ -501,7 +526,7 @@ def bridge_loop():
             log(f"bridge error: {str(e)[:120]}")
             if not BRIDGE_ERR.get("sent"):        # tell the owner once, so a silent dashboard has a visible reason
                 BRIDGE_ERR["sent"] = True
-                try: _tls.chat = CHAT; send(f"⚠ Dashboard bridge error (dashboard ko data nahi ja raha): {str(e)[:300]}\nJaanch: /dashcheck"); _tls.chat = None
+                try: _tls.chat = CHAT; send(f"⚠ Dashboard ke buttons (phone → laptop) abhi nahi pahunch rahe: {str(e)[:250]}\nData My HQ ke raaste jaata rehta hai. Jaanch: /dashcheck"); _tls.chat = None
                 except Exception: pass
         time.sleep(20)
 
@@ -779,6 +804,12 @@ def remote_head():
         j = requests.get(GH_API, timeout=30).json()
         return j.get("sha"), (j.get("commit", {}).get("message", "").splitlines() or [""])[0][:200]
     except Exception: return None, ""
+def raw_changed():
+    """GitHub API fail ho to: GitHub wali studio_bot.py aur laptop wali alag hain?"""
+    try:
+        r = requests.get(f"{RAW}/publisher/studio_bot.py?t={int(time.time())}", timeout=60); r.raise_for_status()
+        return r.content.replace(b"\r\n", b"\n") != (HERE / "studio_bot.py").read_bytes().replace(b"\r\n", b"\n")
+    except Exception: return False
 def update(sha=None, msg="", auto=False):
     """download every bot file (pinned to one commit, so no CDN cache), refuse code that does not even compile, keep the old copy in .prev/, then restart"""
     ok = []; base = RAW
@@ -787,7 +818,7 @@ def update(sha=None, msg="", auto=False):
     got = {}
     for f in FILES:
         try:
-            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status(); got[f] = r.content
+            r = requests.get(f"{base}/publisher/{f}" + ("" if base != RAW else f"?t={int(time.time())}"), timeout=60); r.raise_for_status(); got[f] = r.content
             if f.endswith(".py"): compile(r.content.decode("utf-8"), f, "exec")      # a broken file would crash-loop the bot: never install it
             ok.append(f)
         except SyntaxError as e: ok.append(f"{f} FAIL (code mein galti, install nahi kiya: line {e.lineno})")
@@ -822,7 +853,8 @@ def auto_update_loop():
             if missing and sha and time.time() - jload(HERE / "auto_update.json").get("heal", 0) > 3600:
                 a = jload(HERE / "auto_update.json"); a["heal"] = int(time.time()); (HERE / "auto_update.json").write_text(json.dumps(a), encoding="utf-8")
                 log(f"missing files {missing}: reinstalling"); heal = True
-            if sha and (heal or (cur and sha != cur)) and not jload(HERE / "auto_update.json").get("off"):
+            if not sha and raw_changed(): sha, msg = "", "GitHub API nahi mila, seedha file compare se"   # API blocked/rate-limited: compare the file itself
+            if sha is not None and (heal or not sha or (cur and sha != cur)) and not jload(HERE / "auto_update.json").get("off"):
                 if busy.acquire(blocking=False):
                     busy.release(); _tls.chat = CHAT; update(sha, msg, auto=True)
         except Exception as e: log(f"auto update error: {str(e)[:100]}")
@@ -838,9 +870,9 @@ def autoyt_once(manual=False):
         if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
         return False
     try:
-        _tls.chat = CHAT; ok = 0; lines = []; probs = []
+        _tls.chat = CHAT; ok = 0; lines = []; probs = []; why = []; tail = []
         JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
-        qs = [WEEKS[n][1] for n in sorted(WEEKS, key=int)]
+        qs = [WEEKS[n][1] for n in yt_weeks()]
         p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", "1", "--daily", "2"], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         for l in p.stdout:
             l = l.rstrip()
@@ -850,10 +882,13 @@ def autoyt_once(manual=False):
                 JOB.update({"n": ok, "ok": ok, "last": l.strip()[:120]})
             elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs)
             elif l.startswith(("public", "upload")): JOB["last"] = l.strip()[:120]
+            elif l.startswith("skip"): why.append("• " + l[4:].strip()[:150])
+            elif l.strip(): tail.append(l.strip()[:200]); del tail[:-4]
         p.wait()
+        if p.returncode and not ok: probs.append("⚠ yt_daily.py ruk gaya:\n" + "\n".join(tail))
         if ok or probs or manual:
             msg = (f"▶️ YouTube: {ok} video PUBLIC ho gayi (YouTube se check kiya) ✅" if ok else "▶️ YouTube: is baar koi nayi video public nahi hui.")
-            send(msg + ("\n\n" + "\n".join(lines) if lines else "") + ("\n\n" + "\n".join(probs[:6]) if probs else ""), [[("📊 Status", "/status"), b_menu()[0]]])
+            send(msg + ("\n\n" + "\n".join(lines) if lines else "") + ("\n\n" + "\n".join(probs[:6]) if probs else "") + ("\n\nKyun:\n" + "\n".join(why[:8]) if why and not ok else ""), [[("📊 Status", "/status"), b_menu()[0]]])
         if ok:
             try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             except Exception: pass
