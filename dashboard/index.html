@@ -1055,7 +1055,9 @@ function planSection(D, full){
     const items = chans.map(c => {
       if (s.ran){ const L = ((P[s.p]||{}).log||[]).filter(x => x.ch === c && toM(x.t) >= toM(s.t) - 5 && toM(x.t) < nextT);
         return L.length ? L.map(x => `<a class="pit done" href="${s.p==="yt" && x.yt ? "https://youtube.com/shorts/"+esc(x.yt) : esc(x.url||"#")}" target="_blank" rel="noopener" title="${esc(LABEL[c])} · ${esc(x.t)} pe public"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span>${esc(x.title)}</span><em>✓ ${esc(x.t)}</em></a>`).join("")
-          : `<div class="pit"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span class="muted">kuch nahi gaya (limit / video khatam / error: Log dekho)</span></div>`; }
+          : (()=>{ const R = ((P[s.p]||{}).runs||[]).filter(x => toM(x.t) >= toM(s.t) - 5 && toM(x.t) < nextT).map(x => x.why||{}), w = R.map(x => x[c] || x["*"]).find(Boolean);
+              return `<div class="pit"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span class="muted" style="white-space:normal">${w ? "nahi gaya: " + esc(w) : "nahi gaya (wajah Log mein)"}</span></div>`; })(); }
+      if (s.p === "yt" && !s.ran && s.on && late) return c === chans[0] ? `<div class="pit" style="display:block"><span class="muted" style="white-space:normal;display:block;overflow:visible">Is time laptop band / so raha tha (bot ${s.t} se ${String(Math.floor((toM(s.t)+win)/60)).padStart(2,"0")}:00 tak hi try karta hai). Ye videos agle slot mein jaayengi, kuch delete nahi hua.</span></div>` : "";
       const q = ((P[s.p]||{}).next||{})[c] || [], k = used[s.p][c] || 0;
       if (s.p === "yt"){ const left = Math.max(0, 2 - ((P.yt.count||{})[c]||0) - k); if (!left) return `<div class="pit"><i class="sw" style="background:${COLOR[c]}"></i><b>${esc(LABEL[c])}</b><span class="muted">aaj ke 2 ho chuke</span></div>`; }
       const it = q[k]; used[s.p][c] = k + 1;

@@ -381,7 +381,7 @@ def plan_data():
             nxt[ch] = nxt[ch][:4] + [{"n": len(a) + len(b)}]
         aj = jload(AUTOYT)
         out["yt"] = {"slots": [f"{h:02d}:{m:02d}" for h, m in YT_SLOTS], "done": [x[11:] for x in aj.get("slots", []) if x.startswith(today)], "on": autoyt_on(),
-                     "count": yd.get(today, {}), "max": 2, "next": nxt, "log": [x for x in yd.get("log", []) if x.get("d") == today]}
+                     "count": yd.get(today, {}), "max": 2, "next": nxt, "log": [x for x in yd.get("log", []) if x.get("d") == today], "runs": [x for x in aj.get("runs", []) if x.get("d") == today]}
     except Exception as e: out["yt_err"] = str(e)[:120]
     try:
         st = igapi_state(); nx = {}
@@ -894,7 +894,15 @@ def autoyt_once(manual=False):
             try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             except Exception: pass
             FORCE_DATA.set()
-        jw = jload(AUTOYT); jw["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "ok": ok, "limited": [x[:60] for x in probs[:3]]}; AUTOYT.write_text(json.dumps(jw), encoding="utf-8")
+        rs = {}   # har channel ki wajah (Studio ke 'Aaj ka plan' mein dikhti hai)
+        for l in probs + why:
+            m = re.search(r"\[(\w+)\]", l); t = re.sub(r"^[^\w]*(FAILED|LIMIT|STOP|TOKEN|skip)?\s*:?\s*(\S+:\s*)?(\[\w+\]:?\s*)?", "", l.lstrip("•⚠🔑 ")).strip()
+            if "quota" in l.lower(): t = "Google API ki aaj ki limit khatam (sab channel ek hi Google project pe). Kal 1:30 PM IST ke baad apne aap."
+            if m: rs.setdefault(m.group(1), t[:140])
+            elif "quota" in l.lower(): rs.setdefault("*", t)
+        nw = datetime.now(); jw = jload(AUTOYT); jw["last"] = {"at": nw.strftime("%Y-%m-%d %H:%M"), "ok": ok, "limited": [x[:60] for x in probs[:3]]}
+        jw["runs"] = ([x for x in jw.get("runs", []) if x.get("d") == nw.strftime("%Y-%m-%d")] + [{"d": nw.strftime("%Y-%m-%d"), "t": nw.strftime("%H:%M"), "why": rs}])[-8:]
+        AUTOYT.write_text(json.dumps(jw), encoding="utf-8")
         return True
     finally: JOB.clear(); busy.release()
 
