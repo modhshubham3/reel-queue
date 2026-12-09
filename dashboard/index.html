@@ -290,6 +290,9 @@ nav button{font-size:10px}
 const CH = ["interview","kahani","gta"];
 const LABEL = {interview:"Interview", kahani:"Kahani", gta:"GTA"};
 const COLOR = {interview:"var(--s-interview)", kahani:"var(--s-kahani)", gta:"var(--s-gta)"};
+// Sirf-Instagram channels (YouTube nahi): My HQ mein juda ho tabhi dikhte hain
+const IGX = ["panda","twilight"]; Object.assign(LABEL, {panda:"Pandu & Pando", twilight:"Twilight"}); Object.assign(COLOR, {panda:"#e05297", twilight:"#7a5cff"});
+const IGC = g => [...CH, ...IGX.filter(c => ((g || (typeof DATA !== "undefined" && DATA && DATA.ig_stats) || {})[c] || {}).api)];
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf = n => n == null ? "–" : Number(n).toLocaleString("en-IN");
@@ -926,13 +929,13 @@ try{ if (localStorage.getItem("studio_app_updated")){ localStorage.removeItem("s
 setTimeout(appUpdateCheck, 3000); setInterval(appUpdateCheck, 10*60*1000);
 document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) appUpdateCheck(); });
 function igSection(D){
-  const igs = D.ig_stats || {}, api = CH.some(c => (igs[c]||{}).api);
+  const igs = D.ig_stats || {}, IC = IGC(igs), api = IC.some(c => (igs[c]||{}).api);
   if (!api) return `<h2>📸 Instagram</h2><div class="card igcta"><b>Instagram</b><div class="muted">Followers/views abhi haath se (/igset). Meta API judte hi har reel ke views, reach aur likes yahan apne aap aayenge.</div>
     <div class="igmini">${CH.map(c => { const g = (D.ig||{})[c] || {}, m = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${m.followers != null ? kfmt(m.followers) : nf(g.ig)}</b><span>${m.followers != null ? `followers · ${kfmt(m.views30)} views/30d · ${esc(m.at||"")}<br>` : ""}${nf(g.ig)} posted · ${nf(g.left)} baaki</span>${pbar(g.ig||0, (g.ig||0)+(g.left||0), COLOR[c], "")}</div>`; }).join("")}</div>
     <div class="muted" style="margin-top:10px">Numbers update: Telegram mein <b>/igset</b> (teeno ek line mein). Bot har hafte yaad dilayega.</div></div>`;
-  const reels = CH.flatMap(c => ((igs[c]||{}).media || []).map(m => ({...m, ch:c}))).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0, 8);
+  const reels = IC.flatMap(c => ((igs[c]||{}).media || []).map(m => ({...m, ch:c}))).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0, 8);
   return `<h2>📸 Instagram <span class="h2-sub">${esc(Object.values(igs).map(x=>x.at).filter(Boolean).sort().pop() || "")}</span></h2>
-    <div class="igmini card">${CH.map(c => { const g = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${kfmt(g.followers)}</b><span>followers · ${kfmt(g.views30)} views/30d${g.reach30 != null ? " · reach "+kfmt(g.reach30) : ""}</span></div>`; }).join("")}</div>
+    <div class="igmini card">${IC.map(c => { const g = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${kfmt(g.followers)}</b><span>followers · ${kfmt(g.views30)} views/30d${g.reach30 != null ? " · reach "+kfmt(g.reach30) : ""}</span></div>`; }).join("")}</div>
     ${reels.length ? `<div class="trend">${reels.map(m => `<a class="tcard" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener" style="--c:${COLOR[m.ch]}"><div class="tthumb ig">${m.thumb ? `<img loading="lazy" onerror="this.remove()" src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer">` : ""}<span class="tbadge">${kfmt(m.views)} views</span></div><div class="ttitle">${esc((m.caption||"").split("\n")[0])}</div><div class="tmeta"><i class="sw" style="background:${COLOR[m.ch]}"></i>${LABEL[m.ch]} · ❤${kfmt(m.likes)} 💬${kfmt(m.comments)}</div></a>`).join("")}</div>` : ""}
     ${igAutoCard(D)}
     <button class="btn" style="width:100%;margin-top:10px" onclick="AP='ig';store('studio_ap',AP);go('analysis')">📸 Poora Instagram analysis →</button>`;
@@ -1001,9 +1004,9 @@ function renderVideos(el){
 let AP = store("studio_ap") || "yt", IGF = {ch:"all", sort:"views"};
 const platTabs = () => `<div class="chips" style="margin-bottom:10px"><button class="chip ${AP==="yt"?"on":""}" onclick="AP='yt';store('studio_ap',AP);render()">▶️ YouTube</button><button class="chip ${AP==="ig"?"on":""}" onclick="AP='ig';store('studio_ap',AP);render()">📸 Instagram</button></div>`;
 const IST_H = iso => (new Date(Date.parse(iso) + 330*60e3)).getUTCHours();
-function igRows(){ const g = DATA.ig_stats || {}; return CH.flatMap(c => ((g[c]||{}).media || []).map(m => ({...m, ch:c, er: m.views ? ((m.likes||0)+(m.comments||0)+(m.saved||0)+(m.shares||0))/m.views*100 : null}))); }
+function igRows(){ const g = DATA.ig_stats || {}; return IGC(g).flatMap(c => ((g[c]||{}).media || []).map(m => ({...m, ch:c, er: m.views ? ((m.likes||0)+(m.comments||0)+(m.saved||0)+(m.shares||0))/m.views*100 : null}))); }
 function renderIgAnalysis(el){
-  const g = DATA.ig_stats || {}, acc = CH.filter(c => g[c] && g[c].api), R = igRows(), withV = R.filter(m => m.views != null);
+  const g = DATA.ig_stats || {}, acc = IGC(g).filter(c => g[c] && g[c].api), R = igRows(), withV = R.filter(m => m.views != null);
   if (!acc.length){ el.innerHTML = `${head("📸","Instagram Analysis","Har reel ka haal","linear-gradient(135deg,#feda75,#d62976,#4f5bd5)")}${platTabs()}<div class="card muted">Instagram abhi juda nahi. My HQ → More → 📸 Instagram jodo.</div>`; return; }
   const sum = k => acc.reduce((a,c)=>a+(+((g[c].acc30||{})[k] ?? (k==="views"?g[c].views30:k==="reach"?g[c].reach30:0)) || 0),0);
   const fol = acc.reduce((a,c)=>a+(g[c].followers||0),0), v30 = sum("views"), r30 = sum("reach"), pv = sum("profile_views"), eng = sum("accounts_engaged"), inter = sum("total_interactions");
@@ -1088,13 +1091,13 @@ function renderAnalysis(el){
     <h2>Report (bot ka analysis)</h2>
     <div class="card"><pre class="report">${esc(DATA.report || "Report abhi nahi bani. 'Fresh report' dabao.")}</pre></div>
     <div class="row"><button class="btn" onclick="sendCmd('report fresh','Fresh report')">Fresh report banao</button></div>
-    ${CH.some(c=>((DATA.ig_stats||{})[c]||{}).api) ? `<button class="btn primary" style="width:100%;margin-top:14px" onclick="AP='ig';store('studio_ap',AP);render();scrollTo(0,0)">📸 Poora Instagram analysis dekho</button>` : `<h2>Instagram numbers (haath se)</h2>
+    ${IGC().some(c=>((DATA.ig_stats||{})[c]||{}).api) ? `<button class="btn primary" style="width:100%;margin-top:14px" onclick="AP='ig';store('studio_ap',AP);render();scrollTo(0,0)">📸 Poora Instagram analysis dekho</button>` : `<h2>Instagram numbers (haath se)</h2>
     <div class="card">
       <div class="muted" style="margin-bottom:8px">Instagram ka API nahi juda, isliye Insights se dekh ke yahan daalo. Report mein judega.</div>
       <div class="row"><select id="igc" style="width:auto">${CH.map(c=>`<option value="${c}">${LABEL[c]}</option>`).join("")}</select>
       <input id="igf" type="number" inputmode="numeric" placeholder="Followers" style="width:120px"><input id="igv" type="number" inputmode="numeric" placeholder="Views (30 din)" style="width:140px">
       <button class="btn" onclick="igset()">Save</button></div>
-      <div class="muted" style="margin-top:8px">${CH.map(c=>{ const x=(DATA.ig_stats||{})[c]; return x ? `${LABEL[c]}: ${nf(x.followers)} followers, ${nf(x.views30)} views (${esc(x.at)})` : ""; }).filter(Boolean).join(" · ")}</div>
+      <div class="muted" style="margin-top:8px">${IGC().map(c=>{ const x=(DATA.ig_stats||{})[c]; return x ? `${LABEL[c]}: ${nf(x.followers)} followers, ${nf(x.views30)} views (${esc(x.at)})` : ""; }).filter(Boolean).join(" · ")}</div>
     </div>`}`;
 }
 function igset(){ const c=$("#igc").value, f=$("#igf").value.trim(), v=$("#igv").value.trim(); if (!/^\d+$/.test(f) || !/^\d+$/.test(v)) return toast("Dono number bharo"); sendCmd(`igset ${c} ${f} ${v}`, `Instagram ${LABEL[c]}: ${f} / ${v}`); }
