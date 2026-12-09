@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "yt_order.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -358,13 +358,19 @@ def bridge_status():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "auto_ig": auto_on(), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB),
             "report": (jload_text(HERE / "yt_report.txt") or "")[:1500], "stats_at": st.get("at"), "stats": {n: {k: ch[n][k] for k in ("uploaded", "public", "views", "avg_views", "zero_view_public", "comments", "top") if k in ch[n]} for n in ch}}
 
+def yt_weeks():
+    """autopilot kis kram mein weeks chalaye: yt_order.json (GitHub se aata hai). Default: naya week pehle, week 6 (lambi videos) skip"""
+    o = jload(HERE / "yt_order.json"); skip = set(o.get("skip", ["6"]))
+    ws = [n for n in WEEKS if n not in skip and Path(WEEKS[n][1]).exists()]
+    return sorted(ws, key=int, reverse=o.get("order", "newest") == "newest")
+
 def plan_data():
     """Studio ka 'Aaj ka plan': kis time kya public hoga (YouTube 10:00/18:00, Insta 13:00/19:30), aage ki line, aaj kya ho gaya"""
     today = datetime.now().strftime("%Y-%m-%d"); out = {"day": today}
     try:
         yd = jload(HERE / "yt_daily.json"); up = jload(HERE / "uploaded.json"); pubs = set(jload(HERE / "yt_public.json"))
         priv = {k: v.get("privacy") for k, v in (jload(HERE / "yt_stats.json").get("videos") or {}).items()}
-        rows = sorted(all_rows(), key=lambda r: int(r["_week"]))
+        _wk = yt_weeks(); rows = sorted((r for r in all_rows() if str(r["_week"]) in _wk), key=lambda r: _wk.index(str(r["_week"])))
         nxt = {}
         for ch in CHANNELS:
             mine = [r for r in rows if r["channel"].strip() == ch]
@@ -847,7 +853,7 @@ def autoyt_once(manual=False):
     try:
         _tls.chat = CHAT; ok = 0; lines = []; probs = []; why = []; tail = []
         JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
-        qs = [WEEKS[n][1] for n in sorted(WEEKS, key=int)]
+        qs = [WEEKS[n][1] for n in yt_weeks()]
         p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", "1", "--daily", "2"], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         for l in p.stdout:
             l = l.rstrip()
