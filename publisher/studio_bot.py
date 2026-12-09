@@ -454,6 +454,27 @@ def dash_check():
     except Exception as e: out.append(f"❌ {BRIDGE_HOST} tak nahi pahunch paaya (internet/ISP block?): {type(e).__name__}: {str(e)[:200]}")
     send("\n".join(out), [b_menu()])
 
+def cmd_events(topic, since):
+    """phone ke commands: pehle seedha ntfy.sh; wahan na pahunche (ISP/SSL/429) to My HQ ke raaste (Vercel ntfy se poochta hai).
+    -> (events list | None, "ntfy"|"hq")"""
+    err = ""
+    try:
+        r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
+        if r.ok:
+            out = []
+            for line in r.text.splitlines():
+                try: out.append(json.loads(line))
+                except Exception: pass
+            return out, "ntfy"
+        err = f"ntfy {r.status_code}"
+    except Exception as e: err = f"ntfy {type(e).__name__}"
+    try:
+        r = requests.get(f"{HQ_URL}/api/relay", params={"t": f"{topic}-cmd", "since": "10m"}, headers={"x-laptop-key": igapi_key()}, timeout=40)
+        if r.ok: return r.json().get("events", []), "hq"
+        err += f", hq {r.status_code}"
+    except Exception as e: err += f", hq {type(e).__name__}"
+    raise RuntimeError(f"commands nahi mil rahe ({err})")
+
 def bridge_loop():
     """every ~2 min: publish the status; every ~20 s: look for signed commands from the phone"""
     topic, secret = bridge_conf(); seen = set(jload(BSEEN).get("ids", [])); last_pub = last_data = last_cmd = last_data_sent = 0.0; since = "5m"; h_data = h_stat = ""
@@ -478,13 +499,11 @@ def bridge_loop():
                         if rr.status_code == 429: log("ntfy 429 on data: slowing down"); last_data = time.time() + 900
                         else: h_data = dkey; last_data_sent = time.time()
                 except Exception as e: log(f"dashboard data error: {str(e)[:100]}")
-            r = requests.get(f"{BRIDGE_HOST}/{topic}-cmd/json", params={"poll": "1", "since": since}, timeout=30)
-            if r.status_code == 429: log("ntfy 429 on cmd poll"); time.sleep(60); continue
-            for line in r.text.splitlines():
-                try: ev = json.loads(line)
-                except Exception: continue
+            evs, via = cmd_events(topic, since)
+            if evs is None: time.sleep(60); continue
+            for ev in evs:
                 if ev.get("event") != "message": continue
-                since = ev.get("id", since)
+                if via == "ntfy": since = ev.get("id", since)
                 try: c = json.loads(ev.get("message", ""))
                 except Exception: continue
                 mid, ts, cmd, sig = str(c.get("id", "")), int(c.get("ts", 0)), str(c.get("cmd", "")).strip(), str(c.get("sig", ""))
@@ -507,7 +526,7 @@ def bridge_loop():
             log(f"bridge error: {str(e)[:120]}")
             if not BRIDGE_ERR.get("sent"):        # tell the owner once, so a silent dashboard has a visible reason
                 BRIDGE_ERR["sent"] = True
-                try: _tls.chat = CHAT; send(f"⚠ Dashboard bridge error (dashboard ko data nahi ja raha): {str(e)[:300]}\nJaanch: /dashcheck"); _tls.chat = None
+                try: _tls.chat = CHAT; send(f"⚠ Dashboard ke buttons (phone → laptop) abhi nahi pahunch rahe: {str(e)[:250]}\nData My HQ ke raaste jaata rehta hai. Jaanch: /dashcheck"); _tls.chat = None
                 except Exception: pass
         time.sleep(20)
 
