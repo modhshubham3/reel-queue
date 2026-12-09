@@ -403,7 +403,7 @@ async function load(quiet){
       if (d && d.v >= 2){ DATA = d; store("studio_data", d); }
     }
   }catch(e){ DIAG.err = e.message; if (!quiet) toast("Load nahi hua: "+e.message+" (purana data dikha raha hoon)"); }
-  loading = false; render(); botVersionNote();
+  loading = false; render(); botVersionNote(); ytLiveLoad();
 }
 
 /* ---------------- charts (inline SVG, one axis, direct labels + legend, hover tooltip) ---------------- */
@@ -473,7 +473,19 @@ const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
 
 /* ---------------- tabs ---------------- */
 let TAB = store("studio_tab") || "home"; if (TAB === "apps") TAB = "home"; let VF = {ch:"all", sort:"views", q:""};
+/* Public hua ya nahi: laptop ke bina seedha YouTube se (My HQ /api/ytlive). Laptop ka purana data galat ho to bhi yahan sach dikhega. */
+let YTLIVE = store("studio_ytlive") || {};
+function applyLive(){ if (!DATA || !DATA.videos) return; for (const v of DATA.videos) if (v.yt && YTLIVE[v.yt] === true && v.privacy !== "public"){ v.privacy = "public"; v._live = 1; } }
+async function ytLiveLoad(){
+  if (!DATA || !DATA.videos) return;
+  const ids = DATA.videos.filter(v => v.yt && v.privacy !== "public").map(v => v.yt); if (!ids.length) return;
+  try{ const r = await fetch("https://my-hq-kappa.vercel.app/api/ytlive?ids="+ids.join(","), {cache:"no-store"}); if (!r.ok) return;
+    const j = await r.json(); YTLIVE = {...YTLIVE, ...(j.live||{})}; YTLIVE._at = Date.now(); store("studio_ytlive", YTLIVE); render(); }catch(e){}
+}
+setInterval(()=>{ if (!document.hidden) ytLiveLoad(); }, 10*60*1000);
+const laptopOff = () => !isCloud() && (!STATUS || !STATUS.ts || Date.now()/1000 - STATUS.ts > 900);
 function render(){
+  applyLive();
   if (DATA && IGAPI && Object.keys(IGAPI).length) DATA.ig_stats = {...(DATA.ig_stats||{}), ...IGAPI};
   const fresh = STATUS && STATUS.ts ? (Date.now()/1000 - STATUS.ts) : 1e9;
   const okAge = isCloud() ? 2700 : 400, who = isCloud() ? "cloud" : "laptop";
@@ -1121,7 +1133,8 @@ function renderPost(el){
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
       ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
       ${wv.length ? `<div class="muted" style="font-size:12px">🌍 ${nPub} public · 🕒 ${nSch} scheduled (apni date pe khud public honge)</div>` : ""}
-      ${allLive ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ 1 aur public (har channel)</button><button class="btn" ${isBusy()?"disabled":""} onclick="goPublicAll('${k}')">🚀 Saare public</button></div>`}</div>`; };
+      ${allLive ? "" : laptopOff() ? `<div class="muted warn-t" style="font-size:12px;margin-top:6px">💤 Laptop ${ago(STATUS && STATUS.ts)} se band hai: public karne wale button tabhi chalenge jab laptop on ho. Abhi chahiye to Telegram mein karo.</div>` : `<div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ 1 aur public (har channel)</button><button class="btn" ${isBusy()?"disabled":""} onclick="goPublicAll('${k}')">🚀 Saare public</button></div>`}
+      ${YTLIVE._at && wv.length ? `<div class="muted" style="font-size:11px">✓ Public/scheduled YouTube se seedha check kiya: ${ago(YTLIVE._at/1000)}</div>` : ""}</div>`; };
   const isLive = k => { const w = W[k], wv = VV.filter(v => String(v.week).replace(/\D/g,"") === String(k)), nPub = wv.filter(v => v.privacy === "public").length; return w.done >= w.total && nPub >= w.total && wv.length === nPub; };
   const notLive = done.filter(k => !isLive(k)), live = done.filter(isLive);
   el.innerHTML = `
