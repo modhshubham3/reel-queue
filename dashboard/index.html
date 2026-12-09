@@ -133,6 +133,30 @@ details summary{cursor:pointer;color:var(--text-2);font-size:13px}
 .chc .spark{width:100%;height:40px}
 .chc-foot{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--text-2);flex-wrap:wrap}
 .igcta{border-style:dashed}
+.cmpwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px}
+.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-size:12px;font-variant-numeric:tabular-nums}
+.cmp th{font-weight:600;color:var(--text-3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px}
+.cmp th small{display:block;font-weight:400}
+.cmp td{padding:8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+.cmp td:first-child,.cmp th:first-child{position:sticky;left:0;background:var(--surface-1);z-index:1;white-space:nowrap;font-weight:700;font-size:13px}
+.cmp .cv{display:grid;gap:3px;min-width:62px}.cmp .cv b{font-size:13px;color:var(--text)}
+.cmp .cv i{display:block;height:4px;border-radius:0 2px 2px 0;background:var(--c)}
+.cmp .na{color:var(--text-3)}.cmp tr.top td{background:color-mix(in srgb,var(--c) 6%,transparent)}
+.share{display:flex;gap:2px;height:22px;border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.share i{display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:#fff;min-width:3px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.sharelbl{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-top:10px}
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.win{background:var(--surface-2);border-radius:12px;padding:9px 10px;font-size:12px;color:var(--text-2);display:grid;gap:2px}.win b{color:var(--text);font-size:14px}
+.igacc{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.iga{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 12%,var(--surface-1)),var(--surface-1) 55%);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:16px;padding:13px;display:grid;gap:8px;color:var(--text)}
+.iga-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.iga-h b{font-size:15px}.iga-h a{font-size:12px;color:var(--text-2)}
+.iga-k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.iga-k div{display:grid}.iga-k b{font-size:17px;font-variant-numeric:tabular-nums}.iga-k span{font-size:10px;color:var(--text-2)}
+.rbars{display:flex;align-items:flex-end;gap:2px;height:58px;border-bottom:1px solid var(--grid)}
+.rbars a{flex:1;display:flex;align-items:flex-end;height:100%;min-width:4px}.rbars a i{display:block;width:100%;background:var(--c);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.rbars a:hover i,.rbars a:focus i{opacity:1;outline:2px solid var(--text)}
+.rbl{display:flex;justify-content:space-between;font-size:10px;color:var(--text-3)}
+.best{font-size:12px;color:var(--text-2);display:flex;gap:6px;align-items:center;min-width:0}.best span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jodo{font-size:11px;padding:3px 8px;border-radius:99px;border:1px dashed var(--text-3);color:var(--text-2);display:inline-block;margin-top:4px}
 .igmini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
 .igmini div{display:grid;gap:1px;font-size:13px}.igmini b{font-size:20px;font-variant-numeric:tabular-nums}.igmini span{font-size:11px;color:var(--text-2)}
 .igmini .pbar b,.igmini .pbar span{font-size:11px!important;font-weight:600}.igmini .pbar .pl{flex-wrap:wrap;gap:2px}
@@ -291,7 +315,7 @@ const CH = ["interview","kahani","gta"];
 const LABEL = {interview:"Interview", kahani:"Kahani", gta:"GTA"};
 const COLOR = {interview:"var(--s-interview)", kahani:"var(--s-kahani)", gta:"var(--s-gta)"};
 // Sirf-Instagram channels (YouTube nahi): My HQ mein juda ho tabhi dikhte hain
-const IGX = ["panda","twilight"]; Object.assign(LABEL, {panda:"Pandu & Pando", twilight:"Twilight"}); Object.assign(COLOR, {panda:"#e05297", twilight:"#7a5cff"});
+const IGX = ["panda","twilight"]; Object.assign(LABEL, {panda:"Pandu & Pando", twilight:"Twilight"}); Object.assign(COLOR, {panda:"#c98f1e", twilight:"#7a5cff"});   // dataviz validator: dark surface pe 5 rang CVD-safe
 const IGC = g => [...CH, ...IGX.filter(c => ((g || (typeof DATA !== "undefined" && DATA && DATA.ig_stats) || {})[c] || {}).api)];
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -559,7 +583,7 @@ function renderHome(el){
   const D = DATA, cs = D.channel_stats || {}, c = D.channels || {}, igs = D.ig_stats || {}, S = D.series || [];
   const d1 = Object.fromEntries(CH.map(ch => [ch, deltaSubs(ch, 86400)])), d7 = Object.fromEntries(CH.map(ch => [ch, deltaSubs(ch, 7*86400)]));
   const v24 = CH.reduce((a,ch)=>a + ((d1[ch]||{}).views || 0), 0), s7 = CH.reduce((a,ch)=>a + ((d7[ch]||{}).subs || 0), 0);
-  const fans = CH.reduce((a,ch)=>a + ((cs[ch]||{}).subs || 0) + ((igs[ch]||{}).followers || 0), 0);
+  const fans = CH.reduce((a,ch)=>a + ((cs[ch]||{}).subs || 0), 0) + ALLCH(D).reduce((a,ch)=>a + ((igs[ch]||{}).followers || 0), 0);
   const totalViews = CH.reduce((a,ch)=>a + ((cs[ch]||{}).views || 0), 0);
   const allPts = S.map(h => [h.ts, CH.reduce((a,ch)=>a + ((h.ch[ch]||{}).views || 0), 0)]).filter(p => p[1] > 0);
   const hr = new Date().getHours(), hi = hr < 12 ? "Good morning" : hr < 17 ? "Namaste" : "Good evening";
@@ -573,7 +597,7 @@ function renderHome(el){
     return `<button class="chc" style="--c:${COLOR[ch]}" onclick="VF.ch='${ch}';VF.sort='views';go('videos')">
       <div class="chc-top"><span class="chc-name"><i class="sw" style="background:${COLOR[ch]}"></i>${LABEL[ch]}</span>${a && a.views ? `<span class="tag ${a.views>0?"tag-up":""}">${a.views>0?"▲":""} ${kfmt(a.views)} aaj</span>` : ""}</div>
       <div class="chc-row"><div><div class="chc-num">${kfmt(s.subs)}</div><div class="chc-lbl">YT subscribers ${w && w.subs ? `<b class="${w.subs>0?"up":"bad-t"}">${sgn(w.subs)}</b>` : ""}</div></div>
-        <div><div class="chc-num">${ig.followers != null ? kfmt(ig.followers) : "–"}</div><div class="chc-lbl">Insta followers</div></div></div>
+        <div><div class="chc-num">${ig.followers != null ? kfmt(ig.followers) : "–"}</div><div class="chc-lbl">Insta followers${ig.views30 != null ? ` · ${kfmt(ig.views30)} views/30d` : ""}</div>${ig.followers == null ? `<span class="jodo" onclick="event.stopPropagation();toast('Insta → Edit profile → Facebook Page jodo, phir My HQ → Instagram jodo (saare Pages tick)',9000)">Insta jodo</span>` : ""}</div></div>
       ${spark(pts.slice(-60), COLOR[ch], 240, 40)}
       <div class="chc-foot"><span>${kfmt(s.views)} kul views</span><span>avg ${k.avg_views ?? "–"}/video</span><span>${nf(k.public)} public</span></div>
     </button>`;
@@ -599,7 +623,8 @@ function renderHome(el){
       <div class="tthumb">${v.yt ? `<img loading="lazy" onerror="this.remove()" src="https://i.ytimg.com/vi/${esc(v.yt)}/mqdefault.jpg" alt="">` : ""}<span class="tbadge">${v.d24 > 0 ? "▲ "+kfmt(v.d24) : kfmt(v.views)+" views"}</span></div>
       <div class="ttitle">${esc(v.title)}</div><div class="tmeta"><i class="sw" style="background:${COLOR[v.ch]}"></i>${LABEL[v.ch]} · ${kfmt(v.views)} views · 👍${kfmt(v.likes)}</div></a>`).join("") || `<div class="empty">Abhi koi video nahi.</div>`}</div>
     <h2>Channels <span class="h2-sub">tap karo: us channel ke videos</span></h2>
-    <div class="chgrid">${CH.map(chCard).join("")}</div>
+    <div class="chgrid">${CH.map(chCard).join("")}${ALLCH(D).filter(c=>!CH.includes(c)).map(igOnlyCard).join("")}</div>
+    ${compareSection(D)}
     ${igSection(D)}
     <div class="row" style="margin:14px 0 4px;gap:8px"><a class="btn" style="flex:1;text-align:center" href="studio.apk" download>📲 Studio APK</a><a class="btn" style="flex:1;text-align:center" href="${HUB_URL}" target="_blank" rel="noopener">◆ My HQ kholo ↗</a></div>`;
 }
@@ -805,7 +830,7 @@ function runwayInfo(D){
 }
 function homeKpis(D, s7){
   const cs = D.channel_stats || {}, igs = D.ig_stats || {}, r = runwayInfo(D);
-  const subs = CH.reduce((a,c)=>a+((cs[c]||{}).subs||0),0), igf = CH.reduce((a,c)=>a+((igs[c]||{}).followers||0),0);
+  const subs = CH.reduce((a,c)=>a+((cs[c]||{}).subs||0),0), igf = ALLCH(D).reduce((a,c)=>a+((igs[c]||{}).followers||0),0);
   const live = (D.videos||[]).filter(v=>v.privacy==="public").length, sch = (D.videos||[]).length - live;
   return `<div class="kpis" style="margin-top:12px">
     <div class="kpi" style="--k:#ff4d4d"><i>▶️</i>${N(subs)}<span>YouTube subs ${s7 ? `<b class="${s7>0?"up":"bad-t"}" style="font-size:12px">${sgn(s7)} /7d</b>` : ""}</span></div>
@@ -928,6 +953,70 @@ function botVersionNote(){
 try{ if (localStorage.getItem("studio_app_updated")){ localStorage.removeItem("studio_app_updated"); setTimeout(()=>toast("✨ App update ho gaya (naya version)", 5000), 800); } }catch(e){}
 setTimeout(appUpdateCheck, 3000); setInterval(appUpdateCheck, 10*60*1000);
 document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) appUpdateCheck(); });
+
+function igOnlyCard(c){   // sirf-Instagram channel (YouTube nahi): Insta ke numbers + reels ka trend
+  const g = (DATA.ig_stats||{})[c] || {}, im = igMetrics(g), M = [...(g.media||[])].filter(m=>m.views!=null).sort((a,b)=>String(a.at||"").localeCompare(String(b.at||"")));
+  const pts = M.map((m,i)=>[i, m.views]);
+  return `<a class="chc" style="--c:${COLOR[c]};color:var(--text)" href="https://instagram.com/${esc(g.username||"")}" target="_blank" rel="noopener">
+    <div class="chc-top"><span class="chc-name"><i class="sw" style="background:${COLOR[c]}"></i>${esc(LABEL[c])}</span><span class="tag">📸 sirf Insta</span></div>
+    <div class="chc-row"><div><div class="chc-num">${kfmt(g.followers)}</div><div class="chc-lbl">Insta followers</div></div><div><div class="chc-num">${kfmt(g.views30)}</div><div class="chc-lbl">views / 30 din</div></div></div>
+    ${spark(pts.slice(-30), COLOR[c], 240, 40)}
+    <div class="chc-foot"><span>${nf(im.n)} reels</span><span>avg ${kfmt(im.avg)}/reel</span><span>${im.er!=null?im.er.toFixed(1)+"% eng":"–"}</span></div></a>`;
+}
+
+/* ================= COMPARE: saare channels, dono platform, ek table + hissa bars ================= */
+const ALLCH = D => IGC((D||DATA||{}).ig_stats);
+function igMetrics(g){   // ek Insta account ke derived numbers (media list se)
+  const M = (g && g.media) || [], V = M.filter(m => m.views != null);
+  const vs = V.reduce((a,m)=>a+m.views,0), eng = V.reduce((a,m)=>a+(m.likes||0)+(m.comments||0)+(m.saved||0)+(m.shares||0),0);
+  const best = [...V].sort((a,b)=>b.views-a.views)[0];
+  return {n:M.length, avg: V.length ? Math.round(vs/V.length) : null, er: vs ? eng/vs*100 : null, best};
+}
+function chRow(D, c){
+  const cs = (D.channel_stats||{})[c] || {}, k = (D.channels||{})[c] || {}, g = (D.ig_stats||{})[c] || {}, w = deltaSubs(c, 7*86400) || {}, im = igMetrics(g), yt = CH.includes(c);
+  return {c, yt, subs: yt ? cs.subs : null, ytv: yt ? cs.views : null, avg: yt ? k.avg_views : null, pub: yt ? k.public : null, s7: yt ? w.subs : null, v7: yt ? w.views : null,
+    igf: g.api || g.followers != null ? g.followers : null, igv: g.views30 ?? null, igr: g.reach30 ?? null, igavg: im.avg, er: im.er, best: im.best, igapi: !!g.api};
+}
+function compareSection(D){
+  const R = ALLCH(D).map(c => chRow(D, c));
+  const cols = [["subs","YT subs",""],["s7","Naye subs","7 din"],["ytv","YT views","kul"],["v7","YT views","7 din"],["avg","Avg views","har Short"],["igf","Insta","followers"],["igv","Insta views","30 din"],["igr","Insta reach","30 din"],["igavg","Avg views","har reel"],["er","Engagement","% (like+comment+save+share)"]];
+  const mx = Object.fromEntries(cols.map(([k]) => [k, Math.max(0, ...R.map(r => +r[k] || 0))]));
+  const cell = (r, k) => { const v = r[k];
+    if (v == null) return `<td class="na">${!r.yt && ["subs","s7","ytv","v7","avg"].includes(k) ? "YT nahi" : (k[0]==="i"||k==="er") && !r.igapi ? `<span class="jodo">Insta jodo</span>` : "–"}</td>`;
+    const f = k === "er" ? v.toFixed(1)+"%" : (k === "s7" || k === "v7") ? sgn(v) : kfmt(v), wd = mx[k] ? Math.max(3, Math.max(0, v)/mx[k]*100) : 0, top = mx[k] && v === mx[k] && R.filter(x=>x[k]!=null).length > 1;
+    return `<td title="${esc(LABEL[r.c])} · ${esc(cols.find(x=>x[0]===k)[1])}: ${nf(k==="er"?+v.toFixed(1):v)}"><div class="cv" style="--c:${COLOR[r.c]}"><b>${f}${top?" 👑":""}</b><i style="width:${wd}%"></i></div></td>`; };
+  const table = `<div class="cmpwrap"><table class="cmp"><thead><tr><th>Channel</th>${cols.map(([k,a,b])=>`<th>${a}<small>${b}</small></th>`).join("")}</tr></thead>
+    <tbody>${R.map(r=>`<tr><td><i class="sw" style="background:${COLOR[r.c]};margin-right:6px"></i>${esc(LABEL[r.c])}</td>${cols.map(([k])=>cell(r,k)).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const share = (k, title) => { const X = R.filter(r => (r[k]||0) > 0), tot = X.reduce((a,r)=>a+r[k],0); if (!tot) return "";
+    return `<div class="sharelbl"><span>${title}</span><b>${kfmt(tot)}</b></div><div class="share" role="img" aria-label="${esc(title)}">${X.map(r=>{ const pc = r[k]/tot*100; return `<i style="flex:${r[k]};background:${COLOR[r.c]}" title="${esc(LABEL[r.c])}: ${nf(r[k])} (${pc.toFixed(0)}%)">${pc >= 12 ? Math.round(pc)+"%" : ""}</i>`; }).join("")}</div>`; };
+  const lead = (k, fmt) => { const r = R.filter(x => x[k] != null).sort((a,b)=>b[k]-a[k])[0]; return r ? `${esc(LABEL[r.c])} <span style="color:var(--text-3)">${fmt(r[k])}</span>` : "–"; };
+  const ytAll = R.reduce((a,r)=>a+(r.v7||0),0), igAll = R.reduce((a,r)=>a+(r.igv||0),0);
+  const bestReel = R.filter(r=>r.best).sort((a,b)=>b.best.views-a.best.views)[0];
+  return `<h2>⚖️ Sab channels: compare <span class="h2-sub">YouTube + Instagram ek saath · 👑 = sabse aage</span></h2>
+    <div class="card">
+      <div class="legend">${R.map(r=>`<span><i class="sw" style="background:${COLOR[r.c]}"></i>${esc(LABEL[r.c])}${r.yt?"":" (sirf Insta)"}</span>`).join("")}</div>
+      ${table}
+      ${share("ytv","YouTube kul views: kiska kitna hissa")}${share("igv","Instagram views (30 din): kiska kitna hissa")}${share("igf","Instagram followers: kiska kitna hissa")}
+      <div class="wins">
+        <div class="win">Sabse zyada YT subs<b>${lead("subs", kfmt)}</b></div>
+        <div class="win">Insta pe sabse aage<b>${lead("igv", v=>kfmt(v)+"/30d")}</b></div>
+        <div class="win">Sabse achhi engagement<b>${lead("er", v=>v.toFixed(1)+"%")}</b></div>
+        <div class="win">Platform<b>${igAll && ytAll ? (igAll/30 > ytAll/7 ? "📸 Insta roz zyada views deta" : "▶️ YouTube roz zyada views deta") : "–"}</b><span>roz ~${kfmt(Math.round(igAll/30))} Insta vs ~${kfmt(Math.round(ytAll/7))} YT</span></div>
+        ${bestReel ? `<a class="win" href="${esc(bestReel.best.permalink||"#")}" target="_blank" rel="noopener">Sabse hit reel (${esc(LABEL[bestReel.c])})<b>${kfmt(bestReel.best.views)} views</b><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((bestReel.best.caption||"").split("\n")[0])}</span></a>` : ""}
+      </div>
+      <div class="muted" style="font-size:11px;margin-top:8px">Table ko side mein swipe karo → · Kisi number pe ungli rakho = poora number</div>
+    </div>`;
+}
+function igAccCard(c, g){
+  const im = igMetrics(g), M = [...(g.media||[])].filter(m=>m.views!=null).sort((a,b)=>String(a.at||"").localeCompare(String(b.at||""))).slice(-16), mx = Math.max(1, ...M.map(m=>m.views));
+  return `<div class="iga" style="--c:${COLOR[c]}">
+    <div class="iga-h"><b><i class="sw" style="background:${COLOR[c]};margin-right:6px"></i>${esc(LABEL[c])}</b>${g.username ? `<a href="https://instagram.com/${esc(g.username)}" target="_blank" rel="noopener">@${esc(g.username)} ↗</a>` : ""}</div>
+    <div class="iga-k"><div><b>${kfmt(g.followers)}</b><span>followers</span></div><div><b>${kfmt(g.views30)}</b><span>views/30d</span></div><div><b>${kfmt(g.reach30)}</b><span>reach/30d</span></div><div><b>${im.er!=null?im.er.toFixed(1)+"%":"–"}</b><span>engagement</span></div></div>
+    ${M.length ? `<div class="rbars" role="img" aria-label="${esc(LABEL[c])}: aakhri ${M.length} reels ke views">${M.map(m=>`<a href="${esc(m.permalink||"#")}" target="_blank" rel="noopener" title="${esc((m.at||"").slice(0,10))} · ${nf(m.views)} views · ❤${nf(m.likes)} 💬${nf(m.comments)}\n${esc((m.caption||"").split("\n")[0].slice(0,80))}"><i style="height:${Math.max(3, m.views/mx*100)}%"></i></a>`).join("")}</div>
+    <div class="rbl"><span>purani</span><span>aakhri ${M.length} reels · avg ${kfmt(im.avg)}</span><span>nayi</span></div>` : `<div class="muted" style="font-size:12px">Abhi reels ka data nahi.</div>`}
+    ${im.best ? `<a class="best" href="${esc(im.best.permalink||"#")}" target="_blank" rel="noopener">🏆 <b>${kfmt(im.best.views)}</b><span>${esc((im.best.caption||"").split("\n")[0])}</span></a>` : ""}
+  </div>`;
+}
 function igSection(D){
   const igs = D.ig_stats || {}, IC = IGC(igs), api = IC.some(c => (igs[c]||{}).api);
   if (!api) return `<h2>📸 Instagram</h2><div class="card igcta"><b>Instagram</b><div class="muted">Followers/views abhi haath se (/igset). Meta API judte hi har reel ke views, reach aur likes yahan apne aap aayenge.</div>
@@ -935,7 +1024,7 @@ function igSection(D){
     <div class="muted" style="margin-top:10px">Numbers update: Telegram mein <b>/igset</b> (teeno ek line mein). Bot har hafte yaad dilayega.</div></div>`;
   const reels = IC.flatMap(c => ((igs[c]||{}).media || []).map(m => ({...m, ch:c}))).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0, 8);
   return `<h2>📸 Instagram <span class="h2-sub">${esc(Object.values(igs).map(x=>x.at).filter(Boolean).sort().pop() || "")}</span></h2>
-    <div class="igmini card">${IC.map(c => { const g = igs[c] || {}; return `<div><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}<b>${kfmt(g.followers)}</b><span>followers · ${kfmt(g.views30)} views/30d${g.reach30 != null ? " · reach "+kfmt(g.reach30) : ""}</span></div>`; }).join("")}</div>
+    <div class="igacc">${IC.filter(c => (igs[c]||{}).api).map(c => igAccCard(c, igs[c])).join("")}${IC.filter(c => !(igs[c]||{}).api).map(c => `<div class="iga" style="--c:${COLOR[c]}"><div class="iga-h"><b><i class="sw" style="background:${COLOR[c]};margin-right:6px"></i>${esc(LABEL[c])}</b></div><div class="muted" style="font-size:12px">Instagram abhi My HQ se juda nahi. Insta → Edit profile → Facebook Page jodo, phir My HQ → Instagram jodo (saare Pages tick).</div></div>`).join("")}</div>
     ${reels.length ? `<div class="trend">${reels.map(m => `<a class="tcard" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener" style="--c:${COLOR[m.ch]}"><div class="tthumb ig">${m.thumb ? `<img loading="lazy" onerror="this.remove()" src="${esc(m.thumb)}" alt="" referrerpolicy="no-referrer">` : ""}<span class="tbadge">${kfmt(m.views)} views</span></div><div class="ttitle">${esc((m.caption||"").split("\n")[0])}</div><div class="tmeta"><i class="sw" style="background:${COLOR[m.ch]}"></i>${LABEL[m.ch]} · ❤${kfmt(m.likes)} 💬${kfmt(m.comments)}</div></a>`).join("")}</div>` : ""}
     ${igAutoCard(D)}
     <button class="btn" style="width:100%;margin-top:10px" onclick="AP='ig';store('studio_ap',AP);go('analysis')">📸 Poora Instagram analysis →</button>`;
