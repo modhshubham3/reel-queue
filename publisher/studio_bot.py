@@ -890,7 +890,7 @@ def igapi_post_one(ch, r):
     """one row -> Instagram. -> (state, text). state: posted | skipped | pending | error"""
     rid = r["id"].strip(); cap, com = ig_text(r); handle = CH_HANDLE[ch]
     url = igapi_upload(r["_path"])
-    try: j = hq_ig({"action": "publish", "handle": handle, "video_url": url, "caption": cap, "comment": com}, timeout=120)
+    try: j = hq_ig({"action": "publish", "handle": handle, "channel": ch, "video_url": url, "caption": cap, "comment": com}, timeout=120)
     except Exception:
         try: hq_ig({"action": "discard", "video_url": url}, timeout=30)
         except Exception: pass
@@ -905,7 +905,7 @@ def igapi_finish_pending():
     st = igapi_state(); pend = st.get("pending", {}); changed = False
     for rid, p in list(pend.items()):
         try:
-            j = hq_ig({"action": "finish", "handle": CH_HANDLE[p["ch"]], "container": p["c"], "video_url": p["url"], "comment": p["com"]}, timeout=90)
+            j = hq_ig({"action": "finish", "handle": CH_HANDLE[p["ch"]], "channel": p["ch"], "container": p["c"], "video_url": p["url"], "comment": p["com"]}, timeout=90)
             if j.get("posted"): ig_mark([rid]); pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"📸 {CH_LABEL[p['ch']]}: reel post ho gayi ✅ ({rid})\n{j.get('permalink') or ''}")
             elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
         except Exception as e: log(f"igapi finish {rid}: {str(e)[:100]}")
