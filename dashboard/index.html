@@ -108,6 +108,10 @@ details summary{cursor:pointer;color:var(--text-2);font-size:13px}
 .vt td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}
 .vt tr.tot td{font-weight:800;border-bottom:0}
 .vt .na{color:var(--text-2)}
+.slots{display:grid;gap:0;padding:4px 14px}
+.slot{display:grid;grid-template-columns:48px 58px 1fr;gap:4px 8px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.slot:last-child{border-bottom:0}.slot b{font-variant-numeric:tabular-nums}.slot-p{color:var(--text-2);font-size:12px}
+.slot details{grid-column:3}.slot summary{font-size:12px}.slot-d{display:grid;gap:4px;margin-top:6px;font-size:12px}.slot-d a{color:var(--text)}
 .more{margin-top:14px}.more>summary{font-size:14px;padding:10px 0;font-weight:600}
 .hero{background:radial-gradient(120% 140% at 0% 0%,#1d3557 0%,#16213a 38%,#141821 70%);border:1px solid #263247;border-radius:20px;padding:18px 18px 12px;margin:2px 0 6px;overflow:hidden}
 .hero-hi{color:#b9c8e2;font-size:14px;margin-bottom:6px}
@@ -345,7 +349,7 @@ nav button{font-size:10px}
 </main>
 
 <nav>
-  <button data-t="home" class="on"><b>⌂</b>Home</button>
+  <button data-t="home" class="on"><b>⌂</b>Aaj</button>
   <button data-t="coach"><b>🧠</b>Coach</button>
   <button data-t="videos"><b>▶</b>Videos</button>
   <button data-t="analysis"><b>▥</b>Analysis</button>
@@ -648,7 +652,47 @@ function todo(D){
   if (pend.length) { const k = pend[0]; out.push({lvl:"info", ico:"⬆️", t:`Week ${k}: ${W[k].total - W[k].done} YouTube upload baaki`, s:"Check karo, phir upload. Post tab mein.", tab:"post"}); }
   return out.slice(0, 4);
 }
+/* ================= AAJ tab: 4 cheezein, bas. (1) laptop chalu? (2) views (3) aaj kya gaya (4) abhi upload ================= */
+function healthLine(D){
+  const v = D.version || {}, old = !v.sha || (LATEST && LATEST.sha && LATEST.sha !== v.sha);
+  const age = STATUS && STATUS.ts ? Date.now()/1000 - STATUS.ts : 1e9, off = laptopOff();
+  const [cls, ico, t, sub] = off ? ["bad","🔴","Laptop band hai", `Aakhri baar ${ago(STATUS && STATUS.ts)}. Jab tak laptop + bot on nahi, kuch upload nahi hoga.`]
+    : STATUS && STATUS.busy ? ["ok","🟡","Laptop kaam kar raha hai", esc((STATUS.job && STATUS.job.label) || "upload / numbers")]
+    : ["ok","🟢","Laptop chalu hai", `Numbers: ${esc(D.stats_at || "–")}`];
+  return `<div class="task task-${cls}"><span class="task-ico">${ico}</span><div class="task-txt"><b>${t}</b><span>${sub}</span></div>${old && !off ? `<button class="btn sm primary" onclick="if(confirm('Laptop bot ko naya version du? (~15 sec band)'))sendCmd('update','Bot update')">🔄 Bot update</button>` : `<button class="btn sm" onclick="sendCmd('stats','Naye numbers')">↻</button>`}</div>`;
+}
+function todayUploads(D){
+  const P = D.plan; if (!P || (!P.yt && !P.ig)) return "";
+  const now = new Date(), hm = now.getHours()*60 + now.getMinutes(), toM = t => +t.slice(0,2)*60 + +t.slice(3,5);
+  const today = P.day === now.toLocaleDateString("en-CA") || P.day === now.toISOString().slice(0,10);
+  const S = [];
+  if (P.yt) P.yt.slots.forEach(t => S.push({p:"yt", t, ran: today && (P.yt.done||[]).includes(t), on: P.yt.on, win: 240}));
+  if (P.ig) P.ig.slots.forEach(t => S.push({p:"ig", t, ran: today && (P.ig.ran||[]).includes(t), on: P.ig.on, win: 180}));
+  S.sort((a,b) => toM(a.t) - toM(b.t));
+  const rows = S.map((s, i) => {
+    const nxt = S.filter(x => x.p === s.p && toM(x.t) > toM(s.t)).map(x => toM(x.t))[0] ?? 1440;
+    const L = ((P[s.p]||{}).log || []).filter(x => toM(x.t) >= toM(s.t) - 5 && toM(x.t) < nxt);
+    const late = hm > toM(s.t) + s.win, name = s.p === "yt" ? "YouTube" : "Insta";
+    let ico, txt, det = "";
+    if (s.ran){
+      const why = ((P[s.p]||{}).runs || []).filter(x => toM(x.t) >= toM(s.t) - 5 && toM(x.t) < nxt).map(x => x.why || {});
+      const miss = (s.p === "yt" ? CH : []).filter(c => !L.some(x => x.ch === c)).map(c => { const w = why.map(x => x[c] || x["*"]).find(Boolean); return w ? `${LABEL[c]}: ${w}` : ""; }).filter(Boolean);
+      ico = L.length ? "✅" : "⚠️"; txt = L.length ? `${L.length} gayi: ${[...new Set(L.map(x => LABEL[x.ch] || x.ch))].join(", ")}` : "kuch nahi gaya";
+      det = L.map(x => `<a href="${s.p==="yt" && x.yt ? "https://youtube.com/shorts/"+esc(x.yt) : esc(x.url||"#")}" target="_blank" rel="noopener">${esc(LABEL[x.ch]||x.ch)} · ${esc(x.title)}</a>`).join("") + miss.map(m => `<span class="muted">✗ ${esc(m)}</span>`).join("");
+    } else if (!s.on){ ico = "⏸"; txt = "band hai"; }
+    else if (late){ ico = "💤"; txt = "chhoot gaya: laptop band tha. Videos agle slot mein jaayengi."; }
+    else if (hm >= toM(s.t)){ ico = "⏳"; txt = "abhi chal raha / chalega"; }
+    else { const m = toM(s.t) - hm; ico = "🕒"; txt = `${m >= 60 ? Math.floor(m/60)+"h " : ""}${m%60}m baad`; }
+    return `<div class="slot"><b>${s.t}</b><span class="slot-p">${name}</span><span class="slot-s">${ico} ${txt}</span>${det ? `<details><summary>dekho</summary><div class="slot-d">${det}</div></details>` : ""}</div>`;
+  }).join("");
+  return `<h2>📅 Aaj kya upload hua</h2><div class="card slots">${rows}</div>`;
+}
 function renderHome(el){
+  const D = DATA, t = document.createElement("div"); renderHomeOld(t);
+  el.innerHTML = `${healthLine(D)}${viewsTable(D)}${todayUploads(D)}${uploadNow(D)}
+    <details class="more"><summary>📦 Purana Home (charts, coach, trending) · jaldi "Seekho" tab mein jaayega</summary>${t.innerHTML}</details>`;
+}
+function renderHomeOld(el){
   const D = DATA, cs = D.channel_stats || {}, c = D.channels || {}, igs = D.ig_stats || {}, S = D.series || [];
   const d1 = Object.fromEntries(CH.map(ch => [ch, deltaSubs(ch, 86400)])), d7 = Object.fromEntries(CH.map(ch => [ch, deltaSubs(ch, 7*86400)]));
   const v24 = CH.reduce((a,ch)=>a + ((d1[ch]||{}).views || 0), 0), s7 = CH.reduce((a,ch)=>a + ((d7[ch]||{}).subs || 0), 0);
@@ -671,9 +715,7 @@ function renderHome(el){
       <div class="chc-foot"><span>${kfmt(s.views)} kul views</span><span>avg ${k.avg_views ?? "–"}/video</span><span>${nf(k.public)} public</span></div>
     </button>`;
   };
-  el.innerHTML = `${botCard(D)}
-    ${viewsTable(D)}
-    <details class="more"><summary>Aur details (plan, coach, trending, charts)</summary>
+  el.innerHTML = `
     <div class="hero">
       <div class="hero-hi">${hi}, boss 👋</div>
       <div class="hero-row">
@@ -698,7 +740,7 @@ function renderHome(el){
     <div class="chgrid">${CH.map(chCard).join("")}${ALLCH(D).filter(c=>!CH.includes(c)).map(igOnlyCard).join("")}</div>
     ${compareSection(D)}
     ${igSection(D)}
-    <div class="row" style="margin:14px 0 4px;gap:8px"><a class="btn" style="flex:1;text-align:center" href="studio.apk" download>📲 Studio APK</a><a class="btn" style="flex:1;text-align:center" href="${HUB_URL}" target="_blank" rel="noopener">◆ My HQ kholo ↗</a></div></details>`;
+    <div class="row" style="margin:14px 0 4px;gap:8px"><a class="btn" style="flex:1;text-align:center" href="studio.apk" download>📲 Studio APK</a><a class="btn" style="flex:1;text-align:center" href="${HUB_URL}" target="_blank" rel="noopener">◆ My HQ kholo ↗</a></div>`;
 }
 /* ================= COACH: khud analysis, ideas, earning roadmap, chat (free, tumhare data se) ================= */
 const SEV = {bad:["Problem","var(--critical)"], warn:["Dhyan do","var(--warning)"], good:["Chal raha hai","var(--good)"], info:["Info","var(--accent)"]};
@@ -1091,7 +1133,10 @@ function viewsTable(D){   // EK simple table: channel → YouTube views, Insta v
     ${R.map(r => `<tr><td><i class="sw" style="background:${COLOR[r.c]}"></i>${LABEL[r.c]}</td><td>${f(r.ytv)}</td><td>${f(r.igv)}</td><td><b>${kfmt((r.ytv||0)+(r.igv||0))}</b></td></tr>`).join("")}
     <tr class="tot"><td>Kul</td><td>${kfmt(yt)}</td><td>${kfmt(ig)}</td><td>${kfmt(yt+ig)}</td></tr></tbody></table>
     <div class="h2-sub" style="margin-top:6px">YouTube = ab tak ke kul views · Insta = pichhle 30 din · "–" = wahan channel nahi / juda nahi · ${esc(D.stats_at || "")}</div>
-    <h2>⚡ Abhi upload <span class="h2-sub">sirf us channel ki agli video</span></h2>
+`;
+}
+function uploadNow(D){
+  return `<h2>⚡ Abhi upload <span class="h2-sub">sirf us channel ki agli video</span></h2>
     <table class="vt"><tbody>${CH.map(c => { const ig = ((D.ig_stats||{})[c]||{}).api; return `<tr><td><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</td>
       <td><button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${c} 1','YouTube: ${LABEL[c]} 1 abhi')">▶ YouTube</button></td>
       <td>${ig ? `<button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${c} 1','Insta: ${LABEL[c]} 1 abhi')">📸 Insta</button>` : `<span class="na">Insta juda nahi</span>`}</td></tr>`; }).join("")}</tbody></table>
