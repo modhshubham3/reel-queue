@@ -390,6 +390,19 @@ def dash_data():
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
             "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
+def bpub(t, body, file=False):
+    """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
+    -> object with .status_code (200 = pahunch gaya)"""
+    try:
+        if os.environ.get("LAPTOP_IG_KEY"):
+            r = requests.post(f"{HQ_URL}/api/relay", json={"t": t, "body": body.decode("utf-8") if isinstance(body, bytes) else body},
+                              headers={"x-laptop-key": os.environ["LAPTOP_IG_KEY"]}, timeout=60)
+            if r.ok: return r
+            log(f"hq relay {r.status_code}: {r.text[:100]}")
+    except Exception as e: log(f"hq relay error: {str(e)[:100]}")
+    if file: return requests.put(f"{BRIDGE_HOST}/{t}", data=body, headers={"Filename": "data.json", "Cache": "yes", "Title": "studio-data"}, timeout=60)
+    return requests.post(f"{BRIDGE_HOST}/{t}", data=body, headers={"Cache": "yes"}, timeout=20)
+
 BRIDGE_ERR = {}
 def dash_check():
     """/dashcheck: run every dashboard step once and say which one breaks"""
@@ -397,6 +410,10 @@ def dash_check():
     for name, fn in (("status banana", bridge_status), ("data banana", dash_data)):
         try: body = json.dumps(fn(), ensure_ascii=False); out.append(f"✅ {name}: {len(body)//1024} KB")
         except Exception as e: out.append(f"❌ {name}: {type(e).__name__}: {str(e)[:200]}"); body = None
+    try:
+        r = requests.post(f"{HQ_URL}/api/relay", json={"t": f"{t}-ack", "body": json.dumps({"id": "check", "ok": True, "msg": "dashcheck"})}, headers={"x-laptop-key": igapi_key()}, timeout=30)
+        out.append(f"{'✅' if r.ok else '❌'} My HQ raasta (naya, ntfy limit se bacha): HTTP {r.status_code}" + ("" if r.ok else " → Telegram ke '🔗 Laptop ko ijazat do' button se HQ mein Haan dabao"))
+    except Exception as e: out.append(f"❌ My HQ tak nahi pahunch paaya: {str(e)[:150]}")
     try:
         r = requests.post(f"{BRIDGE_HOST}/{t}-status", data=json.dumps({"v": 1, "ts": int(time.time()), "check": True}).encode(), headers={"Cache": "yes"}, timeout=20)
         out.append(f"{'✅' if r.ok else '❌'} {BRIDGE_HOST} tak pahunch: HTTP {r.status_code} {'' if r.ok else r.text[:150]}")
@@ -415,7 +432,7 @@ def bridge_loop():
             if (busy.locked() and gap > 90) or (key != h_stat and gap > 120) or gap > 900:     # ntfy: 250 msg/din per IP, isliye kam
                 body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))
                 while len(body.encode("utf-8")) > 3900 and stt.get("report"): stt["report"] = stt["report"][:-200]; body = json.dumps(stt, ensure_ascii=False, separators=(",", ":"))   # ntfy allows 4096 bytes
-                rr = requests.post(f"{BRIDGE_HOST}/{topic}-status", data=body.encode("utf-8"), headers={"Cache": "yes", "Title": "studio-status"}, timeout=20); last_pub = time.time(); h_stat = key
+                rr = bpub(f"{topic}-status", body.encode("utf-8")); last_pub = time.time(); h_stat = key
                 if rr.status_code == 429: log("ntfy 429 on status: slowing down"); last_pub = time.time() + 300
             fast = busy.locked() or time.time() - last_cmd < 900
             if time.time() - last_data > (300 if fast else 1800):
@@ -423,8 +440,7 @@ def bridge_loop():
                 try:
                     dd = dash_data(); dkey = json.dumps({k: v for k, v in dd.items() if k not in ("ts", "at")}, sort_keys=True, default=str)
                     if dkey != h_data or time.time() - last_data_sent > 3600:
-                        rr = requests.put(f"{BRIDGE_HOST}/{topic}-data", data=json.dumps(dd, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-                                          headers={"Filename": "data.json", "Cache": "yes", "Title": "studio-data"}, timeout=60)
+                        rr = bpub(f"{topic}-data", json.dumps(dd, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), file=True)
                         if rr.status_code == 429: log("ntfy 429 on data: slowing down"); last_data = time.time() + 900
                         else: h_data = dkey; last_data_sent = time.time()
                 except Exception as e: log(f"dashboard data error: {str(e)[:100]}")
@@ -442,7 +458,7 @@ def bridge_loop():
                 if mid: seen.add(mid); BSEEN.write_text(json.dumps({"ids": sorted(seen)[-300:]}))
                 msg = "ok" if ok else "refused (signature, time, repeat or not on the safe list)"
                 log(f"bridge cmd {cmd[:40]}: {msg}")
-                try: requests.post(f"{BRIDGE_HOST}/{topic}-ack", data=json.dumps({"id": mid, "ok": ok, "msg": msg}).encode(), timeout=15)
+                try: bpub(f"{topic}-ack", json.dumps({"id": mid, "ok": ok, "msg": msg}).encode())
                 except Exception: pass
                 if ok:
                     last_cmd = time.time(); last_pub = 0.0; last_data = 0.0
