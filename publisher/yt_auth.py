@@ -16,7 +16,7 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 HERE = Path(__file__).resolve().parent
 SCOPES = ["https://www.googleapis.com/auth/youtube"]   # upload + edit (needed to add hashtags to existing videos)
 name = next((a for a in sys.argv[1:] if not a.startswith("--")), None)
-if not name: raise SystemExit("usage: python yt_auth.py <channel-name>   e.g. kahani | interview | gta")
+if not name: raise SystemExit("usage: python yt_auth.py <channel-name>   e.g. kahani | interview | gta | cricket")
 secret = HERE / "client_secret.json"
 if not secret.exists(): raise SystemExit("client_secret.json not found in this folder (see README).")
 flow = InstalledAppFlow.from_client_secrets_file(str(secret), SCOPES)

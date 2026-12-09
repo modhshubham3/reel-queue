@@ -137,8 +137,8 @@ def outbox_loop():
                 log(f"outbox sent: {job.name}")
         except Exception as e: log(f"outbox error: {e}")
         time.sleep(20)
-CHANNELS = ("interview", "kahani", "gta")
-CH_LABEL = {"interview": "Interview", "kahani": "Kahani", "gta": "GTA"}
+CHANNELS = ("interview", "kahani", "gta", "cricket")
+CH_LABEL = {"interview": "Interview", "kahani": "Kahani", "gta": "GTA", "cricket": "Cricket"}
 
 def qrows(path):
     p = Path(path)
@@ -184,8 +184,9 @@ def get_week(n):
 def get_week2(): get_week("2")
 
 # ---------------------------------------------------------------- Instagram MANUAL flow: pick channel + count -> video + caption + first comment -> you post -> tap Done
-IG_CTA = {"interview": "Follow @interview.chai for C# and SQL explained simply ☕", "kahani": "Roz ek nayi kahani 🌙 Follow @kahaniyon.wali.raat", "gta": "Follow @bawaalmoments for how games really work 🎮"}
+IG_CTA = {"cricket": "One cricket rule a day 🏏 Follow @beyondtheboundary15", "interview": "Follow @interview.chai for C# and SQL explained simply ☕", "kahani": "Roz ek nayi kahani 🌙 Follow @kahaniyon.wali.raat", "gta": "Follow @bawaalmoments for how games really work 🎮"}
 IG_ASK = {   # first-comment questions; one is picked per video from its id, so the same video always gets the same one
+    "cricket": ["OUT or NOT OUT? Comment A or B 👇", "Did you know this rule? Yes or No 👇", "Tag a friend who argues about cricket rules 🏏", "Which rule should we explain next? 👇"],
     "interview": ["Ye answer interview mein bolne se pehle pata tha? 1 likho agar haan, 2 agar nahi 👇", "Is topic ka agla video kaunsa chahiye? Comment mein likho 👇", "Save kar lo, interview se pehle ek baar dekh lena 📌", "Tumhare interview mein ye kabhi pucha gaya? Batao 👇"],
     "kahani": ["Is kahani se tumne kya seekha? Ek line mein comment karo 👇", "Ye kahani tumhe kisne sunayi thi? Dada, dadi, nana ya nani? 👇", "Agli kahani kaunsi chahiye? Naam likho 👇", "Kisi apne ko ye kahani bhejo jise sunna pasand ho 🌙"],
     "gta": ["Pata tha games mein ye aise hota hai? Haan ya Nahi 👇", "Agla kaunsa game trick samjhaun? Comment karo 👇", "Save kar lo, dost ko bhejo jo games ka shauqeen ho 🎮", "Sabse ajeeb game bug jo tumne dekha? Likho 👇"]}
@@ -927,7 +928,7 @@ def autoyt_loop():
 HQ_URL = os.environ.get("HQ_URL", "https://my-hq-kappa.vercel.app").rstrip("/")
 IGAPI = HERE / "igapi.json"
 IGAPI_SLOTS = [(13, 0), (19, 30)]
-CH_HANDLE = {"interview": "interview.chai", "kahani": "kahaniyon.wali.raat", "gta": "bawaalmoments"}
+CH_HANDLE = {"interview": "interview.chai", "kahani": "kahaniyon.wali.raat", "gta": "bawaalmoments", "cricket": "beyondtheboundary15"}
 def igapi_key():
     if not os.environ.get("LAPTOP_IG_KEY"):
         k = secrets.token_hex(24)
@@ -1198,7 +1199,7 @@ def _handle(text):
     elif cmd == "igset":     # Instagram numbers by hand until the Instagram API is connected:  /igset interview 51 14800   or all three:  /igset 51 14800 120 30000 9 900
         a = arg.split(); rows = []
         if len(a) == 3 and a[0].lower() in CHANNELS and a[1].isdigit() and a[2].isdigit(): rows = [(a[0].lower(), int(a[1]), int(a[2]))]
-        elif len(a) == 6 and all(x.isdigit() for x in a): rows = [(c, int(a[2 * i]), int(a[2 * i + 1])) for i, c in enumerate(CHANNELS)]
+        elif len(a) == 6 and all(x.isdigit() for x in a): rows = [(c, int(a[2 * i]), int(a[2 * i + 1])) for i, c in enumerate(CHANNELS[:3])]
         if rows:
             d = jload(HERE / "ig_stats.json"); now = int(time.time())
             for c, f, v in rows: d[c] = {**{k: x for k, x in (d.get(c) or {}).items() if k in ("media", "api")}, "followers": f, "views30": v, "at": datetime.now().strftime("%d %b"), "ts": now}

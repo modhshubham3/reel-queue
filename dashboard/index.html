@@ -16,7 +16,7 @@
   --bg:#121212; --surface-1:#191919; --surface-2:#222; --line:#2e2e2e; --grid:#2a2a2a;
   --text:#ededed; --text-2:#a8a8a8; --text-3:#7a7a7a;
   --accent:#338ced;
-  --s-interview:#338ced; --s-kahani:#e76624; --s-gta:#00a888;
+  --s-interview:#338ced; --s-kahani:#e76624; --s-gta:#00a888; --s-cricket:#d6455d;
   --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
   --r:14px;
 }
@@ -369,9 +369,9 @@ nav button{font-size:10px}
 
 <script>
 "use strict";
-const CH = ["interview","kahani","gta"];
-const LABEL = {interview:"Interview", kahani:"Kahani", gta:"GTA"};
-const COLOR = {interview:"var(--s-interview)", kahani:"var(--s-kahani)", gta:"var(--s-gta)"};
+const CH = ["interview","kahani","gta","cricket"];
+const LABEL = {interview:"Interview", kahani:"Kahani", gta:"GTA", cricket:"Cricket"};
+const COLOR = {interview:"var(--s-interview)", kahani:"var(--s-kahani)", gta:"var(--s-gta)", cricket:"var(--s-cricket)"};   // cricket #d6455d: dataviz validator pass (6 rang, dark)
 // Sirf-Instagram channels (YouTube nahi): My HQ mein juda ho tabhi dikhte hain
 const IGX = ["panda","twilight"]; Object.assign(LABEL, {panda:"Pandu & Pando", twilight:"Twilight"}); Object.assign(COLOR, {panda:"#c98f1e", twilight:"#7a5cff"});   // dataviz validator: dark surface pe 5 rang CVD-safe
 const IGC = g => [...CH, ...IGX.filter(c => ((g || (typeof DATA !== "undefined" && DATA && DATA.ig_stats) || {})[c] || {}).api)];
@@ -761,7 +761,8 @@ const etaTxt = d => d === 0 ? "✅ ho gaya" : d == null ? "is speed pe: kabhi na
 const IDEAS = {
   interview:["SQL ke 3 sawaal jo 90% freshers fail karte hain","'Apne baare mein batao' ka perfect 20-sec jawab","HR ne salary poochi: 1 line jo offer badha de","Resume ki 3 galtiyan jo turant reject karwati hain","Java vs Python: interview mein kya bolein","'Aapki weakness kya hai?' ka smart jawab"],
   kahani:["Birbal ki sabse chalak chaal: 60 sec","Panchatantra: 1 minute, 1 seekh","Raat ki darawni kahani: aakhri line pe twist","Tenali ne raja ko kaise bachaya","Lalach ka phal: dadi ki kahani","Ek seedhi si kahani jiska end koi guess na kar sake"],
-  gta:["GTA VI ke 3 leaks jo sach nikle","GTA mein sabse funny fail: 30 sec","Vice City vs GTA VI map: kitna bada?","Police se bachne ki 3 tricks","GTA ka sabse ajeeb glitch","GTA VI release date: ab tak kya pata hai"]};
+  gta:["GTA VI ke 3 leaks jo sach nikle","GTA mein sabse funny fail: 30 sec","Vice City vs GTA VI map: kitna bada?","Police se bachne ki 3 tricks","GTA ka sabse ajeeb glitch","GTA VI release date: ab tak kya pata hai"],
+  cricket:["Ball hits the helmet, then caught: OUT?","Bail moved but did not fall: OUT?","Stumped off a wide: OUT?","Run out on a no-ball: OUT?","Ball hits a helmet on the ground: 5 runs?","Bat breaks and hits the stumps: OUT?"]};
 function ideasFor(D, c){
   const V = (D.videos||[]).filter(v=>v.privacy==="public" && v.ch===c).sort((a,b)=>b.views-a.views).slice(0,2);
   const fromTop = V.filter(v=>v.views>0).map(v=>`Sequel: "${String(v.title).replace(/\s*\(?part\s*\d+\)?/i,"").slice(0,48)}" jaisa naya topic (ye ${nf(v.views)} views laaya)`);

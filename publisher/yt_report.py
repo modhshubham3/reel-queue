@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LABEL = {"interview": "Interview", "kahani": "Kahani", "gta": "GTA"}
+LABEL = {"interview": "Interview", "kahani": "Kahani", "gta": "GTA", "cricket": "Cricket"}
 MIN_AGE_DAYS = 3        # a video younger than this has not had its chance yet: left out of every average
 
 def jload(p):
@@ -41,7 +41,7 @@ def build():
     if not st.get("videos"): return "📈 Report: abhi YouTube ke numbers nahi aaye. Bot mein /stats bhejo (channel ka sign-in taaza hona chahiye: python yt_auth.py <channel>)."
     ts = st["ts"]; now = datetime.fromtimestamp(ts, timezone.utc); hist = history(); h1 = before(hist, ts, 20 * 3600); h7 = before(hist, ts, 6.5 * 86400)
     vids = list(st["videos"].values()); out = [f"📈 REPORT {st.get('at', '')} (YouTube ke asli numbers)"]
-    for ch in ("interview", "kahani", "gta"):
+    for ch in ("interview", "kahani", "gta", "cricket"):
         mine = [v for v in vids if v.get("ch") == ch]; pub = [v for v in mine if v["privacy"] == "public"]
         if not mine: continue
         cs = (st.get("channel_stats") or {}).get(ch, {}); a1 = ((h1 or {}).get("ch") or {}).get(ch); a7 = ((h7 or {}).get("ch") or {}).get(ch)

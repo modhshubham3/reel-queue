@@ -8,7 +8,7 @@
   python yt_publish.py queue.csv --now --per-channel 2   same, but only the next 2 videos per channel in this run
 
 queue.csv columns: id, channel, file, title, description, tags, publish_at, made_for_kids, synthetic
-  channel      = kahani | interview | gta   (needs tokens/yt_<channel>.json from yt_auth.py)
+  channel      = kahani | interview | gta | cricket   (needs tokens/yt_<channel>.json from yt_auth.py)
   publish_at   = 2026-11-23 19:30           (India time, IST). Must be in the future, otherwise YouTube publishes at once.
   tags         = comma separated.   made_for_kids = no (default) | yes.   synthetic = yes (default; AI voice/animation disclosure)
 Official YouTube Data API, videos.insert. Facts (checked on developers.google.com, 2026-11-21): status.publishAt works only when
@@ -24,7 +24,7 @@ for _s in (sys.stdout, sys.stderr):   # Windows consoles/pipes default to cp1252
 
 HERE = Path(__file__).resolve().parent
 IST = timezone(timedelta(hours=5, minutes=30))
-CATEGORY = {"kahani": "24", "interview": "27", "gta": "20"}  # Entertainment, Education, Gaming
+CATEGORY = {"kahani": "24", "interview": "27", "gta": "20", "cricket": "17"}  # Entertainment, Education, Gaming, Sports
 done_path = HERE / "uploaded.json"
 done = json.loads(done_path.read_text(encoding="utf-8-sig")) if done_path.exists() else {}
 

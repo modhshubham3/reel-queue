@@ -26,7 +26,7 @@ def main():
             except Exception: pub_cache[vid] = False
         return pub_cache[vid]
     print(f"TOTAL {3 * k}", flush=True)   # progress bar: up to k per channel
-    for ch in ("interview", "kahani", "gta"):
+    for ch in ("interview", "kahani", "gta", "cricket"):
         picked = []
         for r in rows:
             if r["channel"].strip() != ch or len(picked) >= k: continue
