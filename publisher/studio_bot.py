@@ -779,6 +779,12 @@ def remote_head():
         j = requests.get(GH_API, timeout=30).json()
         return j.get("sha"), (j.get("commit", {}).get("message", "").splitlines() or [""])[0][:200]
     except Exception: return None, ""
+def raw_changed():
+    """GitHub API fail ho to: GitHub wali studio_bot.py aur laptop wali alag hain?"""
+    try:
+        r = requests.get(f"{RAW}/publisher/studio_bot.py?t={int(time.time())}", timeout=60); r.raise_for_status()
+        return r.content.replace(b"\r\n", b"\n") != (HERE / "studio_bot.py").read_bytes().replace(b"\r\n", b"\n")
+    except Exception: return False
 def update(sha=None, msg="", auto=False):
     """download every bot file (pinned to one commit, so no CDN cache), refuse code that does not even compile, keep the old copy in .prev/, then restart"""
     ok = []; base = RAW
@@ -787,7 +793,7 @@ def update(sha=None, msg="", auto=False):
     got = {}
     for f in FILES:
         try:
-            r = requests.get(f"{base}/publisher/{f}", timeout=60); r.raise_for_status(); got[f] = r.content
+            r = requests.get(f"{base}/publisher/{f}" + ("" if base != RAW else f"?t={int(time.time())}"), timeout=60); r.raise_for_status(); got[f] = r.content
             if f.endswith(".py"): compile(r.content.decode("utf-8"), f, "exec")      # a broken file would crash-loop the bot: never install it
             ok.append(f)
         except SyntaxError as e: ok.append(f"{f} FAIL (code mein galti, install nahi kiya: line {e.lineno})")
@@ -822,7 +828,8 @@ def auto_update_loop():
             if missing and sha and time.time() - jload(HERE / "auto_update.json").get("heal", 0) > 3600:
                 a = jload(HERE / "auto_update.json"); a["heal"] = int(time.time()); (HERE / "auto_update.json").write_text(json.dumps(a), encoding="utf-8")
                 log(f"missing files {missing}: reinstalling"); heal = True
-            if sha and (heal or (cur and sha != cur)) and not jload(HERE / "auto_update.json").get("off"):
+            if not sha and raw_changed(): sha, msg = "", "GitHub API nahi mila, seedha file compare se"   # API blocked/rate-limited: compare the file itself
+            if sha is not None and (heal or not sha or (cur and sha != cur)) and not jload(HERE / "auto_update.json").get("off"):
                 if busy.acquire(blocking=False):
                     busy.release(); _tls.chat = CHAT; update(sha, msg, auto=True)
         except Exception as e: log(f"auto update error: {str(e)[:100]}")
@@ -838,7 +845,7 @@ def autoyt_once(manual=False):
         if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
         return False
     try:
-        _tls.chat = CHAT; ok = 0; lines = []; probs = []
+        _tls.chat = CHAT; ok = 0; lines = []; probs = []; why = []; tail = []
         JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
         qs = [WEEKS[n][1] for n in sorted(WEEKS, key=int)]
         p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", "1", "--daily", "2"], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
@@ -850,10 +857,13 @@ def autoyt_once(manual=False):
                 JOB.update({"n": ok, "ok": ok, "last": l.strip()[:120]})
             elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs)
             elif l.startswith(("public", "upload")): JOB["last"] = l.strip()[:120]
+            elif l.startswith("skip"): why.append("• " + l[4:].strip()[:150])
+            elif l.strip(): tail.append(l.strip()[:200]); del tail[:-4]
         p.wait()
+        if p.returncode and not ok: probs.append("⚠ yt_daily.py ruk gaya:\n" + "\n".join(tail))
         if ok or probs or manual:
             msg = (f"▶️ YouTube: {ok} video PUBLIC ho gayi (YouTube se check kiya) ✅" if ok else "▶️ YouTube: is baar koi nayi video public nahi hui.")
-            send(msg + ("\n\n" + "\n".join(lines) if lines else "") + ("\n\n" + "\n".join(probs[:6]) if probs else ""), [[("📊 Status", "/status"), b_menu()[0]]])
+            send(msg + ("\n\n" + "\n".join(lines) if lines else "") + ("\n\n" + "\n".join(probs[:6]) if probs else "") + ("\n\nKyun:\n" + "\n".join(why[:8]) if why and not ok else ""), [[("📊 Status", "/status"), b_menu()[0]]])
         if ok:
             try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             except Exception: pass
