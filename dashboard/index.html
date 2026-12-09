@@ -883,7 +883,7 @@ function homeKpis(D, s7){
   return `<div class="kpis" style="margin-top:12px">
     <div class="kpi" style="--k:#ff4d4d"><i>▶️</i>${N(subs)}<span>YouTube subs ${s7 ? `<b class="${s7>0?"up":"bad-t"}" style="font-size:12px">${sgn(s7)} /7d</b>` : ""}</span></div>
     <div class="kpi" style="--k:#e1306c"><i>📸</i>${igf ? N(igf) : "<b>–</b>"}<span>Insta followers</span></div>
-    <div class="kpi" style="--k:var(--good)"><i>🌍</i>${N(live)}<span>videos live · ${nf(sch)} scheduled</span></div>
+    <div class="kpi" style="--k:var(--good)"><i>🌍</i>${N(live)}<span>videos public</span></div>
     <div class="kpi" style="--k:#7a5cff"><i>🚀</i>${N(r.days)}<span>din ka content ready</span></div>
   </div>`;
 }
@@ -915,13 +915,14 @@ function milestones(D){
     ${pbar(Math.min(best,1000), 1000, "linear-gradient(90deg,#fbb315,#ff6fb5)", "")}
     <div class="muted" style="font-size:12px">Sab channels mila ke ${nf(total)} subs. YouTube Shorts monetization: 1,000 subs + 90 din mein 1 crore Shorts views.</div></div></div>`;
 }
+const pubN = D => (D.videos||[]).filter(v => v.privacy === "public").length;
 function runwayMini(D){
   const r = runwayInfo(D), ap = D.autopilot || {}; if (!r.made) return "";
   return `<div class="runway" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:flex-end">
-      <div><div class="lbl">🚀 Content runway</div><div class="big2" style="font-size:32px">${N(r.days)} <span style="font-size:15px;font-weight:600">din</span></div><div class="lbl">till ${fdate(r.last)} · YouTube scheduled till ${fdate(r.yt)}</div></div>
-      <div style="text-align:right"><div class="lbl">🤖 Autopilot</div><b style="font-size:18px;color:${ap.on?"#5fd572":"#fbc84a"}">${ap.on?"ON":"OFF"}</b><div class="lbl">${ap.at ? "last: "+esc(ap.at.slice(5))+" · "+(ap.ok||0)+" upload" : "roz ~9:10"}</div></div></div>
-    <div class="tl"><i style="left:0;width:100%;background:linear-gradient(90deg,rgba(122,92,255,.35),rgba(231,102,36,.35))"></i><i style="left:0;width:${r.days ? Math.min(100, Math.round(r.ytDays/r.days*100)) : 0}%;background:linear-gradient(90deg,#7a5cff,#ff6fb5);animation:grow 1.3s cubic-bezier(.2,.7,.2,1) both"></i></div>
-    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="lbl">${nf(r.up)} / ${nf(r.made)} YouTube pe</span><div class="row"><button class="mini" onclick="sendCmd('autopilot now','Autopilot: abhi upload')">⚡ Abhi upload</button><button class="mini" onclick="sendCmd('autopilot ${ap.on?"off":"on"}','Autopilot ${ap.on?"off":"on"}')">${ap.on?"Band karo":"Chalu karo"}</button></div></div></div>`;
+      <div><div class="lbl">🚀 Content runway</div><div class="big2" style="font-size:32px">${N(r.days)} <span style="font-size:15px;font-weight:600">din</span></div><div class="lbl">ka content bana hua hai</div></div>
+      <div style="text-align:right"><div class="lbl">🤖 Autopilot</div><b style="font-size:18px;color:${ap.on?"#5fd572":"#fbc84a"}">${ap.on?"ON":"OFF"}</b><div class="lbl">${ap.at ? "last: "+esc(ap.at.slice(5))+" · "+(ap.ok||0)+" public" : "roz 10:00 + 18:00"}</div></div></div>
+    <div class="tl" title="${nf(pubN(D))} / ${nf(r.made)} public"><i style="left:0;width:100%;background:linear-gradient(90deg,rgba(122,92,255,.35),rgba(231,102,36,.35))"></i><i style="left:0;width:${r.made ? Math.min(100, Math.round(pubN(D)/r.made*100)) : 0}%;background:linear-gradient(90deg,#7a5cff,#ff6fb5);animation:grow 1.3s cubic-bezier(.2,.7,.2,1) both"></i></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="lbl">${nf(pubN(D))} / ${nf(r.made)} public · roz har channel 2</span><div class="row"><button class="mini" onclick="sendCmd('autopilot now','Autopilot: abhi public')">⚡ Abhi public</button><button class="mini" onclick="sendCmd('autopilot ${ap.on?"off":"on"}','Autopilot ${ap.on?"off":"on"}')">${ap.on?"Band karo":"Chalu karo"}</button></div></div></div>`;
 }
 // busy = from the fresh status (sent every ~2 min), not from the data file (which can be hours old)
 
@@ -1154,7 +1155,7 @@ function vrow2(v, i, top){
     <div class="n" style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700">${nf(v.views)}<small style="display:block;font-weight:500;font-size:12px" class="${v.d24>0?"up":"muted"}">${v.d24>0?"+"+nf(v.d24)+" /24h":"–"}</small></div></div>`;
 }
 function renderVideos(el){
-  let vs = [...(DATA.videos||[])];
+  let vs = (DATA.videos||[]).filter(v => v.privacy === "public");   // sirf public: schedule/private kabhi nahi dikhate
   if (VF.ch !== "all") vs = vs.filter(v=>v.ch===VF.ch);
   if (VF.q) { const q = VF.q.toLowerCase(); vs = vs.filter(v=>(v.title+" "+v.id).toLowerCase().includes(q)); }
   const key = {views:v=>-v.views, d24:v=>-v.d24, d7:v=>-v.d7, new:v=>-Date.parse((v.published||"1970-01-01")+"Z"), likes:v=>-(v.likes+v.comments*3)}[VF.sort];
@@ -1294,11 +1295,11 @@ function renderPost(el){
       <div class="lbl">🚀 Content runway</div>
       <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:6px">
         <div><div class="big2">${N(daysReady)} <span style="font-size:18px;font-weight:600">din</span></div><div class="lbl">ka content bana hua hai (till ${fdate(lastDate)})</div></div>
-        <div style="text-align:right"><div style="font-size:22px;font-weight:800">${N(onYT)}<span style="color:#b5a9cf;font-size:14px;font-weight:500"> / ${nf(made)}</span></div><div class="lbl">YouTube pe pahuch gaye</div></div>
+        <div style="text-align:right"><div style="font-size:22px;font-weight:800">${N(pubN(DATA))}<span style="color:#b5a9cf;font-size:14px;font-weight:500"> / ${nf(made)}</span></div><div class="lbl">YouTube pe public</div></div>
       </div>
-      <div class="tl"><i style="left:0;width:100%;background:linear-gradient(90deg,rgba(122,92,255,.35),rgba(231,102,36,.35))"></i><i class="grow" style="left:0;width:${Math.min(100, Math.round(daysYT/span*100))}%;background:linear-gradient(90deg,#7a5cff,#ff6fb5);animation:grow 1.3s cubic-bezier(.2,.7,.2,1) both"></i></div>
-      <div class="tl-l"><span>Aaj</span><span>YouTube scheduled till ${fdate(ytDate)}</span><span>${fdate(lastDate)}</span></div>
-      <div class="row" style="margin-top:10px;justify-content:space-between"><span class="lbl">🤖 Autopilot ${ap.on ? "ON · roz subah ~9:10 khud upload" : "OFF"}</span><button class="mini" onclick="sendCmd('autopilot now','Autopilot: abhi upload')">⚡ Abhi chalao</button></div>
+      <div class="tl"><i style="left:0;width:100%;background:linear-gradient(90deg,rgba(122,92,255,.35),rgba(231,102,36,.35))"></i><i class="grow" style="left:0;width:${made ? Math.min(100, Math.round(pubN(DATA)/made*100)) : 0}%;background:linear-gradient(90deg,#7a5cff,#ff6fb5);animation:grow 1.3s cubic-bezier(.2,.7,.2,1) both"></i></div>
+      <div class="tl-l"><span>0</span><span>public ho gaye</span><span>${nf(made)}</span></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between"><span class="lbl">🤖 Autopilot ${ap.on ? "ON · roz 10:00 + 18:00, har channel 1 video seedha PUBLIC" : "OFF"}</span><button class="mini" onclick="sendCmd('autopilot now','Autopilot: abhi public')">⚡ Abhi chalao</button></div>
     </div>`;
   const pipe = `<div class="pipe">${CH.map(c=>{ const [y,t] = per(c), g = ig[c] || {}, posted = g.ig || 0, left = g.left || 0;
       return `<div class="prow" style="--c:${COLOR[c]}">${ring(y, t, COLOR[c], 58)}
@@ -1310,16 +1311,15 @@ function renderPost(el){
   const wk = k => { const w = W[k], pct = Math.round(w.done/Math.max(w.total,1)*100);
     const wv = VV.filter(v => String(v.week).replace(/\D/g,"") === String(k)), nPub = wv.filter(v => v.privacy === "public").length, nSch = wv.length - nPub;
     const allLive = w.done >= w.total && nSch === 0 && nPub >= w.total;
-    const stt = allLive ? `<span class="st st-done">🌍 Sab public</span>` : w.done >= w.total ? `<span class="st st-todo">🕒 Upload ho gaye · ${nSch || "kuch"} scheduled</span>` : (w.to && w.to < today) ? `<span class="st st-old">🕒 Purani dates → nayi date milegi</span>` : `<span class="st st-todo">⏳ ${w.total-w.done} baaki</span>`;
+    const stt = allLive ? `<span class="st st-done">🌍 Sab public</span>` : `<span class="st st-todo">⏳ ${Math.max(0, w.total - nPub)} public hona baaki</span>`;
     return `<div class="card week"><div class="wk">${ring(w.done, w.total, w.done>=w.total?"var(--good)":"var(--accent)", 52)}<div style="display:grid;gap:3px;min-width:0"><div class="top"><b>${esc(w.name)}</b><span class="muted">${w.done}/${w.total}</span></div>
-      <div class="wk-dates">📅 ${w.from ? fdate(w.from)+" – "+fdate(w.to) : "–"} &nbsp; ${stt}</div></div></div>
-      ${pbar(w.done, w.total, "", "YouTube pe upload")}
-      ${wv.length ? pbar(nPub, w.total, "var(--good)", "Public ho gaye") : ""}
+      <div class="wk-dates">${stt}</div></div></div>
+      ${pbar(nPub, w.total, "var(--good)", "Public ho gaye")}
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span><i class="sw" style="display:inline-block;background:${COLOR[c]||"var(--text-3)"}"></i> ${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
-      ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">YouTube pe upload</button></div>` : ""}
-      ${wv.length ? `<div class="muted" style="font-size:12px">🌍 ${nPub} public · 🕒 ${nSch} scheduled (apni date pe khud public honge)</div>` : ""}
+      ${w.done < w.total ? `<div class="row" style="margin-top:6px"><button class="btn" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Check (kuch upload nahi)</button><button class="btn primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">▶ Abhi public (2/channel)</button></div>` : ""}
+      ${wv.length ? `<div class="muted" style="font-size:12px">🌍 ${nPub} public · ⏳ ${Math.max(0, w.total - nPub)} baaki (autopilot roz har channel 2 public karega)</div>` : ""}
       ${allLive ? "" : laptopOff() ? `<div class="muted warn-t" style="font-size:12px;margin-top:6px">💤 Laptop ${ago(STATUS && STATUS.ts)} se band hai: public karne wale button tabhi chalenge jab laptop on ho. Abhi chahiye to Telegram mein karo.</div>` : `<div class="row" style="margin-top:6px"><button class="btn" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">⚡ 1 aur public (har channel)</button><button class="btn" ${isBusy()?"disabled":""} onclick="goPublicAll('${k}')">🚀 Saare public</button></div>`}
-      ${YTLIVE._at && wv.length ? `<div class="muted" style="font-size:11px">✓ Public/scheduled YouTube se seedha check kiya: ${ago(YTLIVE._at/1000)}</div>` : ""}</div>`; };
+      ${YTLIVE._at && wv.length ? `<div class="muted" style="font-size:11px">✓ Public YouTube se seedha check kiya: ${ago(YTLIVE._at/1000)}</div>` : ""}</div>`; };
   const isLive = k => { const w = W[k], wv = VV.filter(v => String(v.week).replace(/\D/g,"") === String(k)), nPub = wv.filter(v => v.privacy === "public").length; return w.done >= w.total && nPub >= w.total && wv.length === nPub; };
   const notLive = done.filter(k => !isLive(k)), live = done.filter(isLive);
   el.innerHTML = `
@@ -1328,24 +1328,24 @@ function renderPost(el){
     ${runway}
     <h2>Channel pipeline</h2>
     ${pipe}
-    ${notLive.length ? `<h2>⚡ Public hona baaki <span class="h2-sub">upload ho gaye, abhi scheduled</span></h2>${notLive.map(wk).join("")}` : ""}
-    <h2>YouTube: upload baaki</h2>
+    ${notLive.length ? `<h2>⚡ Public hona baaki <span class="h2-sub">autopilot roz har channel 2 public karega</span></h2>${notLive.map(wk).join("")}` : ""}
+    <h2>YouTube: public hona baaki</h2>
     ${pending.length ? pending.map(wk).join("") : `<div class="card empty">Sab weeks YouTube par ja chuke ✅</div>`}
-    <div class="muted" style="margin:-4px 0 10px">YouTube ek din mein ~6 upload deta hai (quota). Limit aaye to kal dobara dabao: jo ja chuke wo dobara nahi jayenge.</div>
+    <div class="muted" style="margin:-4px 0 10px">Naya niyam: koi schedule nahi. Har video seedha PUBLIC, har channel roz max 2 (10:00 + 18:00 apne aap). ✅ tabhi aata hai jab YouTube pe sach mein public dikhe.</div>
     <div class="muted" style="margin:0 0 10px">📲 Instagram: "3 bhejo" dabao → video + caption Telegram pe aayenge → Instagram pe post karo → Telegram mein "Post kar diya".</div>
     <details><summary>🌍 Poore public weeks (${live.length})</summary>${live.map(wk).join("")}</details>`;
 }
 function confirmUpload(k){
   const w = DATA.weeks[k], left = w.total - w.done;
-  ask(`${w.name}: YouTube upload`, `${left} video baaki hain. Jo abhi YouTube par nahi gaye wo schedule ke saath upload honge (quota ~6/din). Telegram aur Log mein progress dikhegi.`, ()=>sendCmd(w.upload, `${w.name} upload`));
+  ask(`${w.name}: YouTube upload`, `${left} video baaki hain. Har channel ki agli 2 video abhi SEEDHA PUBLIC hongi (koi schedule nahi). Aaj ke 2 pehle ho chuke to kal. ✅ tabhi aayega jab YouTube pe public dikhe.`, ()=>sendCmd(w.upload, `${w.name} upload`));
 }
 function goPublic(k){
   const w = (DATA.weeks||{})[k] || {name:"Week "+k};
-  ask("⚡ Abhi public?", `${w.name}: har channel (Interview, Kahani, GTA) ka AGLA 1 video abhi public hoga. Jo schedule pe tha wo turant live, jo upload nahi hua wo upload hoke live. Ye wapas nahi hota. Ek saath bahut saare public karna reach kharab karta hai: roz 1 hi dabao.`, () => sendCmd(`ytgo ${k} 1`, `${w.name}: abhi public`));
+  ask("⚡ Abhi public?", `${w.name}: har channel (Interview, Kahani, GTA) ka AGLA 1 video abhi public hoga. Jo upload ho chuka wo turant live, jo nahi hua wo upload hoke live. Ye wapas nahi hota. Ek saath bahut saare public karna reach kharab karta hai: roz 1 hi dabao.`, () => sendCmd(`ytgo ${k} 1`, `${w.name}: abhi public`));
 }
 function goPublicAll(k){
   const w = (DATA.weeks||{})[k] || {name:"Week "+k}, per = Math.max(1, ...Object.values(w.per||{}).map(x => x[1] || 0));
-  ask("🚀 Saare public?", `${w.name}: is week ke SAARE videos (har channel ke ${per} tak) abhi public honge. Jo upload nahi hue wo bhi upload hoke live (YouTube limit ~6/din lag sakti hai). Wapas nahi hota.\n\n⚠ Sach: ek din mein ek channel pe bahut Shorts daalne se har video ki reach kam ho jati hai. Schedule isi liye tha.`, () => sendCmd(`ytgo ${k} ${Math.min(99, per)}`, `${w.name}: saare public`));
+  ask("🚀 Saare public?", `${w.name}: is week ke SAARE videos (har channel ke ${per} tak) abhi public honge. Jo upload nahi hue wo bhi upload hoke live (YouTube limit ~6/din lag sakti hai). Wapas nahi hota.\n\n⚠ Sach: ek din mein ek channel pe bahut Shorts daalne se har video ki reach kam ho jati hai. Isliye autopilot roz har channel sirf 2 public karta hai.`, () => sendCmd(`ytgo ${k} ${Math.min(99, per)}`, `${w.name}: saare public`));
 }
 function ask(title, text, yes){ const d=$("#confirmDlg"); $("#cfTitle").textContent=title; $("#cfText").textContent=text; $("#cfYes").onclick=()=>{d.close(); yes();}; $("#cfNo").onclick=()=>d.close(); d.showModal(); }
 

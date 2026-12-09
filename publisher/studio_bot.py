@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -584,7 +584,7 @@ def run(cmd, label):
             if limit or held: bits.append(f"⚠ {limit + held} video LIMIT ki wajah se NAHI gaye: abhi bhi baaki hain. Kal dobara dabao.")
             if fail: bits.append(f"{fail} fail ❌ (upar ka message dekho)")
             bad = fail or ((limit or held) and not (ok or pub))
-            if cmd and cmd[0] in ("yt_publish.py", "yt_go_public.py", "yt_make_public.py") and "--dry-run" not in cmd and (ok or pub or skip):
+            if cmd and cmd[0] in ("yt_publish.py", "yt_daily.py", "yt_go_public.py", "yt_make_public.py") and "--dry-run" not in cmd and (ok or pub or skip):
                 JOB.update({"label": "YouTube se naye numbers la raha hoon (public/scheduled)", "n": 0, "total": None, "last": ""})
                 try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                 except Exception as e: log(f"stats after job: {str(e)[:100]}")
@@ -606,39 +606,39 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
     "yttest": (True, ["yt_publish.py", Q, "--only", "i1"], "YouTube test (i1)"),
     "ytupload": (True, ["yt_publish.py", Q], "YouTube Week 1 upload"),
     "yt2check": (False, ["yt_publish.py", Q2, "--dry-run"], "YouTube Week 2 check"),
-    "yt2upload": (True, ["yt_publish.py", Q2], "YouTube Week 2 upload (schedule ke saath)"),
+    "yt2upload": (True, ["yt_publish.py", Q2], "YouTube Week 2 → seedha PUBLIC (max 2 roz)"),
     "yt3check": (False, ["yt_publish.py", Q3, "--dry-run"], "YouTube Week 3 check"),
-    "yt3upload": (True, ["yt_publish.py", Q3], "YouTube Week 3 upload (schedule ke saath)"),
+    "yt3upload": (True, ["yt_publish.py", Q3], "YouTube Week 3 → seedha PUBLIC (max 2 roz)"),
     "yt4check": (False, ["yt_publish.py", Q4, "--dry-run"], "YouTube Week 4 check"),
-    "yt4upload": (True, ["yt_publish.py", Q4], "YouTube Week 4 upload (schedule ke saath)"),
+    "yt4upload": (True, ["yt_publish.py", Q4], "YouTube Week 4 → seedha PUBLIC (max 2 roz)"),
     "yt5check": (False, ["yt_publish.py", Q5, "--dry-run"], "YouTube Week 5 check"),
-    "yt5upload": (True, ["yt_publish.py", Q5], "YouTube Week 5 upload (schedule ke saath)"),
+    "yt5upload": (True, ["yt_publish.py", Q5], "YouTube Week 5 → seedha PUBLIC (max 2 roz)"),
     "yt6check": (False, ["yt_publish.py", Q6, "--dry-run"], "YouTube Week 6 check"),
-    "yt6upload": (True, ["yt_publish.py", Q6], "YouTube Week 6 upload (schedule ke saath)"),
+    "yt6upload": (True, ["yt_publish.py", Q6], "YouTube Week 6 → seedha PUBLIC (max 2 roz)"),
     "yt7check": (False, ["yt_publish.py", Q7, "--dry-run"], "YouTube Week 7 check"),
-    "yt7upload": (True, ["yt_publish.py", Q7], "YouTube Week 7 upload (schedule ke saath)"),
+    "yt7upload": (True, ["yt_publish.py", Q7], "YouTube Week 7 → seedha PUBLIC (max 2 roz)"),
     "yt8check": (False, ["yt_publish.py", Q8, "--dry-run"], "YouTube Week 8 check"),
-    "yt8upload": (True, ["yt_publish.py", Q8], "YouTube Week 8 upload (schedule ke saath)"),
+    "yt8upload": (True, ["yt_publish.py", Q8], "YouTube Week 8 → seedha PUBLIC (max 2 roz)"),
     "yt9check": (False, ["yt_publish.py", Q9, "--dry-run"], "YouTube Week 9 check"),
-    "yt9upload": (True, ["yt_publish.py", Q9], "YouTube Week 9 upload (schedule ke saath)"),
+    "yt9upload": (True, ["yt_publish.py", Q9], "YouTube Week 9 → seedha PUBLIC (max 2 roz)"),
     "yt10check": (False, ["yt_publish.py", Q10, "--dry-run"], "YouTube Week 10 check"),
-    "yt10upload": (True, ["yt_publish.py", Q10], "YouTube Week 10 upload (schedule ke saath)"),
+    "yt10upload": (True, ["yt_publish.py", Q10], "YouTube Week 10 → seedha PUBLIC (max 2 roz)"),
     "yt11check": (False, ["yt_publish.py", Q11, "--dry-run"], "YouTube Week 11 check"),
-    "yt11upload": (True, ["yt_publish.py", Q11], "YouTube Week 11 upload (schedule ke saath)"),
+    "yt11upload": (True, ["yt_publish.py", Q11], "YouTube Week 11 → seedha PUBLIC (max 2 roz)"),
     "yt12check": (False, ["yt_publish.py", Q12, "--dry-run"], "YouTube Week 12 check"),
-    "yt12upload": (True, ["yt_publish.py", Q12], "YouTube Week 12 upload (schedule ke saath)"),
+    "yt12upload": (True, ["yt_publish.py", Q12], "YouTube Week 12 → seedha PUBLIC (max 2 roz)"),
     "yt13check": (False, ["yt_publish.py", Q13, "--dry-run"], "YouTube Week 13 check"),
-    "yt13upload": (True, ["yt_publish.py", Q13], "YouTube Week 13 upload (schedule ke saath)"),
+    "yt13upload": (True, ["yt_publish.py", Q13], "YouTube Week 13 → seedha PUBLIC (max 2 roz)"),
     "yt14check": (False, ["yt_publish.py", Q14, "--dry-run"], "YouTube Week 14 check"),
-    "yt14upload": (True, ["yt_publish.py", Q14], "YouTube Week 14 upload (schedule ke saath)"),
+    "yt14upload": (True, ["yt_publish.py", Q14], "YouTube Week 14 → seedha PUBLIC (max 2 roz)"),
     "yt15check": (False, ["yt_publish.py", Q15, "--dry-run"], "YouTube Week 15 check"),
-    "yt15upload": (True, ["yt_publish.py", Q15], "YouTube Week 15 upload (schedule ke saath)"),
+    "yt15upload": (True, ["yt_publish.py", Q15], "YouTube Week 15 → seedha PUBLIC (max 2 roz)"),
     "yt16check": (False, ["yt_publish.py", Q16, "--dry-run"], "YouTube Week 16 check"),
-    "yt16upload": (True, ["yt_publish.py", Q16], "YouTube Week 16 upload (schedule ke saath)"),
+    "yt16upload": (True, ["yt_publish.py", Q16], "YouTube Week 16 → seedha PUBLIC (max 2 roz)"),
     "yt17check": (False, ["yt_publish.py", Q17, "--dry-run"], "YouTube Week 17 check"),
-    "yt17upload": (True, ["yt_publish.py", Q17], "YouTube Week 17 upload (schedule ke saath)"),
+    "yt17upload": (True, ["yt_publish.py", Q17], "YouTube Week 17 → seedha PUBLIC (max 2 roz)"),
     "yt18check": (False, ["yt_publish.py", Q18, "--dry-run"], "YouTube Week 18 check"),
-    "yt18upload": (True, ["yt_publish.py", Q18], "YouTube Week 18 upload (schedule ke saath)"),
+    "yt18upload": (True, ["yt_publish.py", Q18], "YouTube Week 18 → seedha PUBLIC (max 2 roz)"),
     "stats": (False, ["yt_stats.py"], "YouTube numbers (views, likes, comments)"),
     "ythash": (True, ["yt_hashtags.py", Q], "YouTube: purane videos mein hashtags"),
     "igcheck": (False, ["ig_publish.py", M, "--dry-run"], "Instagram check"),
@@ -649,30 +649,34 @@ ACTIONS = {  # name -> (needs confirm, argv, label)
 }
 for _n, (_lbl, _q) in WEEKS.items():   # check/upload buttons for weeks added only as folders
     ACTIONS.setdefault(f"yt{_n}check", (False, ["yt_publish.py", _q, "--dry-run"], f"YouTube {_lbl} check"))
-    ACTIONS.setdefault(f"yt{_n}upload", (True, ["yt_publish.py", _q], f"YouTube {_lbl} upload (schedule ke saath)"))
+    ACTIONS.setdefault(f"yt{_n}upload", (True, ["yt_publish.py", _q], f"YouTube {_lbl} → seedha PUBLIC (max 2 roz)"))
 # old weeks: a video whose date has passed gets a new free date (21:00) instead of going public at once
 for _k, (_c, _a, _l) in list(ACTIONS.items()):
     if re.fullmatch(r"yt\d*(upload|check)", _k) and _a[0] == "yt_publish.py" and "--redate-past" not in _a: ACTIONS[_k] = (_c, _a + ["--redate-past"], _l)
+# NAYA NIYAM (owner): koi schedule nahi. "upload" = us week ki agli videos SEEDHA PUBLIC, har channel max 2 roz, public pakka hone pe hi ✅
+for _k, (_c, _a, _l) in list(ACTIONS.items()):
+    if re.fullmatch(r"yt\d*upload", _k) and _a[0] == "yt_publish.py":
+        ACTIONS[_k] = (_c, ["yt_daily.py", _a[1], "--per", "2", "--daily", "2"], _l.replace("→ seedha PUBLIC (max 2 roz)", "→ seedha PUBLIC (har channel max 2 roz)").replace(" upload", " → seedha PUBLIC (max 2 roz)"))
 EXPLAIN = {  # one plain sentence shown before the Haan/Nahi question
     "yttest": "Sirf test: Week 1 ka ek video (i1) upload hoga.",
-    "ytupload": "Week 1 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge.",
-    "yt2upload": "Week 2 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge.",
-    "yt3upload": "Week 3 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge (28 Nov se 2 Dec). Jo ho chuke wo dobara nahi jayenge.",
-    "yt5upload": "Week 5 (naye v2 style) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
-    "yt9upload": "Week 9 (baaki 21 kahaniyan x 4 Shorts parts, 7 Dec se roz 3 har channel par) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt10upload": "Week 10 (naye ~1 minute ke Shorts, 5 beats, har channel ka 1 roz, 17 Dec se) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt11upload": "Week 11 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 21-30 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt12upload": "Week 12 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 31 Dec - 9 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt13upload": "Week 13 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 10-19 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt14upload": "Week 14 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 20-29 Jan) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt15upload": "Week 15 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 30 Jan - 8 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt16upload": "Week 16 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 9-18 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt17upload": "Week 17 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 19-28 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt18upload": "Week 18 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 1-10 Mar 2027) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt8upload": "Week 8 (6 kahaniyan x 3 Shorts parts, 5-6 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge. Pehle YouTube sign-in (token) taaza hona chahiye.",
-    "yt7upload": "Week 7 (3 kahaniyon ke 4-4 Shorts parts, 29 Nov) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. YouTube ka upload quota ~6 video/din hai: quota khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
-    "yt6upload": "Week 6 (lambi kahani style, 13-17 Dec) ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge. Jo ho chuke wo dobara nahi jayenge.",
-    "yt4upload": "Week 4 ke jo video abhi YouTube par nahi gaye, wo schedule hoke upload honge (3 Dec se 7 Dec). Jo ho chuke wo dobara nahi jayenge.",
+    "ytupload": "Week 1 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi).",
+    "yt2upload": "Week 2 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi).",
+    "yt3upload": "Week 3 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi) (28 Nov se 2 Dec). Jo ho chuke wo dobara nahi jayenge.",
+    "yt5upload": "Week 5 (naye v2 style) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Jo ho chuke wo dobara nahi jayenge.",
+    "yt9upload": "Week 9 (baaki 21 kahaniyan x 4 Shorts parts, 7 Dec se roz 3 har channel par) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt10upload": "Week 10 (naye ~1 minute ke Shorts, 5 beats, har channel ka 1 roz, 17 Dec se) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt11upload": "Week 11 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 21-30 Dec) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt12upload": "Week 12 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 31 Dec - 9 Jan) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt13upload": "Week 13 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 10-19 Jan) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt14upload": "Week 14 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 20-29 Jan) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt15upload": "Week 15 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 30 Jan - 8 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt16upload": "Week 16 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 9-18 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt17upload": "Week 17 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 19-28 Feb 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt18upload": "Week 18 (30 naye ~1 minute ke Shorts, har channel ke 10, har channel ka 1 roz, 1-10 Mar 2027) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt8upload": "Week 8 (6 kahaniyan x 3 Shorts parts, 5-6 Dec) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Quota ~6 video/din hai: khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge. Pehle YouTube sign-in (token) taaza hona chahiye.",
+    "yt7upload": "Week 7 (3 kahaniyon ke 4-4 Shorts parts, 29 Nov) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). YouTube ka upload quota ~6 video/din hai: quota khatam ho to kal dobara dabao, jo ho chuke wo dobara nahi jayenge.",
+    "yt6upload": "Week 6 (lambi kahani style, 13-17 Dec) ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi). Jo ho chuke wo dobara nahi jayenge.",
+    "yt4upload": "Week 4 ke jo video abhi YouTube par nahi gaye, wo seedha PUBLIC honge (har channel max 2 roz, koi schedule nahi) (3 Dec se 7 Dec). Jo ho chuke wo dobara nahi jayenge.",
     "ythash": "Purane YouTube videos ke description mein hashtags jode jayenge.",
     "igtest": "Sirf test: Instagram par ek video (i2).",
     "igfree": "Instagram par Interview + Kahani ke video schedule honge (free plan ki limit ke andar).",
@@ -729,7 +733,7 @@ def autopilot():
         kick.wait(30)
         try:
             forced = kick.is_set(); kick.clear()
-            if not auto_on() or (not forced and time.time() - last < 3 * 3600): continue
+            if not auto_on() or igapi_on() or (not forced and time.time() - last < 3 * 3600): continue   # Meta API auto-post chalu = Publora (schedule) band
             if not busy.acquire(blocking=False): continue
             try:
                 last = time.time(); JOB.clear(); JOB.update({"label": "Auto Instagram (Publora)", "start": int(time.time()), "n": 0, "total": None, "ok": 0, "fail": 0, "last": ""})
@@ -799,38 +803,34 @@ def auto_update_loop():
 # ---------------------------------------------------------------- Autopilot v1: YouTube uploads + login reminders without pressing anything
 AUTOYT = HERE / "autopilot_yt.json"
 def autoyt_on(): return not jload(AUTOYT).get("off")
+YT_SLOTS = [(10, 0), (18, 0)]        # roz 2 baar: har baar har channel ki 1 video seedha PUBLIC (din mein max 2)
 def autoyt_once(manual=False):
-    """upload the next scheduled videos (oldest week first, future rows only) until YouTube's daily quota/limit stops us"""
+    """har channel ki agli video SEEDHA PUBLIC (pehle se upload-par-private wali pehle). Koi schedule nahi. Public pakka hone pe hi ✅"""
     if not busy.acquire(blocking=False):
         if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
         return False
     try:
-        _tls.chat = CHAT; ok = 0; limited = set(); stopped = False; lines = []; missing = []
-        now = datetime.now(); wk = sorted(WEEKS, key=int)
-        JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube upload", "start": int(time.time()), "n": 0, "total": len(wk), "ok": 0, "fail": 0, "last": ""})
-        for i_w, n in enumerate(wk):
-            JOB.update({"n": i_w, "ok": ok, "last": f"Week {n} dekh raha hoon · {ok} upload ho chuke"})
-            rows = qrows(WEEKS[n][1])
-            if not rows: continue
-            up = jload(HERE / "uploaded.json")
-            todo = [r for r in rows if r["id"].strip() not in up and r["channel"].strip() not in limited]   # past-dated rows get a new date (--redate-past)
-            if not todo: continue
-            wdir = Path(WEEKS[n][1]).parent
-            if any(not (wdir / r["file"].strip()).exists() for r in todo): missing.append(n)
-            args = [sys.executable, "-u", str(HERE / "yt_publish.py"), WEEKS[n][1], "--redate-past"] + (["--skip-channels", ",".join(sorted(limited))] if limited else [])
-            out = subprocess.run(args, cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3 * 3600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}).stdout
-            for l in out.splitlines():
-                if l.startswith("   OK"): ok += 1; lines.append(f"W{n} " + l.strip()[:90])
-                m = re.search(r"LIMIT: \[(\w+)\]", l)
-                if m: limited.add(m.group(1))
-                if "TOKEN:" in l: m2 = re.search(r"\[(\w+)\]", l); limited.add(m2.group(1) if m2 else "?"); lines.append("🔑 " + l.strip()[:120])
-                if l.strip().startswith("STOP"): stopped = True
-            if stopped or limited >= set(CHANNELS): break
-        msg = f"🤖 Autopilot YouTube: {ok} video schedule hoke upload ✅" if ok else "🤖 Autopilot YouTube: aaj kuch naya upload nahi hua."
-        if stopped or limited: msg += "\nAaj ki YouTube limit poori (" + (", ".join(CH_LABEL.get(c, c) for c in sorted(limited)) or "quota") + "). Kal subah phir apne aap."
-        if missing: msg += "\n⚠ Kuch video files laptop pe nahi mili (Week " + ", ".join(missing) + "). Wo skip hue."
-        if ok or manual or missing: send(msg + ("\n\n" + "\n".join(lines[-12:]) if lines else ""), [[("📊 Status", "/status"), b_menu()[0]]])
-        jw = jload(AUTOYT); jw["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "ok": ok, "limited": sorted(limited)}; AUTOYT.write_text(json.dumps(jw), encoding="utf-8")
+        _tls.chat = CHAT; ok = 0; lines = []; probs = []
+        JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
+        qs = [WEEKS[n][1] for n in sorted(WEEKS, key=int)]
+        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", "1", "--daily", "2"], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        for l in p.stdout:
+            l = l.rstrip()
+            if l.startswith("   PUBLIC"):
+                ok += 1; m = re.match(r"\s+PUBLIC (\S+)\s+\[(\w+)\] (.*)", l)
+                lines.append(f"✅ {CH_LABEL.get(m.group(2), m.group(2))}: {m.group(3)[:60]}\n{m.group(1)}" if m else l.strip()[:150])
+                JOB.update({"n": ok, "ok": ok, "last": l.strip()[:120]})
+            elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs)
+            elif l.startswith(("public", "upload")): JOB["last"] = l.strip()[:120]
+        p.wait()
+        if ok or probs or manual:
+            msg = (f"▶️ YouTube: {ok} video PUBLIC ho gayi (YouTube se check kiya) ✅" if ok else "▶️ YouTube: is baar koi nayi video public nahi hui.")
+            send(msg + ("\n\n" + "\n".join(lines) if lines else "") + ("\n\n" + "\n".join(probs[:6]) if probs else ""), [[("📊 Status", "/status"), b_menu()[0]]])
+        if ok:
+            try: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            except Exception: pass
+            FORCE_DATA.set()
+        jw = jload(AUTOYT); jw["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "ok": ok, "limited": [x[:60] for x in probs[:3]]}; AUTOYT.write_text(json.dumps(jw), encoding="utf-8")
         return True
     finally: JOB.clear(); busy.release()
 
@@ -840,9 +840,14 @@ def autoyt_loop():
     while True:
         try:
             now = datetime.now(); today = now.strftime("%Y-%m-%d")
-            if autoyt_on() and (now.hour, now.minute) >= (9, 10) and done_day != today:
-                if autoyt_once():
-                    done_day = today; j = jload(AUTOYT); j["day"] = today; AUTOYT.write_text(json.dumps(j), encoding="utf-8")
+            if autoyt_on():
+                j = jload(AUTOYT); dn = [x for x in j.get("slots", []) if x.startswith(today)]
+                for h, m in YT_SLOTS:
+                    key = f"{today} {h:02d}:{m:02d}"
+                    if (now.hour, now.minute) >= (h, m) and now.hour < h + 4 and key not in dn:
+                        if autoyt_once():
+                            j = jload(AUTOYT); j["slots"] = dn + [key]; j["day"] = today; AUTOYT.write_text(json.dumps(j), encoding="utf-8")
+                        break
             if now.hour >= 20 and warned_day != today:
                 warned_day = today; old = []
                 for c in CHANNELS:
@@ -1191,11 +1196,11 @@ def _handle(text):
         else: show_youtube()
     elif cmd == "autopilot":
         if arg.lower() == "off": AUTOYT.write_text(json.dumps({**jload(AUTOYT), "off": True}), encoding="utf-8"); send("🤖 Autopilot YouTube OFF. Upload ab sirf button se.", [b_menu()])
-        elif arg.lower() == "on": j = jload(AUTOYT); j.pop("off", None); AUTOYT.write_text(json.dumps(j), encoding="utf-8"); send("🤖 Autopilot YouTube ON: roz subah ~9:10 apne aap upload.", [b_menu()])
+        elif arg.lower() == "on": j = jload(AUTOYT); j.pop("off", None); AUTOYT.write_text(json.dumps(j), encoding="utf-8"); send("🤖 Autopilot YouTube ON: roz 10:00 + 18:00, har channel ki 1 video seedha PUBLIC (din mein max 2).", [b_menu()])
         elif arg.lower() == "now": threading.Thread(target=autoyt_once, kwargs={"manual": True}, daemon=True).start(); send("🤖 Autopilot abhi chal raha hai... (khatam hote hi bataunga)")
         else:
             l = jload(AUTOYT).get("last") or {}
-            send(f"🤖 Autopilot YouTube: {'ON' if autoyt_on() else 'OFF'}\nPichhli baar: {l.get('at', 'abhi nahi')} · {l.get('ok', 0)} upload", [[("▶ Abhi chalao", "/autopilot now")], [("ON", "/autopilot on"), ("OFF", "/autopilot off")]])
+            send(f"🤖 Autopilot YouTube: {'ON' if autoyt_on() else 'OFF'}\nPichhli baar: {l.get('at', 'abhi nahi')} · {l.get('ok', 0)} public", [[("▶ Abhi chalao", "/autopilot now")], [("ON", "/autopilot on"), ("OFF", "/autopilot off")]])
     elif cmd == "ytgo":      # "/ytgo 12 1": next video of each channel in week 12 goes public right now
         w, _, k = arg.partition(" "); k = k.strip() if re.fullmatch(r"[1-9]\d?", k.strip()) else "1"
         if w in WEEKS: ask(["yt_go_public.py", WEEKS[w][1], k], f"{WEEKS[w][0]}: abhi public", f"⚡ {WEEKS[w][0]}: har channel ka agla {k} video ABHI PUBLIC hoga (schedule wala bhi). Wapas nahi hota.")
