@@ -1090,7 +1090,12 @@ function viewsTable(D){   // EK simple table: channel → YouTube views, Insta v
     <table class="vt"><thead><tr><th>Channel</th><th>YouTube</th><th>Insta</th><th>Total</th></tr></thead><tbody>
     ${R.map(r => `<tr><td><i class="sw" style="background:${COLOR[r.c]}"></i>${LABEL[r.c]}</td><td>${f(r.ytv)}</td><td>${f(r.igv)}</td><td><b>${kfmt((r.ytv||0)+(r.igv||0))}</b></td></tr>`).join("")}
     <tr class="tot"><td>Kul</td><td>${kfmt(yt)}</td><td>${kfmt(ig)}</td><td>${kfmt(yt+ig)}</td></tr></tbody></table>
-    <div class="h2-sub" style="margin-top:6px">YouTube = ab tak ke kul views · Insta = pichhle 30 din · "–" = wahan channel nahi / juda nahi · ${esc(D.stats_at || "")}</div>`;
+    <div class="h2-sub" style="margin-top:6px">YouTube = ab tak ke kul views · Insta = pichhle 30 din · "–" = wahan channel nahi / juda nahi · ${esc(D.stats_at || "")}</div>
+    <h2>⚡ Abhi upload <span class="h2-sub">sirf us channel ki agli video</span></h2>
+    <table class="vt"><tbody>${CH.map(c => { const ig = ((D.ig_stats||{})[c]||{}).api; return `<tr><td><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</td>
+      <td><button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${c} 1','YouTube: ${LABEL[c]} 1 abhi')">▶ YouTube</button></td>
+      <td>${ig ? `<button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${c} 1','Insta: ${LABEL[c]} 1 abhi')">📸 Insta</button>` : `<span class="na">Insta juda nahi</span>`}</td></tr>`; }).join("")}</tbody></table>
+    <div class="h2-sub" style="margin-top:6px">Ek baar mein ek kaam: pehla ✅ aane do (Log tab), phir agla dabao. YouTube pe roz max 2 per channel.</div>`;
 }
 function chRow(D, c){
   const cs = (D.channel_stats||{})[c] || {}, k = (D.channels||{})[c] || {}, g = (D.ig_stats||{})[c] || {}, w = deltaSubs(c, 7*86400) || {}, im = igMetrics(g), yt = CH.includes(c);
