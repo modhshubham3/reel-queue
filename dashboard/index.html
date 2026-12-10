@@ -336,6 +336,58 @@ nav button{font-size:10px}
 .hero3d canvas{display:block;width:100%!important;border-radius:12px;cursor:grab}
 .hero3d .cap{font-size:12px;color:var(--text-2);text-align:center;margin-top:2px}
 @media (prefers-reduced-motion:reduce){.card,.vt-kpi>div,.task,.kpi{transition:none}}
+/* ==== GLASS STUDIO: frosted cards on warm glow, odometer numbers, cinematic intro ==== */
+:root{--glass:rgba(255,255,255,.055);--glass-2:rgba(255,255,255,.09);--glass-b:rgba(255,255,255,.12);--glass-hi:rgba(255,255,255,.18);--wine:#8e2145;--wine-2:#4d0f26;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:
+  radial-gradient(40% 35% at 15% 10%,rgba(142,33,69,.55),transparent 70%),
+  radial-gradient(35% 30% at 90% 25%,rgba(214,120,60,.28),transparent 70%),
+  radial-gradient(45% 40% at 60% 95%,rgba(90,30,120,.30),transparent 70%),var(--bg)}
+html,body{background:transparent} html{background:var(--bg)}
+.card,.vt-kpi>div,.task,.kpi,.gk,.qa{background:var(--glass);border:1px solid var(--glass-b);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+table.vt{background:var(--glass);border:1px solid var(--glass-b);border-radius:var(--r);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:hidden}
+nav{-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+.hello{margin:6px 2px 14px}.hello h1{font-size:30px;line-height:1.1;margin:0;letter-spacing:-.6px;font-weight:700}
+.hello p{margin:6px 0 0;color:var(--text-2);font-size:14px}.hello p b{color:var(--text)}
+.ghero{position:relative;overflow:hidden;border-radius:22px;padding:18px;margin-bottom:12px;color:#fff;border:1px solid rgba(255,255,255,.16);
+  background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(140deg,var(--wine),var(--wine-2));box-shadow:0 24px 50px -24px rgba(142,33,69,.8),inset 0 1px 0 rgba(255,255,255,.2)}
+.ghero .tagp{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18)}
+.ghero .tagp i{width:7px;height:7px;border-radius:50%;background:#ff9fb8;box-shadow:0 0 0 3px rgba(255,159,184,.25)}
+.ghero h3{font-size:25px;line-height:1.15;margin:12px 0 6px;font-weight:700;letter-spacing:-.4px}
+.ghero h3 em{font-family:var(--serif);font-style:italic;font-weight:500}
+.ghero .gtop{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.ghero .gsub{font-size:13px;opacity:.8;margin:0}
+.ghero .gst{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
+.ghero .gst div+div{border-left:1px solid rgba(255,255,255,.14);padding-left:12px}
+.ghero .gst b{display:block;font-size:22px;letter-spacing:-.3px}.ghero .gst>div>span{font-size:12px;opacity:.75}
+.gring{position:relative;width:104px;height:104px}.gring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gring .lbl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.05}.gring .lbl b{font-size:24px;display:block}.gring .lbl>div>span{font-size:11px;opacity:.8}
+.gring .arc{transition:stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1) .35s}
+.gkpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.gk{border-radius:18px;padding:13px;position:relative;overflow:hidden;min-height:128px;display:flex;flex-direction:column}
+.gk.hot{background:linear-gradient(150deg,rgba(142,33,69,.85),rgba(77,15,38,.85));border-color:rgba(255,255,255,.18);color:#fff}
+.gk .gki{display:flex;justify-content:space-between;align-items:center}
+.gk .gki i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--glass-2);border:1px solid var(--glass-b);font-style:normal;font-size:14px}
+.dchip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(10,172,35,.16);color:#5fe07a}
+.dchip.dn{background:rgba(220,60,61,.16);color:#ff8a8a}.dchip.na{background:var(--glass-2);color:var(--text-2)}
+.gk .gv{font-size:28px;font-weight:750;letter-spacing:-.6px;margin:10px 0 0;font-variant-numeric:tabular-nums;line-height:1.1}
+.gk .gl{font-size:12.5px;font-weight:600;margin-top:2px}.gk .gs{font-size:11.5px;color:var(--text-2)}.gk.hot .gs{color:rgba(255,255,255,.75)}
+.gk svg.spark{position:absolute;right:8px;bottom:10px;width:64px;height:24px}
+.qas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.qa{border-radius:14px;padding:10px 11px;display:flex;gap:9px;align-items:center;text-align:left;color:var(--text)}
+.qa i{font-style:normal;width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--glass-2);border:1px solid var(--glass-b)}
+.qa b{display:block;font-size:13px}.qa span{display:block;font-size:11.5px;color:var(--text-2)}
+.qa:active,.gk:active{transform:scale(.97)}
+/* odometer: har digit ek ghoomti patti */
+.odo{display:inline-flex;align-items:flex-start;overflow:hidden;line-height:1.4;height:1.4em;margin:-.2em 0;vertical-align:-.28em}
+.odo .dg{display:inline-flex;flex-direction:column;transition:transform 1.3s cubic-bezier(.2,.75,.15,1)}
+.odo .dg span{height:1.4em;line-height:1.4;display:block;text-align:center}
+/* cinematic intro: blur + upar uthna, ek ke baad ek */
+section.tab.anim .cine{animation:cine .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes cine{from{opacity:0;transform:translateY(18px) scale(.98);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+:root[data-theme="light"]{--glass:rgba(255,255,255,.55);--glass-2:rgba(255,255,255,.7);--glass-b:rgba(255,255,255,.8);--bg:#f3e9e7}
+:root[data-theme="light"] body::before{background:radial-gradient(40% 35% at 15% 10%,rgba(190,90,120,.35),transparent 70%),radial-gradient(35% 30% at 90% 25%,rgba(230,150,90,.3),transparent 70%),radial-gradient(45% 40% at 60% 95%,rgba(150,100,190,.22),transparent 70%),var(--bg)}
+:root[data-theme="light"] .dchip{color:#0a7d1c}:root[data-theme="light"] .dchip.dn{color:#b42324}
+@media (prefers-reduced-motion:reduce){.odo .dg,.gring .arc{transition:none}section.tab.anim .cine{animation:none}}
 </style>
 </head>
 <body>
@@ -730,10 +782,62 @@ function renderLearn(el){
   el.innerHTML = `<div class="chips">${tabs.map(([k,l]) => `<button class="chip ${k===SF?"on":""}" onclick="SF='${k}';store('studio_learn',SF);render()">${l}</button>`).join("")}</div><div id="lrn"></div>`;
   ({d3:render3D, coach:renderCoach, charts:renderAnalysis, more:renderHomeOld, line:renderPost, log:renderLog})[SF]($("#lrn"));
 }
+function odo(txt){ return `<span class="odo" data-odo="${esc(txt)}" aria-label="${esc(txt)}">${esc(txt)}</span>`; }
+function odoRoll(root, anim){   // har digit 0 se apni jagah tak ghoomta hai (odometer); sirf tab khulne pe, data refresh pe nahi
+  const rm = !anim || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  root.querySelectorAll(".odo[data-odo]").forEach((e, k) => { const t = e.dataset.odo;
+    e.innerHTML = [...t].map(ch => /\d/.test(ch) ? `<span class="dg" aria-hidden="true">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<span>${d}</span>`).join("")}</span>` : `<span aria-hidden="true">${esc(ch)}</span>`).join("");
+    const D = [...e.querySelectorAll(".dg")], ds = [...t].filter(c => /\d/.test(c));
+    const go = () => D.forEach((g, i) => { g.style.transitionDelay = (k*.08 + i*.06) + "s"; g.style.transform = `translateY(-${+ds[i]*1.4}em)`; });
+    if (rm) { D.forEach(g => g.style.transition = "none"); go(); } else requestAnimationFrame(() => requestAnimationFrame(go)); });
+}
+function greet(){ const h = new Date().getHours(); return h < 5 ? "Raat ho gayi" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+function todayCount(D){   // aaj kitne slot hue / kul, aur kitni videos gayi
+  const P = D.plan || {}, now = new Date(), today = P.day === now.toLocaleDateString("en-CA") || P.day === now.toISOString().slice(0,10);
+  let tot = 0, ran = 0, vids = 0;
+  for (const k of ["yt","ig"]){ const x = P[k]; if (!x) continue; tot += (x.slots||[]).length; if (today){ ran += (k==="yt" ? (x.done||[]) : (x.ran||[])).length; vids += (x.log||[]).length; } }
+  return {tot, ran, vids};
+}
 function renderHome(el){
-  const D = DATA;
-  el.innerHTML = `${healthLine(D)}<div class="card hero3d"><div id="h3d"></div><div class="cap">Pillar ki unchai = kul views (YouTube + Insta) · ungli se ghumao</div></div>${viewsTable(D)}${todayUploads(D)}${uploadNow(D)}`;
-  if (window.D3D) D3D.pillars($("#h3d"), ALLCH(D).map(c => { const r = chRow(D, c); return {label: LABEL[c], a: (r.ytv||0) + (r.igv||0), colorA: COLOR[c]}; }), {height: 230, key: "hero"});
+  const D = DATA, R = ALLCH(D).map(c => chRow(D, c));
+  const yt = R.reduce((a,r)=>a+(r.ytv||0),0), ig = R.reduce((a,r)=>a+(r.igv||0),0), subs = R.reduce((a,r)=>a+(r.subs||0),0);
+  const v7 = R.reduce((a,r)=>a+(r.v7||0),0), s7 = R.reduce((a,r)=>a+(r.s7||0),0), dv = dayViews(D);
+  const P = D.plan || {}, left = (pl, c) => (((((P[pl]||{}).next||{})[c]) || []).find(x => x.n != null) || {}).n;
+  const stock = CH.map(c => [c, left("yt", c)]).filter(x => x[1] != null).sort((a,b)=>a[1]-b[1]);
+  const low = stock.filter(x => x[1] <= 4), T = todayCount(D), off = laptopOff();
+  const need = (off ? 1 : 0) + low.length + todo(D).filter(t => t.lvl === "bad").length;
+  const pct = T.tot ? T.ran / T.tot : 0, C = 2*Math.PI*44;
+  const chip = (v, base) => v == null || !base ? `<span class="dchip na">7 din</span>` : `<span class="dchip ${v < 0 ? "dn" : ""}">${v < 0 ? "↘" : "↗"} ${Math.abs(v/base*100).toFixed(1)}%</span>`;
+  const word = T.vids >= 4 ? "badhiya" : T.vids ? "achha" : off ? "ruka hua" : "shant";
+  el.innerHTML = `
+  <div class="hello cine"><h1>${greet()}, boss</h1><p>${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})} · ${need ? `<b>${need} cheez${need>1?"ein":""} dhyan maang rahi</b>` : "sab theek chal raha"}</p></div>
+  <div class="ghero cine">
+    <div class="gtop"><div>
+      <span class="tagp"><i></i>${off ? "Laptop band" : STATUS && STATUS.busy ? "Laptop kaam pe" : "Laptop online"} · ${ALLCH(D).length} channels</span>
+      <h3>Aaj ka din <em>${word}</em> hai</h3>
+      <p class="gsub">${T.vids} video${T.vids===1?"":"s"} aaj gayi · ${T.ran}/${T.tot} slot ho gaye${off ? " · laptop on karo warna aage ke slot chhootenge" : ""}</p></div>
+      <div class="gring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8"/><circle class="arc" cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-off="${(C*(1-pct)).toFixed(1)}"/></svg>
+        <div class="lbl"><div><b>${odo(Math.round(pct*100)+"%")}</b><span>slot hue</span></div></div></div></div>
+    <div class="gst"><div><b>${odo(kfmt(yt+ig))}</b><span>kul views</span></div><div><b>${odo(kfmt(yt))}</b><span>YouTube</span></div><div><b>${odo(kfmt(ig))}</b><span>Insta 30d</span></div></div>
+  </div>
+  <div class="gkpis">
+    <div class="gk cine"><div class="gki"><i>▶</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(kfmt(v7))}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
+    <div class="gk cine"><div class="gki"><i>👥</i>${chip(s7, subs - s7)}</div><div class="gv">${odo(kfmt(subs))}</div><div class="gl">Subscribers</div><div class="gs">${s7 >= 0 ? "+" : ""}${s7} is hafte</div></div>
+    <div class="gk hot cine"><div class="gki"><i>📸</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(kfmt(ig))}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
+    <div class="gk cine"><div class="gki"><i>📦</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} videos bachi` : "–"}</div></div>
+  </div>
+  <div class="qas cine">
+    <button class="qa" onclick="sendCmd('stats','Naye numbers')"><i>↻</i><div><b>Naye numbers</b><span>${esc(D.stats_at || "–")}</span></div></button>
+    <button class="qa" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><i>⬆</i><div><b>Abhi upload</b><span>channel chuno</span></div></button>
+    <button class="qa" onclick="go('channels')"><i>📺</i><div><b>Channels</b><span>har channel ka haal</span></div></button>
+    <button class="qa" onclick="SF='d3';store('studio_learn',SF);go('learn')"><i>🧊</i><div><b>3D views</b><span>ghuma ke dekho</span></div></button>
+  </div>
+  ${off ? healthLine(D) : ""}
+  <div class="cine">${viewsTable(D)}</div><div class="cine">${todayUploads(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
+  const anim = render.last !== "home" || !render.done;
+  odoRoll(el, anim);
+  const arcs = () => el.querySelectorAll(".gring .arc").forEach(a => a.style.strokeDashoffset = a.dataset.off);
+  if (anim) requestAnimationFrame(() => requestAnimationFrame(arcs)); else { el.querySelectorAll(".gring .arc").forEach(a => a.style.transition = "none"); arcs(); }
 }
 function renderHomeOld(el){
   const D = DATA, cs = D.channel_stats || {}, c = D.channels || {}, igs = D.ig_stats || {}, S = D.series || [];
