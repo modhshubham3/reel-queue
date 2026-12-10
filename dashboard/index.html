@@ -1162,12 +1162,15 @@ function viewsTable(D){   // EK simple table: channel → YouTube views, Insta v
     <div class="h2-sub" style="margin-top:6px">YouTube = ab tak ke kul views · Insta = pichhle 30 din · "–" = wahan channel nahi / juda nahi · ${esc(D.stats_at || "")}</div>
 `;
 }
-function uploadNow(D){
-  return `<h2>⚡ Abhi upload <span class="h2-sub">sirf us channel ki agli video</span></h2>
-    <table class="vt"><tbody>${CH.map(c => { const ig = ((D.ig_stats||{})[c]||{}).api; return `<tr><td><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</td>
-      <td><button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${c} 1','YouTube: ${LABEL[c]} 1 abhi')">▶ YouTube</button></td>
-      <td>${ig ? `<button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${c} 1','Insta: ${LABEL[c]} 1 abhi')">📸 Insta</button>` : `<span class="na">Insta juda nahi</span>`}</td></tr>`; }).join("")}</tbody></table>
-    <div class="h2-sub" style="margin-top:6px">Ek baar mein ek kaam: pehla ✅ aane do (Seekho → Log), phir agla dabao. YouTube pe roz max 2 per channel.</div>`;
+function uploadNow(D){   // har channel: kitni videos bachi (YouTube / Insta) + abhi bhejo
+  const P = D.plan || {}, n = (pl, c) => (((((P[pl]||{}).next||{})[c]) || []).find(x => x.n != null) || {}).n;
+  const cnt = v => v == null ? `<span class="na">–</span>` : `<b style="${v <= 4 ? "color:var(--critical)" : ""}">${v}</b> <span class="na">· ${Math.ceil(v/2)}d</span>`;
+  return `<h2>📦 Kitni videos bachi <span class="h2-sub">roz 2 ke hisaab se kitne din</span></h2>
+    <table class="vt"><thead><tr><th>Channel</th><th>YouTube</th><th>Insta</th></tr></thead><tbody>${CH.map(c => { const ig = ((D.ig_stats||{})[c]||{}).api;
+      return `<tr><td><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</td>
+      <td><div>${cnt(n("yt", c))}</div><button class="btn sm" style="margin-top:4px" onclick="if(confirm('${LABEL[c]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${c} 1','YouTube: ${LABEL[c]} 1 abhi')">▶ 1 abhi</button></td>
+      <td>${ig ? `<div>${cnt(n("ig", c))}</div><button class="btn sm" style="margin-top:4px" onclick="if(confirm('${LABEL[c]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${c} 1','Insta: ${LABEL[c]} 1 abhi')">📸 1 abhi</button>` : `<span class="na">juda nahi</span>`}</td></tr>`; }).join("")}</tbody></table>
+    <div class="h2-sub" style="margin-top:6px">Laal = 2 din se kam bachi, nayi banwao. "1 abhi" = agli video turant (roz max 2 YouTube per channel). Pehla ✅ aane do (Seekho → Log), phir agla.</div>`;
 }
 function chRow(D, c){
   const cs = (D.channel_stats||{})[c] || {}, k = (D.channels||{})[c] || {}, g = (D.ig_stats||{})[c] || {}, w = deltaSubs(c, 7*86400) || {}, im = igMetrics(g), yt = CH.includes(c);
