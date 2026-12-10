@@ -76,16 +76,22 @@
     const dist = Math.max(halfW / (tv * asp), (top + .9) / 2 / tv) * 1.12;
     loop(st, dist, top * .62, top * .42 - .2, .32); st.sig = sig; keyed.set(key, st);
   }
-  /* items: [{label, color}] apps ke gole ek ring mein */
+  /* items: [{label, color, alert}] apps ke gole: saaf grid (4 kataar), samne se; label har gole ke neeche, kabhi overlap nahi */
   async function orbs(el, items, opts = {}) {
-    if (!el) return; const sig = JSON.stringify(items), key = opts.key || "o"; if (window.THREE && reuse(el, key, sig, opts.height || 220)) return;
+    if (!el) return; const sig = JSON.stringify(items), key = opts.key || "o", n = items.length, cols = Math.min(4, n || 1), rows = Math.ceil(n / cols);
+    const h = opts.height || Math.max(170, rows * 78 + 30); if (window.THREE && reuse(el, key, sig, h)) return;
     try { await load(); } catch (e) { el.innerHTML = ""; return; }
-    const st = stage(el, opts.height || 220), n = items.length, r = Math.max(2.2, n * .32), col = ink();
-    items.forEach((it, i) => { const a = i / n * Math.PI * 2, x = Math.sin(a) * r, z = Math.cos(a) * r;
-      const m = new THREE.Mesh(new THREE.SphereGeometry(.34, 28, 20), new THREE.MeshStandardMaterial({ color: css(it.color, el), roughness: .35, emissive: css(it.color, el), emissiveIntensity: it.alert ? .45 : .08 }));
-      m.position.set(x, .4 + (i % 2) * .25, z); st.S.add(m);
-      const s = label(it.label, "", col); s.scale.set(1.9, .6, 1); s.position.set(x, m.position.y + .62, z); st.S.add(s); });
-    loop(st, r * 2.4, 2.2); st.sig = sig; keyed.set(key, st);
+    const st = stage(el, h), gx = 1.7, gy = 1.45, col = ink(); st.ang = 0; const balls = [];
+    items.forEach((it, i) => { const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols);
+      const x = (c - (inRow - 1) / 2) * gx, y = ((rows - 1) / 2 - r) * gy + .25;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(it.alert ? .38 : .3, 28, 20), new THREE.MeshStandardMaterial({ color: css(it.color, el), roughness: .35, emissive: css(it.color, el), emissiveIntensity: it.alert ? .4 : .08 }));
+      m.position.set(x, y, 0); st.S.add(m); balls.push([m, i]);
+      const s = tag(it.label, gx * .95, col, 0); s.position.set(x, y - .58, 0); st.S.add(s); });
+    /* alert wale gole halka dhadakte hain */
+    st.S.onBeforeRender = () => { if (RM) return; const t = performance.now() / 400; balls.forEach(([m, i]) => { if (items[i].alert) m.scale.setScalar(1 + Math.sin(t + i) * .08); }); };
+    const asp = (el.clientWidth || 360) / h, tv = Math.tan(19 * Math.PI / 180), halfW = cols * gx / 2, halfH = rows * gy / 2 + .2;
+    const dist = Math.max(halfW / (tv * asp), halfH / tv) * 1.08;
+    loop(st, dist, 0, 0, .28); st.sig = sig; keyed.set(key, st);
   }
   /* halka tilt: cards ko 3D feel (touch pe dabne jaisa) */
   function tilt(root) {
