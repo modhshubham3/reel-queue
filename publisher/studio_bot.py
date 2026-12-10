@@ -559,13 +559,15 @@ def report_loop():
 
 def stats_loop():
     """real YouTube numbers every 3 hours (read-only, ~a few quota units); also on /stats"""
-    time.sleep(90)
-    while True:
+    time.sleep(90); last = 0.0
+    while True:      # wall clock se: laptop so ke utha to turant naye numbers (sleep(3h) laptop ki neend mein ruk jaata tha)
         try:
-            if (HERE / "tokens").exists():
+            if time.time() - last > 3 * 3600 and (HERE / "tokens").exists():
+                last = time.time()
                 subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+                FORCE_DATA.set()
         except Exception as e: log(f"stats error: {str(e)[:100]}")
-        time.sleep(3 * 3600)
+        time.sleep(600)
 
 # ---------------------------------------------------------------- status
 def week_progress(n):

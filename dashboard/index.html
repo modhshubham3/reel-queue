@@ -1143,7 +1143,8 @@ function uploadNow(D){
 }
 function chRow(D, c){
   const cs = (D.channel_stats||{})[c] || {}, k = (D.channels||{})[c] || {}, g = (D.ig_stats||{})[c] || {}, w = deltaSubs(c, 7*86400) || {}, im = igMetrics(g), yt = CH.includes(c);
-  return {c, yt, subs: yt ? cs.subs : null, ytv: yt ? cs.views : null, avg: yt ? k.avg_views : null, pub: yt ? k.public : null, s7: yt ? w.subs : null, v7: yt ? w.views : null,
+  const vsum = (D.videos||[]).filter(v => v.ch === c).reduce((a,v)=>a+(v.views||0),0);   // YouTube ka channel total 1-2 din late hota hai: videos ka jod bhi dekho
+  return {c, yt, subs: yt ? cs.subs : null, ytv: yt ? Math.max(cs.views||0, vsum) : null, avg: yt ? k.avg_views : null, pub: yt ? k.public : null, s7: yt ? w.subs : null, v7: yt ? w.views : null,
     igf: g.api || g.followers != null ? g.followers : null, igv: g.views30 ?? null, igr: g.reach30 ?? null, igavg: im.avg, er: im.er, best: im.best, igapi: !!g.api};
 }
 let CMP = store("studio_cmp") || {mode:"easy", m:"daily"};
