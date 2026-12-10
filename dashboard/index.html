@@ -654,12 +654,11 @@ function todo(D){
 }
 /* ================= AAJ tab: 4 cheezein, bas. (1) laptop chalu? (2) views (3) aaj kya gaya (4) abhi upload ================= */
 function healthLine(D){
-  const v = D.version || {}, old = !v.sha || (LATEST && LATEST.sha && LATEST.sha !== v.sha);
   const age = STATUS && STATUS.ts ? Date.now()/1000 - STATUS.ts : 1e9, off = laptopOff();
   const [cls, ico, t, sub] = off ? ["bad","🔴","Laptop band hai", `Aakhri baar ${ago(STATUS && STATUS.ts)}. Jab tak laptop + bot on nahi, kuch upload nahi hoga.`]
     : STATUS && STATUS.busy ? ["ok","🟡","Laptop kaam kar raha hai", esc((STATUS.job && STATUS.job.label) || "upload / numbers")]
     : ["ok","🟢","Laptop chalu hai", `Numbers: ${esc(D.stats_at || "–")}`];
-  return `<div class="task task-${cls}"><span class="task-ico">${ico}</span><div class="task-txt"><b>${t}</b><span>${sub}</span></div>${old && !off ? `<button class="btn sm primary" onclick="if(confirm('Laptop bot ko naya version du? (~15 sec band)'))sendCmd('update','Bot update')">🔄 Bot update</button>` : `<button class="btn sm" onclick="sendCmd('stats','Naye numbers')">↻</button>`}</div>`;
+  return `<div class="task task-${cls}"><span class="task-ico">${ico}</span><div class="task-txt"><b>${t}</b><span>${sub}</span></div><button class="btn sm" title="Naye numbers mangao" onclick="sendCmd('stats','Naye numbers')">↻</button></div>`;
 }
 function todayUploads(D){
   const P = D.plan; if (!P || (!P.yt && !P.ig)) return "";
