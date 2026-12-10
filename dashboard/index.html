@@ -346,15 +346,14 @@ nav button{font-size:10px}
   <section class="tab" id="t-analysis"></section>
   <section class="tab" id="t-post"></section>
   <section class="tab" id="t-log"></section>
+  <section class="tab" id="t-channels"></section>
+  <section class="tab" id="t-learn"></section>
 </main>
 
 <nav>
   <button data-t="home" class="on"><b>⌂</b>Aaj</button>
-  <button data-t="coach"><b>🧠</b>Coach</button>
-  <button data-t="videos"><b>▶</b>Videos</button>
-  <button data-t="analysis"><b>▥</b>Analysis</button>
-  <button data-t="post"><b>⇪</b>Post</button>
-  <button data-t="log"><b>☰</b>Log</button>
+  <button data-t="channels"><b>▶</b>Channels</button>
+  <button data-t="learn"><b>🧠</b>Seekho</button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -572,7 +571,9 @@ const matured = v => v.privacy === "public" && v.published && (Date.now() - Date
 const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
 
 /* ---------------- tabs ---------------- */
-let TAB = store("studio_tab") || "home"; if (TAB === "apps") TAB = "home"; let VF = {ch:"all", sort:"views", q:""};
+const OLDTAB = {coach:"coach", analysis:"charts", post:"line", log:"log"};   // purane tab ab "Seekho" ke andar
+let SF = store("studio_learn") || "coach", CF = store("studio_ch") || "interview";
+let TAB = store("studio_tab") || "home"; if (TAB === "apps") TAB = "home"; if (OLDTAB[TAB]) { SF = OLDTAB[TAB]; TAB = "learn"; } if (TAB === "videos") TAB = "channels"; let VF = {ch:"all", sort:"views", q:""};
 /* Public hua ya nahi: laptop ke bina seedha YouTube se (My HQ /api/ytlive). Laptop ka purana data galat ho to bhi yahan sach dikhega. */
 let YTLIVE = store("studio_ytlive") || {};
 function applyLive(){ if (!DATA || !DATA.videos) return; for (const v of DATA.videos) if (v.yt && YTLIVE[v.yt] === true && v.privacy !== "public"){ v.privacy = "public"; v._live = 1; } }
@@ -596,7 +597,7 @@ function render(){
   for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "t-"+TAB);
   const el = $("#t-"+TAB);
   if (!PAIR){ el.innerHTML = `<div class="card empty"><p>Pehle bot se jodo.</p><button class="btn primary" onclick="openPair()">Jodo</button><p class="muted" style="margin-top:14px">Telegram mein <b>/friday</b> bhejo, aayi hui line yahan paste karo.</p></div>`; return; }
-  if (!DATA && TAB !== "log"){ const u = `${PAIR.host}/${PAIR.topic}-status/json?poll=1&since=latest`;
+  if (!DATA && !(TAB === "learn" && SF === "log")){ const u = `${PAIR.host}/${PAIR.topic}-status/json?poll=1&since=latest`;
     el.innerHTML = `<div class="card"><p style="margin-top:0"><b>Abhi data nahi aaya.</b></p>
       <div class="kv" style="margin-bottom:12px"><span>Laptop status</span><span>${esc(DIAG.status||"…")}</span><span>Dashboard data</span><span>${esc(DIAG.data||"…")}</span>${DIAG.err?`<span>Error</span><span class="bad-t">${esc(DIAG.err)}</span>`:""}<span>Topic</span><span>${esc(PAIR.topic.slice(0,14))}…</span></div>
       <ol class="muted" style="padding-left:18px;margin:0 0 12px">
@@ -605,7 +606,7 @@ function render(){
         <li>Telegram <b>/friday</b> wali line dobara ⚙ mein paste karo (purani line galat ho sakti hai).</li>
         <li>"Error" mein <i>Failed to fetch</i> ho to ad-blocker / Brave shield is site ke liye band karo.</li></ol>
       <div class="row"><button class="btn primary" onclick="load()">Dobara try</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Raw status kholo</a></div></div>`; return; }
-  ({home:renderHome, coach:renderCoach, videos:renderVideos, analysis:renderAnalysis, post:renderPost, log:renderLog})[TAB](el);
+  ({home:renderHome, channels:renderChannels, learn:renderLearn})[TAB](el);
   const fresh2 = render.last !== TAB || !render.done; render.last = TAB; render.done = true;
   if (fresh2){ el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(render.h); render.h = setTimeout(()=>el.classList.remove("anim"), 1600); }
   countUp(el, fresh2);
@@ -686,10 +687,37 @@ function todayUploads(D){
   }).join("");
   return `<h2>📅 Aaj kya upload hua</h2><div class="card slots">${rows}</div>`;
 }
+/* ================= CHANNELS tab: ek channel chuno → uske numbers, line, buttons, videos ================= */
+function renderChannels(el){
+  const D = DATA, all = ALLCH(D); if (!all.includes(CF)) CF = all[0];
+  const r = chRow(D, CF), P = D.plan || {}, yt = CH.includes(CF), ig = r.igapi;
+  const left = pl => { const q = ((P[pl]||{}).next||{})[CF] || []; return (q.find(x => x.n != null) || {}).n; };
+  const ly = left("yt"), li = left("ig");
+  const box = (v, l) => `<div><b>${v == null ? "–" : kfmt(v)}</b><span>${l}</span></div>`;
+  el.innerHTML = `<div class="chips">${all.map(c => `<button class="chip ${c===CF?"on":""}" onclick="CF='${c}';store('studio_ch',CF);render()"><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</button>`).join("")}</div>
+    <div class="card" style="border-left:4px solid ${COLOR[CF]}">
+      <h3 style="margin:0 0 10px">${LABEL[CF]}</h3>
+      <div class="vt-kpi">${yt ? box(r.ytv, "YouTube views") + box(r.subs, "Subscribers") : ""}${box(r.igv, "Insta views (30 din)")}${box(r.igf, "Insta followers")}${yt ? box(r.avg, "Avg / video") : ""}${box((r.ytv||0)+(r.igv||0), "Kul views")}</div>
+      <div class="muted" style="font-size:13px;margin:4px 0 10px">Line mein: ${yt ? `▶ YouTube <b>${ly ?? "–"}</b> videos${ly ? ` (~${Math.ceil(ly/2)} din)` : ""}` : "YouTube nahi"} · ${ig ? `📸 Insta <b>${li ?? "–"}</b> reels${li ? ` (~${Math.ceil(li/2)} din)` : ""}` : "Insta juda nahi"}</div>
+      <div class="row" style="gap:8px">${yt ? `<button class="btn primary" style="flex:1" onclick="if(confirm('${LABEL[CF]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${CF} 1','YouTube: ${LABEL[CF]} 1 abhi')">▶ YouTube pe 1 abhi</button>` : ""}${ig && CH_IG.includes(CF) ? `<button class="btn primary" style="flex:1" onclick="if(confirm('${LABEL[CF]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${CF} 1','Insta: ${LABEL[CF]} 1 abhi')">📸 Insta pe 1 abhi</button>` : ""}</div>
+    </div>
+    <h2>${yt ? "▶ YouTube videos" : "📸 Insta reels"}</h2><div id="chv"></div>`;
+  const sub = $("#chv");
+  if (yt){ VF.ch = CF; renderVideos(sub, true); }
+  else { const M = (((D.ig_stats||{})[CF]||{}).media || []).filter(m => m.views != null).sort((a,b) => b.views - a.views);
+    sub.innerHTML = `<div class="card">${M.slice(0,60).map(m => `<a class="slot" style="grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener"><span>${esc((m.caption||"reel").slice(0,70))}</span><b>${kfmt(m.views)}</b></a>`).join("") || `<div class="empty">Abhi reels ka data nahi.</div>`}</div>`; }
+}
+const CH_IG = ["interview","kahani","gta","cricket"];   // jin pe laptop se Insta post hota hai
+/* ================= SEEKHO tab: gehraai wali cheezein, ek ek karke ================= */
+function renderLearn(el){
+  const tabs = [["coach","🧠 Coach"],["charts","📈 Charts"],["more","📦 Aur numbers"],["line","⇪ Upload line"],["log","📜 Log"]];
+  if (!tabs.some(t => t[0] === SF)) SF = "coach";
+  el.innerHTML = `<div class="chips">${tabs.map(([k,l]) => `<button class="chip ${k===SF?"on":""}" onclick="SF='${k}';store('studio_learn',SF);render()">${l}</button>`).join("")}</div><div id="lrn"></div>`;
+  ({coach:renderCoach, charts:renderAnalysis, more:renderHomeOld, line:renderPost, log:renderLog})[SF]($("#lrn"));
+}
 function renderHome(el){
-  const D = DATA, t = document.createElement("div"); renderHomeOld(t);
-  el.innerHTML = `${healthLine(D)}${viewsTable(D)}${todayUploads(D)}${uploadNow(D)}
-    <details class="more"><summary>📦 Purana Home (charts, coach, trending) · jaldi "Seekho" tab mein jaayega</summary>${t.innerHTML}</details>`;
+  const D = DATA;
+  el.innerHTML = `${healthLine(D)}${viewsTable(D)}${todayUploads(D)}${uploadNow(D)}`;
 }
 function renderHomeOld(el){
   const D = DATA, cs = D.channel_stats || {}, c = D.channels || {}, igs = D.ig_stats || {}, S = D.series || [];
@@ -1139,7 +1167,7 @@ function uploadNow(D){
     <table class="vt"><tbody>${CH.map(c => { const ig = ((D.ig_stats||{})[c]||{}).api; return `<tr><td><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</td>
       <td><button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${c} 1','YouTube: ${LABEL[c]} 1 abhi')">▶ YouTube</button></td>
       <td>${ig ? `<button class="btn sm" onclick="if(confirm('${LABEL[c]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${c} 1','Insta: ${LABEL[c]} 1 abhi')">📸 Insta</button>` : `<span class="na">Insta juda nahi</span>`}</td></tr>`; }).join("")}</tbody></table>
-    <div class="h2-sub" style="margin-top:6px">Ek baar mein ek kaam: pehla ✅ aane do (Log tab), phir agla dabao. YouTube pe roz max 2 per channel.</div>`;
+    <div class="h2-sub" style="margin-top:6px">Ek baar mein ek kaam: pehla ✅ aane do (Seekho → Log), phir agla dabao. YouTube pe roz max 2 per channel.</div>`;
 }
 function chRow(D, c){
   const cs = (D.channel_stats||{})[c] || {}, k = (D.channels||{})[c] || {}, g = (D.ig_stats||{})[c] || {}, w = deltaSubs(c, 7*86400) || {}, im = igMetrics(g), yt = CH.includes(c);
@@ -1250,7 +1278,7 @@ function igAutoCard(D){   // laptop bot ka Instagram auto-post (Meta API): haal,
     ${A.link ? `<a class="btn" href="${esc(A.link)}" target="_blank" rel="noopener">🔗 Ijazat</a>` : ""}</div></div>`;
 }
 const KEY_TAB = "studio_tab";
-function go(t){ if (t !== TAB) try{ history.pushState({tab:t}, ""); }catch(e){} TAB = t; store("studio_tab", t); render(); window.scrollTo(0,0); }
+function go(t){ if (OLDTAB[t]) { SF = OLDTAB[t]; store("studio_learn", SF); t = "learn"; } if (t === "videos") { if (VF.ch && VF.ch !== "all") { CF = VF.ch; store("studio_ch", CF); } t = "channels"; } if (t !== TAB) try{ history.pushState({tab:t}, ""); }catch(e){} TAB = t; store("studio_tab", t); render(); window.scrollTo(0,0); }
 /* Back button: pichhla tab (app band nahi). Har tab badalne pe history mein ek kadam; back = wapas; Home pe back = app band (normal). */
 function closeDlgs(){ let c = false; for (const d of document.querySelectorAll("dialog[open]")){ d.close(); c = true; } return c; }
 addEventListener("popstate", e => { if (closeDlgs()) { history.pushState({tab:TAB}, ""); return; } const t = (e.state && e.state.tab) || "home"; TAB = t; store(KEY_TAB, t); render(); scrollTo(0,0); });
@@ -1275,7 +1303,7 @@ function vrow2(v, i, top){
     <div class="vbar"><i style="width:${Math.max(2, Math.round(val/top*100))}%;background:${COLOR[v.ch]}"></i></div></div>
     <div class="n" style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700">${nf(v.views)}<small style="display:block;font-weight:500;font-size:12px" class="${v.d24>0?"up":"muted"}">${v.d24>0?"+"+nf(v.d24)+" /24h":"–"}</small></div></div>`;
 }
-function renderVideos(el){
+function renderVideos(el, embed){
   let vs = (DATA.videos||[]).filter(v => v.privacy === "public");   // sirf public: schedule/private kabhi nahi dikhate
   if (VF.ch !== "all") vs = vs.filter(v=>v.ch===VF.ch);
   if (VF.q) { const q = VF.q.toLowerCase(); vs = vs.filter(v=>(v.title+" "+v.id).toLowerCase().includes(q)); }
@@ -1284,6 +1312,8 @@ function renderVideos(el){
   const chip = (k,v,l)=>`<button class="chip ${VF[k]===v?"on":""}" onclick="VF.${k}='${v}';render()">${l}</button>`;
   const tot = vs.reduce((a,v)=>a+v.views,0), pub = vs.filter(v=>v.privacy==="public").length, d24 = vs.reduce((a,v)=>a+(v.d24>0?v.d24:0),0);
   const sk = {views:"views", d24:"d24", d7:"d7", new:"views", likes:"views"}[VF.sort] || "views", top = Math.max(1, ...vs.map(v=>v[sk]||0));
+  if (embed){ el.innerHTML = `<div class="chips">${chip("sort","views","Sabse zyada views")}${chip("sort","d24","24h mein badhe")}${chip("sort","new","Naye")}</div>
+    <div class="card">${vs.length ? vs.slice(0,150).map((v,i)=>vrow2(v,i,top)).join("") : `<div class="empty">Abhi koi public video nahi.</div>`}</div>`; return; }
   el.innerHTML = `
     ${head("▶", "Videos", "Har video ka haal: kaunsa chal raha, kaunsa nahi", "linear-gradient(135deg,#ff4d4d,#e76624)")}
     <div class="kpis">
