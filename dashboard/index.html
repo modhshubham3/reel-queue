@@ -735,17 +735,24 @@ function todayUploads(D){
     const nxt = S.filter(x => x.p === s.p && toM(x.t) > toM(s.t)).map(x => toM(x.t))[0] ?? 1440;
     const L = ((P[s.p]||{}).log || []).filter(x => toM(x.t) >= toM(s.t) - 5 && toM(x.t) < nxt);
     const late = hm > toM(s.t) + s.win, name = s.p === "yt" ? "YouTube" : "Insta";
-    let ico, txt, det = "";
+    let ico, txt, det = "", retry = "";
     if (s.ran){
       const why = ((P[s.p]||{}).runs || []).filter(x => toM(x.t) >= toM(s.t) - 5 && toM(x.t) < nxt).map(x => x.why || {});
       const miss = (s.p === "yt" ? CH : []).filter(c => !L.some(x => x.ch === c)).map(c => { const w = why.map(x => x[c] || x["*"]).find(Boolean); return w ? `${LABEL[c]}: ${w}` : ""; }).filter(Boolean);
-      ico = L.length ? "✅" : "⚠️"; txt = L.length ? `${L.length} gayi: ${[...new Set(L.map(x => LABEL[x.ch] || x.ch))].join(", ")}` : "kuch nahi gaya";
-      det = L.map(x => `<a href="${s.p==="yt" && x.yt ? "https://youtube.com/shorts/"+esc(x.yt) : esc(x.url||"#")}" target="_blank" rel="noopener">${esc(LABEL[x.ch]||x.ch)} · ${esc(x.title)}</a>`).join("") + miss.map(m => `<span class="muted">✗ ${esc(m)}</span>`).join("");
+      const pd = s.p === "ig" ? ((P.ig||{}).pending || []) : [];
+      const last = s.p === "ig" && P.ig && P.ig.last && toM(String(P.ig.last.at||"").slice(11,16)) >= toM(s.t) - 5 && toM(String(P.ig.last.at||"").slice(11,16)) < nxt ? (P.ig.last.lines || []) : [];
+      ico = L.length ? "✅" : pd.length ? "⏳" : "⚠️";
+      txt = L.length ? `${L.length} gayi: ${[...new Set(L.map(x => LABEL[x.ch] || x.ch))].join(", ")}` : pd.length ? `Instagram abhi process kar raha (${pd.map(x => LABEL[x.ch] || x.ch).join(", ")}), 5-10 min` : "kuch nahi gaya";
+      if (!L.length && !pd.length) { const cmd = s.p === "yt" ? "autopilot now" : "igapi now", nm = s.p === "yt" ? "YouTube" : "Insta";
+        retry = `<button class="btn sm" style="margin-top:6px" onclick="if(confirm('${nm}: har channel ki agli 1 video ABHI bhejun?')) sendCmd('${cmd}','${nm}: abhi dobara')">↻ Abhi dobara bhejo</button>`;
+        if (!last.length && s.p === "ig") last.push("Wajah laptop ne nahi bheji. Telegram mein " + s.t + " wala 📸 message dekho.");
+      }
+      det = last.map(l => `<span class="muted">✗ ${esc(String(l).slice(0,200))}</span>`).join("") + L.map(x => `<a href="${s.p==="yt" && x.yt ? "https://youtube.com/shorts/"+esc(x.yt) : esc(x.url||"#")}" target="_blank" rel="noopener">${esc(LABEL[x.ch]||x.ch)} · ${esc(x.title)}</a>`).join("") + miss.map(m => `<span class="muted">✗ ${esc(m)}</span>`).join("");
     } else if (!s.on){ ico = "⏸"; txt = "band hai"; }
     else if (late){ ico = "💤"; txt = "chhoot gaya: laptop band tha. Videos agle slot mein jaayengi."; }
     else if (hm >= toM(s.t)){ ico = "⏳"; txt = "abhi chal raha / chalega"; }
     else { const m = toM(s.t) - hm; ico = "🕒"; txt = `${m >= 60 ? Math.floor(m/60)+"h " : ""}${m%60}m baad`; }
-    return `<div class="slot"><b>${s.t}</b><span class="slot-p">${name}</span><span class="slot-s">${ico} ${txt}</span>${det ? `<details><summary>dekho</summary><div class="slot-d">${det}</div></details>` : ""}</div>`;
+    return `<div class="slot"><b>${s.t}</b><span class="slot-p">${name}</span><span class="slot-s">${ico} ${txt}</span>${det ? `<details ${retry ? "open" : ""}><summary>${retry ? "kyu?" : "dekho"}</summary><div class="slot-d">${det}</div></details>` : ""}${retry}</div>`;
   }).join("");
   return `<h2>📅 Aaj kya upload hua</h2><div class="card slots">${rows}</div>`;
 }
