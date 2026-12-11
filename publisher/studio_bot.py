@@ -389,7 +389,9 @@ def plan_data():
             pend = [r for r in ig_pending(ch) if r["_path"].exists()]
             nx[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80]} for r in pend[:4]] + [{"n": len(pend)}]
         out["ig"] = {"slots": [f"{h:02d}:{m:02d}" for h, m in IGAPI_SLOTS], "done": {k[11:]: v for k, v in (st.get("done") or {}).items() if k.startswith(today)},
-                     "ran": [x[11:] for x in st.get("slots", []) if x.startswith(today)], "on": igapi_on(), "next": nx, "log": [x for x in st.get("log", []) if x.get("d") == today]}
+                     "ran": [x[11:] for x in st.get("slots", []) if x.startswith(today)], "on": igapi_on(), "next": nx, "log": [x for x in st.get("log", []) if x.get("d") == today],
+                     "last": st.get("last") if str((st.get("last") or {}).get("at", "")).startswith(today) else None,
+                     "pending": [{"ch": v.get("ch"), "id": k} for k, v in (st.get("pending") or {}).items()]}
     except Exception as e: out["ig_err"] = str(e)[:120]
     return out
 
@@ -985,7 +987,10 @@ def igapi_finish_pending():
     for rid, p in list(pend.items()):
         try:
             j = hq_ig({"action": "finish", "handle": CH_HANDLE[p["ch"]], "channel": p["ch"], "container": p["c"], "video_url": p["url"], "comment": p["com"]}, timeout=90)
-            if j.get("posted"): ig_mark([rid]); pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"📸 {CH_LABEL[p['ch']]}: reel post ho gayi ✅ ({rid})\n{j.get('permalink') or ''}")
+            if j.get("posted"):
+                ig_mark([rid]); pend.pop(rid); changed = True
+                st["log"] = [x for x in st.get("log", []) if x.get("d") == datetime.now().strftime("%Y-%m-%d")][-40:] + [{"d": datetime.now().strftime("%Y-%m-%d"), "t": datetime.fromtimestamp(p.get("t", time.time())).strftime("%H:%M"), "ch": p["ch"], "id": rid, "title": rid, "url": str(j.get("permalink") or "")[:200]}]
+                _tls.chat = CHAT; send(f"📸 {CH_LABEL[p['ch']]}: reel post ho gayi ✅ ({rid})\n{j.get('permalink') or ''}")
             elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
         except Exception as e: log(f"igapi finish {rid}: {str(e)[:100]}")
     if changed: st["pending"] = pend; igapi_save(st)
