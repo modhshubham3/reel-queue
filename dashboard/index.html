@@ -1041,6 +1041,9 @@ ${ig || "(Insta data nahi)"}
 ## Niche mein abhi kya chal raha (DUSRE creators, asli YouTube data)
 ${CH.map(c => `### ${LABEL[c]}\n${nicheTxt(D, c)}`).join("\n\n")}
 
+## Instagram competitors (public: followers + har post ke likes/comments, engagement rate ke hisaab se top 4)
+${CH.map(c => `### ${LABEL[c]}\n${compTxt(c)}`).join("\n\n")}
+
 ## Kamai ki doori (YouTube Partner Program, Shorts)
 ${CH.map(c => { const y = ypp(D, c); return `- ${LABEL[c]}: subs ${y.subs ?? "?"} / 500 (pehla level) / 1000 (ads) · 90 din ke Shorts views ~${kfmt(y.v90)} / 3M / 10M`; }).join("\n")}
 - Instagram: India mein Reels ka seedha paisa nahi [Lagta hai]; kamai = brand deals (followers + engagement), apna PDF/product, affiliate.
@@ -1052,7 +1055,7 @@ ${F || "- (kuch nahi)"}
 VIEWS, LIKES (like rate %), FOLLOWERS/SUBS (har 1000 views pe kitne), KAMAI. Har salaah inmein se kis number ko kitna badhayegi, ye likho.
 
 ## Mujhe chahiye (isi order mein)
-0. **Niche vs hum**: niche ke top Shorts mein kaunse hook/format/length/topic hain jo HUMARE paas nahi? Har channel ke liye 2 saboot (video title + number). Idea copy karo, skin (naam, logo, look) nahi. Asli logon/teams ka naam ya photo wale ideas hamare liye nahi (cricket).
+0. **Niche vs hum**: niche ke top Shorts aur Insta competitors ki best posts mein kaunse hook/format/length/topic hain jo HUMARE paas nahi? Har channel ke liye 2 saboot (video title + number). Idea copy karo, skin (naam, logo, look) nahi. Asli logon/teams ka naam ya photo wale ideas hamare liye nahi (cricket).
 1. **Kya chal raha hai aur KYU** (top 3, data se saboot).
 2. **Kya nahi chal raha aur KYU** (top 3).
 3. **Agle 7 din ke 5 badlav**, impact ke hisaab se ranked. Har badlav: kya karna hai, kis channel pe, kaise naapenge.
@@ -1071,6 +1074,26 @@ async function aiDoctor(){
     store("studio_aidoc", {at: new Date().toLocaleString("en-IN"), h, p: j.provider});
     if ($("#aidoc")) $("#aidoc").innerHTML = aidocHtml();
   }catch(e){ if ($("#aidoc")) $("#aidoc").innerHTML = `<div class="bad-t">AI nahi chala: ${esc(e.message)}. '📋 Prompt copy' karke Claude ko de do.</div>`; }
+}
+let COMP = store("studio_comp");   // Insta competitors (My HQ, Meta business_discovery), 6 ghante
+async function compLoad(force){
+  if (!force && COMP && Date.now() - COMP.t < 6*3600e3) return;
+  try{ const r = await fetch(HUB_URL + "/api/ig?comp=1", {cache:"no-store"}); const j = await r.json(); if (j.channels){ COMP = {t: Date.now(), d: j}; store("studio_comp", COMP); if (render.last === "learn") render(); } }catch(e){}
+}
+function compTxt(c){
+  const A = ((((COMP||{}).d||{}).channels||{})[c]) || []; if (!A.length) return "- (data nahi)";
+  return [...A].sort((a,b) => (b.er||0) - (a.er||0)).slice(0, 4).map(a => { const M = [...(a.media||[])].filter(m => m.likes != null).sort((x,y) => y.likes - x.likes);
+    return `- @${a.u}: ${kfmt(a.followers)} followers, avg ${kfmt(a.avg_eng)} likes+comments/post (${a.er}% of followers)\n  Best: ${M.slice(0,2).map(m => `"${m.cap || "(bina caption)"}" ${kfmt(m.likes)}L ${m.comments}C ${m.type || ""}`).join(" | ")}\n  Kamzor: ${M.slice(-1).map(m => `"${m.cap || "(bina caption)"}" ${kfmt(m.likes)}L`).join("")}`; }).join("\n");
+}
+function compCard(){
+  const C = ((COMP||{}).d||{}).channels || {}, cs = CH.filter(c => (C[c]||[]).length);
+  if (!cs.length) return "";
+  const acc = a => { const best = [...(a.media||[])].filter(m => m.likes != null).sort((x,y) => y.likes - x.likes)[0];
+    return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="font-weight:600;font-size:14px">@${esc(a.u)} <span class="muted" style="font-weight:400;font-size:12px">${kfmt(a.followers)} followers · avg ${kfmt(a.avg_eng)}/post · <b style="color:${(a.er||0) >= 3 ? "var(--good)" : "var(--text)"}">${a.er ?? "–"}%</b></span></div>
+      ${best ? `<a href="${esc(best.url)}" target="_blank" rel="noopener" class="muted" style="font-size:12px;display:block;color:inherit">⭐ "${esc(best.cap || "(bina caption)")}" · ${kfmt(best.likes)} likes · ${best.comments} comments</a>` : ""}</div>`; };
+  return `<h2>📸 Insta competitors <span class="h2-sub">public numbers, Meta official · har post pe likes+comments</span></h2>
+    <div class="card">${cs.map(c => `<details${c === cs[0] ? " open" : ""}><summary style="cursor:pointer;font-weight:700;padding:6px 0"><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]} <span class="muted" style="font-weight:400;font-size:12px">${C[c].length} accounts</span></summary>${[...C[c]].sort((a,b) => (b.er||0) - (a.er||0)).map(acc).join("")}</details>`).join("")}
+      <div class="muted" style="font-size:11px;margin-top:6px">% = har post pe likes+comments, followers ke hisaab se (engagement rate). Doosron ke views Meta nahi deta. Ye bhi AI Doctor + prompt mein jaata hai.</div></div>`;
 }
 function nicheCard(D){   // Coach: "dusre creators ka kya chal raha?" (laptop roz 21:00 ke baad 1 channel scan karta hai)
   const N = D.niche || {}, cs = CH.filter(c => ((N[c]||{}).items||[]).length);
@@ -1111,7 +1134,7 @@ function fcard(f){ const [lbl, col] = SEV[f.sev];
     <div class="fnd-w">${esc(f.why)}</div><div class="fnd-x">👉 ${esc(f.fix)}</div>
     <div class="fnd-t"><span class="st" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}">${lbl}</span><span>${conf(f.n)} · ${f.n} data points</span></div></div>`; }
 let CHAT = store("studio_chat") || [];
-function renderCoach(el){
+function renderCoach(el){ compLoad();
   const D = DATA, F = coach(D), E = earning(D), cs = D.channel_stats || {};
   const bad = F.filter(f=>f.sev==="bad").length, warn = F.filter(f=>f.sev==="warn").length, good = F.filter(f=>f.sev==="good").length;
   const health = Math.max(5, Math.min(100, 70 - bad*18 - warn*7 + good*6));
@@ -1127,6 +1150,7 @@ function renderCoach(el){
       <div class="row"><button class="btn primary" onclick="aiDoctor()">🧠 AI se analysis karao</button><button class="btn" onclick="copyPrompt()">📋 Claude ke liye prompt copy</button></div>
       <div id="aidoc" style="margin-top:12px">${aidocHtml()}</div></div>
     ${nicheCard(D)}
+    ${compCard()}
     <h2>🔍 Views kyun kam hain: khud ka analysis <span class="h2-sub">YouTube + Insta rules</span></h2>
     <div class="fgrid">${F.length ? F.map(fcard).join("") : `<div class="card empty">Abhi kuch khaas nahi mila.</div>`}</div>
     <h2>💰 Earning roadmap</h2>
