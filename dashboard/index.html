@@ -1005,12 +1005,22 @@ function igCoach(D){
   return F;
 }
 /* ================= AI DOCTOR: saara data ek prompt mein. AI Hub pe chalao, ya copy karke kisi bhi Claude ko do ================= */
+function ypp(D, c){   // YouTube kamai ki doori: subs + pichhle 90 din ke Shorts views (90 din mein publish hui videos ka jod: andaza, YouTube ka asli count Studio mein)
+  const s = ((D.channel_stats||{})[c]||{}).subs ?? null, v90 = (D.videos||[]).filter(v => v.ch === c && v.published && Date.now() - Date.parse(v.published+"Z") < 90*864e5).reduce((a,v)=>a+(v.views||0),0);
+  return {subs: s, v90};
+}
+function nicheTxt(D, c, n = 8){
+  const N = ((D.niche||{})[c]) || {}, I = N.items || []; if (!I.length) return "- (abhi scan nahi hua)";
+  const top = I.slice(0, n), out = [...I].sort((a,b)=>b.outlier-a.outlier).filter(x => !top.includes(x)).slice(0, 3);
+  const line = x => `- "${x.title}" | ${x.channel} (${kfmt(x.subs)} subs) | ${kfmt(x.views)} views, ${x.per_day}/din | ${x.likes}L (${x.views ? (x.likes/x.views*100).toFixed(1) : 0}%) ${x.comments}C | ${x.secs}s | ${x.outlier}x subs`;
+  return `(YouTube search "${N.q}", pichhle 14 din ke Shorts, ${N.at})\n${top.map(line).join("\n")}${out.length ? "\nChhote channel, bade views (idea ne kaam kiya):\n" + out.map(line).join("\n") : ""}`;
+}
 function growthPrompt(D){
   const P = D.plan || {}, left = (pl, c) => (((((P[pl]||{}).next||{})[c]) || []).find(x => x.n != null) || {}).n;
   const V = (D.videos || []).filter(v => v.privacy === "public" && v.published), cs = D.channel_stats || {}, G = D.ig_stats || {};
   const hr = v => { try { return hourIST(v) + ":00"; } catch(e){ return "?"; } };
   const yt = CH.map(c => { const x = V.filter(v => v.ch === c), s = cs[c] || {}, r = chRow(D, c), top = [...x].sort((a,b)=>b.views-a.views);
-    return `### YouTube: ${LABEL[c]}\nSubs ${s.subs ?? "?"} (7 din: ${r.s7 ?? "?"}), kul views ${r.ytv ?? "?"} (7 din: ${r.v7 ?? "?"}), public videos ${x.length}, stock ${left("yt", c) ?? "?"}\nTop 6:\n${top.slice(0,6).map(v => `- "${v.title}" | ${v.views} views | ${v.likes}L ${v.comments}C | ${v.secs}s | ${v.published?.slice(0,10)} ${hr(v)}`).join("\n") || "- (koi nahi)"}\nSabse kamzor 4 (3+ din purane):\n${x.filter(matured).sort((a,b)=>a.views-b.views).slice(0,4).map(v => `- "${v.title}" | ${v.views} views | ${v.secs}s`).join("\n") || "- (koi nahi)"}`; }).join("\n\n");
+    return `### YouTube: ${LABEL[c]}\nSubs ${s.subs ?? "?"} (7 din: ${r.s7 ?? "?"}), kul views ${r.ytv ?? "?"} (7 din: ${r.v7 ?? "?"}), public videos ${x.length}, stock ${left("yt", c) ?? "?"}\nTop 6:\n${top.slice(0,6).map(v => `- "${v.title}" | ${v.views} views | ${v.likes}L (${v.views ? (v.likes/v.views*100).toFixed(1) : 0}%) ${v.comments}C | ${v.secs}s | ${v.published?.slice(0,10)} ${hr(v)}`).join("\n") || "- (koi nahi)"}\nSabse kamzor 4 (3+ din purane):\n${x.filter(matured).sort((a,b)=>a.views-b.views).slice(0,4).map(v => `- "${v.title}" | ${v.views} views | ${v.secs}s`).join("\n") || "- (koi nahi)"}`; }).join("\n\n");
   const ig = ALLCH(D).filter(c => (G[c]||{}).api).map(c => { const g = G[c], M = (g.media || []).filter(m => m.views != null), top = [...M].sort((a,b)=>b.views-a.views), a = g.acc30 || {};
     return `### Instagram: ${LABEL[c]} (@${g.username})\nFollowers ${g.followers}, 30 din: views ${g.views30}, reach ${g.reach30}, profile visits ${a.profile_views ?? "?"}, engaged ${a.accounts_engaged ?? "?"}, stock ${left("ig", c) ?? "?"}\nTop 5 reels:\n${top.slice(0,5).map(m => `- "${igFirst(m)}" | ${m.views} views | ${m.likes}L ${m.comments}C ${m.saved||0}save ${m.shares||0}share | ${String(m.at).slice(0,10)}`).join("\n")}\nSabse kamzor 3:\n${top.slice(-3).map(m => `- "${igFirst(m)}" | ${m.views} views`).join("\n")}`; }).join("\n\n");
   const F = coach(D).map(f => `- [${f.sev}] ${f.t}: ${f.why}`).join("\n");
@@ -1028,10 +1038,21 @@ ${yt}
 ## Instagram data
 ${ig || "(Insta data nahi)"}
 
+## Niche mein abhi kya chal raha (DUSRE creators, asli YouTube data)
+${CH.map(c => `### ${LABEL[c]}\n${nicheTxt(D, c)}`).join("\n\n")}
+
+## Kamai ki doori (YouTube Partner Program, Shorts)
+${CH.map(c => { const y = ypp(D, c); return `- ${LABEL[c]}: subs ${y.subs ?? "?"} / 500 (pehla level) / 1000 (ads) · 90 din ke Shorts views ~${kfmt(y.v90)} / 3M / 10M`; }).join("\n")}
+- Instagram: India mein Reels ka seedha paisa nahi [Lagta hai]; kamai = brand deals (followers + engagement), apna PDF/product, affiliate.
+
 ## Mere rules-coach ne ye pakda
 ${F || "- (kuch nahi)"}
 
+## Focus: sirf 4 number
+VIEWS, LIKES (like rate %), FOLLOWERS/SUBS (har 1000 views pe kitne), KAMAI. Har salaah inmein se kis number ko kitna badhayegi, ye likho.
+
 ## Mujhe chahiye (isi order mein)
+0. **Niche vs hum**: niche ke top Shorts mein kaunse hook/format/length/topic hain jo HUMARE paas nahi? Har channel ke liye 2 saboot (video title + number). Idea copy karo, skin (naam, logo, look) nahi. Asli logon/teams ka naam ya photo wale ideas hamare liye nahi (cricket).
 1. **Kya chal raha hai aur KYU** (top 3, data se saboot).
 2. **Kya nahi chal raha aur KYU** (top 3).
 3. **Agle 7 din ke 5 badlav**, impact ke hisaab se ranked. Har badlav: kya karna hai, kis channel pe, kaise naapenge.
@@ -1050,6 +1071,16 @@ async function aiDoctor(){
     store("studio_aidoc", {at: new Date().toLocaleString("en-IN"), h, p: j.provider});
     if ($("#aidoc")) $("#aidoc").innerHTML = aidocHtml();
   }catch(e){ if ($("#aidoc")) $("#aidoc").innerHTML = `<div class="bad-t">AI nahi chala: ${esc(e.message)}. '📋 Prompt copy' karke Claude ko de do.</div>`; }
+}
+function nicheCard(D){   // Coach: "dusre creators ka kya chal raha?" (laptop roz 21:00 ke baad 1 channel scan karta hai)
+  const N = D.niche || {}, cs = CH.filter(c => ((N[c]||{}).items||[]).length);
+  const row = x => `<a href="https://youtube.com/shorts/${esc(x.id)}" target="_blank" rel="noopener" style="display:block;padding:8px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none">
+    <div style="font-weight:600;font-size:14px">${esc(x.title)}</div><div class="muted" style="font-size:12px">${esc(x.channel)} · ${kfmt(x.subs)} subs · <b style="color:var(--text)">${kfmt(x.views)} views</b> · ${kfmt(x.likes)} likes · ${x.secs}s${x.outlier >= 10 ? ` · <b style="color:var(--good)">${x.outlier}x</b>` : ""}</div></a>`;
+  return `<h2>🔥 Niche mein kya chal raha <span class="h2-sub">dusre creators, pichhle 14 din, asli YouTube data</span></h2>
+    <div class="card">${cs.length ? cs.map(c => `<details${c === cs[0] ? " open" : ""}><summary style="cursor:pointer;font-weight:700;padding:6px 0"><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]} <span class="muted" style="font-weight:400;font-size:12px">"${esc(N[c].q)}" · ${esc(N[c].at)}</span></summary>${N[c].items.slice(0,6).map(row).join("")}</details>`).join("")
+      : `<div class="muted">Abhi scan nahi hua. Laptop roz raat 9 ke baad 1 channel scan karega.</div>`}
+      <div class="row" style="margin-top:10px"><button class="btn sm" onclick="if(confirm('Niche scan abhi chalaun? (Google quota ke 100 unit, 1 channel)')) sendCmd('niche','Niche scan')">🔄 Abhi scan</button></div>
+      <div class="muted" style="font-size:11px;margin-top:6px">"10x" = views apne subscribers se 10 guna: idea ne kaam kiya, naam ne nahi. Ye sab AI Doctor + prompt mein bhi jaata hai.</div></div>`;
 }
 function aidocHtml(){ const a = store("studio_aidoc"); return a ? `<div class="muted" style="font-size:11px;margin-bottom:6px">Pichhla analysis: ${esc(a.at)} · AI ${esc(a.p||"")}</div><div style="line-height:1.55">${a.h}</div>` : `<div class="muted">Abhi koi AI analysis nahi. Upar button dabao.</div>`; }
 async function copyPrompt(){
@@ -1095,6 +1126,7 @@ function renderCoach(el){
     <div class="card"><div class="muted" style="margin-bottom:10px">YouTube + Insta ka saara taaza data (top/kamzor videos, saves, followers, stock) ek prompt mein. AI batayega kya chal raha, kya nahi, kyu, aur views/kamai kaise badhe.</div>
       <div class="row"><button class="btn primary" onclick="aiDoctor()">🧠 AI se analysis karao</button><button class="btn" onclick="copyPrompt()">📋 Claude ke liye prompt copy</button></div>
       <div id="aidoc" style="margin-top:12px">${aidocHtml()}</div></div>
+    ${nicheCard(D)}
     <h2>🔍 Views kyun kam hain: khud ka analysis <span class="h2-sub">YouTube + Insta rules</span></h2>
     <div class="fgrid">${F.length ? F.map(fcard).join("") : `<div class="card empty">Abhi kuch khaas nahi mila.</div>`}</div>
     <h2>💰 Earning roadmap</h2>
