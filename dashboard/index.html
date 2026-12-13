@@ -1078,7 +1078,7 @@ async function aiDoctor(){
 let COMP = store("studio_comp");   // Insta competitors (My HQ, Meta business_discovery), 6 ghante
 async function compLoad(force){
   if (!force && COMP && Date.now() - COMP.t < 6*3600e3) return;
-  try{ const r = await fetch(HUB_URL + "/api/ig?comp=1", {cache:"no-store"}); const j = await r.json(); if (j.channels){ COMP = {t: Date.now(), d: j}; store("studio_comp", COMP); if (render.last === "learn") render(); } }catch(e){}
+  try{ const tok = store("studio_hub"), r = await fetch(HUB_URL + "/api/ig?comp=1", {cache:"no-store", headers: tok ? {authorization: "Bearer " + tok} : {}}); const j = await r.json(); if (j.channels){ COMP = {t: Date.now(), d: j}; store("studio_comp", COMP); if (render.last === "learn") render(); } }catch(e){}
 }
 function compTxt(c){
   const A = ((((COMP||{}).d||{}).channels||{})[c]) || []; if (!A.length) return "- (data nahi)";
