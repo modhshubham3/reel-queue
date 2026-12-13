@@ -183,6 +183,61 @@ def get_week(n):
 
 def get_week2(): get_week("2")
 
+# ---------------------------------------------------------------- INBOX: cloud (Claude) mein bani videos laptop tak apne aap
+# Cloud: video reel-queue/inbox/videos/ mein + row inbox/queue.csv mein (publisher/inbox_add.py). Laptop: har 10 min yahan se download -> week99 = "📥 Inbox".
+# Download .part mein hota hai aur queue.csv tabhi likhi jaati hai jab file poori ho, isliye autopilot kabhi aadhi file nahi uthata.
+INBOX_N = "99"; INBOX_DIR = HERE.parent / f"week{INBOX_N}"
+def inbox_reg():
+    if (INBOX_DIR / "queue.csv").exists(): WEEKS[INBOX_N] = ("📥 Inbox (cloud se)", str(INBOX_DIR / "queue.csv"))
+inbox_reg()
+inbox_lock = threading.Lock()
+def inbox_sync(manual=False):
+    if not inbox_lock.acquire(blocking=False):
+        if manual: send("Inbox pehle se check ho raha hai.")
+        return
+    try:
+        _tls.chat = CHAT
+        r = requests.get(f"{RAW}/inbox/queue.csv?t={int(time.time())}", timeout=60)
+        if r.status_code == 404:
+            if manual: send("📥 Inbox khaali hai (cloud ne abhi koi video nahi bheji).")
+            return
+        r.raise_for_status()
+        txt = r.content.decode("utf-8-sig"); rd = csv.DictReader(txt.splitlines()); rows_ = list(rd); cols = rd.fieldnames or []
+        have = {(x.get("id") or "").strip() for x in qrows(INBOX_DIR / "queue.csv")}
+        (INBOX_DIR / "videos").mkdir(parents=True, exist_ok=True); ok = []; new = []; fail = []
+        for row in rows_:
+            rid = (row.get("id") or "").strip(); f = (row.get("file") or "").strip()
+            if not rid or not f or ".." in f: continue
+            dest = INBOX_DIR / f
+            try:
+                if not dest.exists():
+                    tmp = dest.with_name(dest.name + ".part")
+                    with requests.get(f"{RAW}/inbox/{f}", stream=True, timeout=300) as rr:
+                        rr.raise_for_status()
+                        with open(tmp, "wb") as fh:
+                            for chunk in rr.iter_content(1 << 20): fh.write(chunk)
+                    if tmp.stat().st_size < 50_000: tmp.unlink(); raise RuntimeError("file bahut chhoti, shayad adhuri")
+                    tmp.replace(dest)
+                ok.append(row)
+                if rid not in have: new.append(row)
+            except Exception as e: fail.append(f"{rid}: {str(e)[:80]}")
+        if new or not (INBOX_DIR / "queue.csv").exists():
+            with open(INBOX_DIR / "queue.csv", "w", encoding="utf-8-sig", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(ok)
+            inbox_reg()
+        if new or fail or manual:
+            send("📥 Inbox: " + (f"{len(new)} nayi video cloud se laptop pe aa gayi ✅\n" + "\n".join(f"• {CH_LABEL.get(x['channel'].strip(), x['channel'])}: {clean_title(x)[:60]}" for x in new[:10]) + "\nApne slot pe YouTube + Insta pe khud chali jayengi." if new else f"kuch naya nahi ({len(ok)} video pehle se laptop pe).")
+                 + ("\n\n⚠ " + "\n⚠ ".join(fail[:5]) if fail else ""), [[("📊 Status", "/status"), b_menu()[0]]])
+    except Exception as e:
+        log(f"inbox error: {str(e)[:120]}")
+        if manual: send(f"Inbox error: {str(e)[:150]}")
+    finally: inbox_lock.release()
+
+def inbox_loop():
+    time.sleep(90)
+    while True:
+        inbox_sync(); time.sleep(600)
+
 # ---------------------------------------------------------------- Instagram MANUAL flow: pick channel + count -> video + caption + first comment -> you post -> tap Done
 IG_CTA = {"cricket": "One cricket rule a day 🏏 Follow @beyondtheboundary15", "interview": "Follow @interview.chai for C# and SQL explained simply ☕", "kahani": "Roz ek nayi kahani 🌙 Follow @kahaniyon.wali.raat", "gta": "Follow @bawaalmoments for how games really work 🎮"}
 IG_ASK = {   # first-comment questions; one is picked per video from its id, so the same video always gets the same one
@@ -217,7 +272,7 @@ def ig_pending(ch=None):
     Same order as YouTube: oldest week first, then by publish slot, parts in order. Instagram no longer waits for the YouTube upload."""
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
     rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
-    return sorted(rows, key=lambda r: (int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))
+    return sorted(rows, key=lambda r: (r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
 
@@ -326,7 +381,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -363,7 +418,8 @@ def yt_weeks():
     """autopilot kis kram mein weeks chalaye: yt_order.json (GitHub se aata hai). Default: naya week pehle, week 6 (lambi videos) skip"""
     o = jload(HERE / "yt_order.json"); skip = set(o.get("skip", ["6"]))
     ws = [n for n in WEEKS if n not in skip and Path(WEEKS[n][1]).exists()]
-    return sorted(ws, key=int, reverse=o.get("order", "newest") == "newest")
+    ws = sorted(ws, key=int, reverse=o.get("order", "newest") == "newest")
+    return ([INBOX_N] if INBOX_N in ws else []) + [w for w in ws if w != INBOX_N]   # Inbox hamesha pehle
 
 def plan_data():
     """Studio ka 'Aaj ka plan': kis time kya public hoga (YouTube 10:00/18:00, Insta 13:00/19:30), aage ki line, aaj kya ho gaya"""
@@ -1263,6 +1319,7 @@ def _handle(text):
     elif cmd == "igskip":
         if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
         send("Instagram par in weeks ke video NAHI jayenge: " + (", ".join(sorted(ig_skip(), key=int)) or "(koi nahi)") + "\nBadalne ke liye: /igskip 1,2,6   (sab dobara chalu: /igskip none)", [[("📲 Manual post", "/igman"), b_menu()[0]]])
+    elif cmd == "inbox": threading.Thread(target=inbox_sync, args=(True,), daemon=True).start()
     elif cmd == "friday": bridge_pairing()
     elif cmd == "dashcheck": threading.Thread(target=dash_check, daemon=True).start()
     elif cmd == "yt2now":
@@ -1350,6 +1407,7 @@ def main():
     threading.Thread(target=auto_update_loop, daemon=True).start()
     threading.Thread(target=autoyt_loop, daemon=True).start()
     threading.Thread(target=igapi_loop, daemon=True).start()
+    threading.Thread(target=inbox_loop, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None

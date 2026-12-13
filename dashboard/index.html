@@ -1383,12 +1383,14 @@ function igMetrics(g){   // ek Insta account ke derived numbers (media list se)
 function viewsTable(D){   // EK simple table: channel → YouTube views, Insta views, total
   const R = ALLCH(D).map(c => chRow(D, c)), f = v => v == null ? `<span class="na">–</span>` : kfmt(v);
   const yt = R.reduce((a,r)=>a+(r.ytv||0),0), ig = R.reduce((a,r)=>a+(r.igv||0),0);
+  const ytn = R.reduce((a,r)=>a+(r.pub||0),0), ign = R.reduce((a,r)=>a+(r.ign||0),0);
+  const nv = n => n == null ? "" : `<div class="na" style="font-size:11px;font-weight:400">${n} video</div>`;
   return `<h2>📊 Views <span class="h2-sub">channel-wise</span></h2>
     <div class="vt-kpi"><div><b>${kfmt(yt)}</b><span>YouTube</span></div><div><b>${kfmt(ig)}</b><span>Insta (30 din)</span></div><div><b>${kfmt(yt+ig)}</b><span>Kul</span></div></div>
     <table class="vt"><thead><tr><th>Channel</th><th>YouTube</th><th>Insta</th><th>Total</th></tr></thead><tbody>
-    ${R.map(r => `<tr><td><i class="sw" style="background:${COLOR[r.c]}"></i>${LABEL[r.c]}</td><td>${f(r.ytv)}</td><td>${f(r.igv)}</td><td><b>${kfmt((r.ytv||0)+(r.igv||0))}</b></td></tr>`).join("")}
-    <tr class="tot"><td>Kul</td><td>${kfmt(yt)}</td><td>${kfmt(ig)}</td><td>${kfmt(yt+ig)}</td></tr></tbody></table>
-    <div class="h2-sub" style="margin-top:6px">YouTube = ab tak ke kul views · Insta = pichhle 30 din · "–" = wahan channel nahi / juda nahi · ${esc(D.stats_at || "")}</div>
+    ${R.map(r => `<tr><td><i class="sw" style="background:${COLOR[r.c]}"></i>${LABEL[r.c]}</td><td>${f(r.ytv)}${r.ytv == null ? "" : nv(r.pub)}</td><td>${f(r.igv)}${r.igv == null ? "" : nv(r.ign)}</td><td><b>${kfmt((r.ytv||0)+(r.igv||0))}</b>${r.pub == null && r.ign == null ? "" : nv((r.pub||0)+(r.ign||0))}</td></tr>`).join("")}
+    <tr class="tot"><td>Kul</td><td>${kfmt(yt)}${nv(ytn)}</td><td>${kfmt(ig)}${nv(ign)}</td><td>${kfmt(yt+ig)}${nv(ytn+ign)}</td></tr></tbody></table>
+    <div class="h2-sub" style="margin-top:6px">YouTube = ab tak ke kul views · Insta = pichhle 30 din · "video" = ab tak kitni daali (public) · "–" = wahan channel nahi / juda nahi · ${esc(D.stats_at || "")}</div>
 `;
 }
 function uploadNow(D){   // har channel: kitni videos bachi (YouTube / Insta) + abhi bhejo
@@ -1406,7 +1408,7 @@ function chRow(D, c){
   const cs = (D.channel_stats||{})[c] || {}, k = (D.channels||{})[c] || {}, g = (D.ig_stats||{})[c] || {}, w = deltaSubs(c, 7*86400) || {}, im = igMetrics(g), yt = CH.includes(c);
   const vsum = (D.videos||[]).filter(v => v.ch === c).reduce((a,v)=>a+(v.views||0),0);   // YouTube ka channel total 1-2 din late hota hai: videos ka jod bhi dekho
   return {c, yt, subs: yt ? cs.subs : null, ytv: yt ? Math.max(cs.views||0, vsum) : null, avg: yt ? k.avg_views : null, pub: yt ? k.public : null, s7: yt ? w.subs : null, v7: yt ? w.views : null,
-    igf: g.api || g.followers != null ? g.followers : null, igv: g.views30 ?? null, igr: g.reach30 ?? null, igavg: im.avg, er: im.er, best: im.best, igapi: !!g.api};
+    ign: g.posts ?? (g.media ? g.media.length : null), igf: g.api || g.followers != null ? g.followers : null, igv: g.views30 ?? null, igr: g.reach30 ?? null, igavg: im.avg, er: im.er, best: im.best, igapi: !!g.api};
 }
 let CMP = store("studio_cmp") || {mode:"easy", m:"daily"};
 function cmpSet(k, v){ CMP = {...CMP, [k]:v}; store("studio_cmp", CMP); render(); }
