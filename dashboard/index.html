@@ -847,6 +847,8 @@ function renderHome(el){
     <button class="qa" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><i>⬆</i><div><b>Abhi upload</b><span>channel chuno</span></div></button>
     <button class="qa" onclick="go('channels')"><i>📺</i><div><b>Channels</b><span>har channel ka haal</span></div></button>
     <button class="qa" onclick="SF='d3';store('studio_learn',SF);go('learn')"><i>🧊</i><div><b>3D views</b><span>ghuma ke dekho</span></div></button>
+    <button class="qa" onclick="SF='coach';store('studio_learn',SF);go('learn')"><i>🤖</i><div><b>AI salaah</b><span>kya chal raha, kyu</span></div></button>
+    <button class="qa" onclick="copyPrompt()"><i>📋</i><div><b>Prompt copy</b><span>Claude ko do</span></div></button>
   </div>
   ${off ? healthLine(D) : ""}
   <div class="cine">${viewsTable(D)}</div><div class="cine">${todayUploads(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
@@ -965,8 +967,95 @@ function coach(D){
   for (const c of CH){ const n7 = V.filter(v=>v.ch===c && Date.parse(v.published+"Z") > wk).length;
     if (n7 < 4) F.push({sev:"warn", ico:"🐢", t:`${LABEL[c]}: 7 din mein sirf ${n7} video live`, why:"Shorts mein consistency = reach. Gap aate hi algorithm bhool jaata hai.", fix:"Roz kam se kam 1. Autopilot ON rakho.", n:7, w:3});
     else if (n7 > 21) F.push({sev:"warn", ico:"🌊", t:`${LABEL[c]}: 7 din mein ${n7} video (3+/din)`, why:"Bahut zyada upload apne hi videos ki reach kha jaata hai.", fix:"Din mein 1-2 rakho, baaki aage schedule karo.", n:7, w:3}); }
+  F.push(...igCoach(D));
   const order = {bad:0, warn:1, good:2, info:3};
   return F.sort((a,b)=>order[a.sev]-order[b.sev] || (b.w||0)-(a.w||0));
+}
+/* ================= INSTAGRAM coach rules: har juda account ke reels (views, saves, shares, followers) ================= */
+const igFirst = m => (String(m.caption || "").split("\n").map(x => x.trim()).find(Boolean) || "(bina caption)").slice(0, 70);
+const igPart = m => { const x = /part\s*(\d+)/i.exec(m.caption || ""); return x ? +x[1] : null; };
+function igCoach(D){
+  const F = [], G = D.ig_stats || {}, all = [];
+  for (const c of ALLCH(D)){ const g = G[c]; if (!g || !g.api) continue;
+    const M = (g.media || []).filter(m => m.views != null && m.at && (Date.now() - Date.parse(m.at)) > 2*864e5);   // 2 din se purane
+    all.push(...M.map(m => ({...m, c})));
+    const v30 = g.views30 || 0, fol = g.followers || 0, pv = (g.acc30 || {}).profile_views || 0, L = LABEL[c] || c;
+    // 1. views aate hain, follow nahi
+    if (v30 >= 3000){ const per = fol / v30 * 1000;
+      if (per < 5) F.push({sev:"bad", ico:"🚪", t:`Insta ${L}: ${kfmt(v30)} views par sirf ${fol} followers`, why:`Har 1000 views pe ${per.toFixed(1)} follower. Profile pe sirf ${pv} log aaye (30 din). Log reel dekhte hain, account nahi.`, fix:"Har reel ke end mein 1 wajah do follow karne ki ('Part 2 sirf followers ko dikhega' / series ka naam). Bio mein seedha vaada likho. 3 best reels pin karo.", n:M.length, w:5}); }
+    if (M.length < 4) continue;
+    const avgV = avg(M.map(m => m.views)), best = [...M].sort((a,b) => b.views - a.views);
+    // 2. best reel jo baaki se kahin aage
+    if (best[0].views > avgV * 2.5 && best[0].views >= 300) F.push({sev:"good", ico:"🔥", t:`Insta ${L}: "${igFirst(best[0])}" ${nf(best[0].views)} views (avg ${nf(Math.round(avgV))})`, why:`Ye reel average se ${(best[0].views / Math.max(avgV,1)).toFixed(1)}x chali. Iska topic/hook audience ko pasand hai.`, fix:"Isi topic ke 3 sequel/variation banao, wahi pehli line ka style rakho.", n:M.length, w:4});
+    // 3. saves + shares (2026 ka sabse bada signal)
+    const vs = M.reduce((a,m)=>a+m.views,0), ss = M.reduce((a,m)=>a+(m.saved||0)+(m.shares||0),0), sr = vs ? ss/vs*100 : 0;
+    if (vs > 1000) F.push(sr < 0.5 ? {sev:"warn", ico:"🔖", t:`Insta ${L}: save+share sirf ${sr.toFixed(2)}%`, why:"Instagram reach ka bada faisla saves aur shares se karta hai. Log dekh ke aage nikal jaate hain, rakhne layak kuch nahi milta.", fix:c === "interview" ? "Har reel mein ek 'save karo, interview se pehle kaam aayega' wali cheez: cheat-sheet frame, 3 points ki list." : "End pe ek line jo share karwaye: 'Ye us dost ko bhejo jo...'. Ek frame jo screenshot/save layak ho.", n:M.length, w:3}
+                         : {sev:"good", ico:"🔖", t:`Insta ${L}: save+share ${sr.toFixed(2)}% (achha)`, why:"Log reels rakh/bhej rahe hain, ye reach badhata hai.", fix:"Jo reels sabse zyada save hui, unka format repeat karo.", n:M.length, w:1});
+    // 4. part 2+ girawat
+    const p1 = M.filter(m => igPart(m) === 1), p2 = M.filter(m => igPart(m) >= 2);
+    if (p1.length >= 2 && p2.length >= 2){ const a1 = avg(p1.map(m=>m.views)), a2 = avg(p2.map(m=>m.views));
+      if (a2 < a1 * 0.6) F.push({sev:"bad", ico:"✂️", t:`Insta ${L}: Part 2+ pe views ${Math.round((1 - a2/Math.max(a1,1))*100)}% gire`, why:`Part 1 avg ${nf(Math.round(a1))}, Part 2+ avg ${nf(Math.round(a2))}. Feed mein Part 2 akela dikhta hai, naye log samajh nahi paate.`, fix:"Har part khud mein poora rakho (apna hook + payoff). Ya parts ki jagah 1 poori reel.", n:p1.length + p2.length, w:3}); }
+    // 5. sabse kamzor reels
+    const zero = M.filter(m => m.views < avgV * 0.3);
+    if (zero.length / M.length > 0.3) F.push({sev:"warn", ico:"🧊", t:`Insta ${L}: ${Math.round(zero.length / M.length * 100)}% reels average ke 30% se bhi neeche`, why:`Jaise: "${igFirst(zero[0])}" (${zero[0].views} views). Pehli 1-2 second mein rokne wala kuch nahi.`, fix:"Pehle frame pe bada text-sawaal + chehra/character close-up. Intro/logo hatao.", n:M.length, w:2});
+  }
+  // 6. Insta pe best time (saare accounts mila ke)
+  if (all.length >= 8){ const hb = [["Subah 6-11",6,11],["Dopahar 11-4",11,16],["Shaam 4-8",16,20],["Raat 8-12",20,24],["Late night",0,6]].map(([l,a,b]) => { const x = all.filter(m => { const h = new Date(m.at).getHours(); return h >= a && h < b; }); return {l, n:x.length, a:avg(x.map(m => m.views / Math.max(1, avg(all.filter(y => y.c === m.c).map(y => y.views)))))}; }).filter(x => x.n >= 3).sort((a,b) => b.a - a.a);
+    if (hb.length >= 2 && hb[0].a > hb[hb.length-1].a * 1.3) F.push({sev:"info", ico:"🕒", t:`Insta best time: ${hb[0].l}`, why:`Is time ki reels apne account ke average se ${hb[0].a.toFixed(1)}x chali; ${hb[hb.length-1].l} sirf ${hb[hb.length-1].a.toFixed(1)}x.`, fix:`Insta slot ${hb[0].l} mein rakho (abhi 1:00 pm aur 7:30 pm).`, n:all.length, w:1}); }
+  return F;
+}
+/* ================= AI DOCTOR: saara data ek prompt mein. AI Hub pe chalao, ya copy karke kisi bhi Claude ko do ================= */
+function growthPrompt(D){
+  const P = D.plan || {}, left = (pl, c) => (((((P[pl]||{}).next||{})[c]) || []).find(x => x.n != null) || {}).n;
+  const V = (D.videos || []).filter(v => v.privacy === "public" && v.published), cs = D.channel_stats || {}, G = D.ig_stats || {};
+  const hr = v => { try { return hourIST(v) + ":00"; } catch(e){ return "?"; } };
+  const yt = CH.map(c => { const x = V.filter(v => v.ch === c), s = cs[c] || {}, r = chRow(D, c), top = [...x].sort((a,b)=>b.views-a.views);
+    return `### YouTube: ${LABEL[c]}\nSubs ${s.subs ?? "?"} (7 din: ${r.s7 ?? "?"}), kul views ${r.ytv ?? "?"} (7 din: ${r.v7 ?? "?"}), public videos ${x.length}, stock ${left("yt", c) ?? "?"}\nTop 6:\n${top.slice(0,6).map(v => `- "${v.title}" | ${v.views} views | ${v.likes}L ${v.comments}C | ${v.secs}s | ${v.published?.slice(0,10)} ${hr(v)}`).join("\n") || "- (koi nahi)"}\nSabse kamzor 4 (3+ din purane):\n${x.filter(matured).sort((a,b)=>a.views-b.views).slice(0,4).map(v => `- "${v.title}" | ${v.views} views | ${v.secs}s`).join("\n") || "- (koi nahi)"}`; }).join("\n\n");
+  const ig = ALLCH(D).filter(c => (G[c]||{}).api).map(c => { const g = G[c], M = (g.media || []).filter(m => m.views != null), top = [...M].sort((a,b)=>b.views-a.views), a = g.acc30 || {};
+    return `### Instagram: ${LABEL[c]} (@${g.username})\nFollowers ${g.followers}, 30 din: views ${g.views30}, reach ${g.reach30}, profile visits ${a.profile_views ?? "?"}, engaged ${a.accounts_engaged ?? "?"}, stock ${left("ig", c) ?? "?"}\nTop 5 reels:\n${top.slice(0,5).map(m => `- "${igFirst(m)}" | ${m.views} views | ${m.likes}L ${m.comments}C ${m.saved||0}save ${m.shares||0}share | ${String(m.at).slice(0,10)}`).join("\n")}\nSabse kamzor 3:\n${top.slice(-3).map(m => `- "${igFirst(m)}" | ${m.views} views`).join("\n")}`; }).join("\n\n");
+  const F = coach(D).map(f => `- [${f.sev}] ${f.t}: ${f.why}`).join("\n");
+  return `Tum mere YouTube Shorts + Instagram Reels growth strategist ho. Brutally honest raho, Hinglish mein, chhote points. Har claim pe [Pakka] (data se) / [Lagta hai] / [Andaza] lagao.
+
+## Mera setup
+- Faceless AI-animated reels (free Kokoro voice, Remotion animation), laptop bot roz auto-upload karta hai: YouTube 10:00 + 18:00, Insta 13:00 + 19:30 (IST), har channel roz max 2.
+- Channels: Interview (C#/.NET interview tips, English+Hinglish), Kahani (Akbar-Birbal/lok-katha, Hindi), GTA (GTA VI news/facts), Cricket (cricket ke ajeeb niyam, MCC Laws), Insta-only: Pandu & Pando / Twilight.
+- Goal: views + followers badhana, aur jaldi se jaldi kamai (YouTube Partner Program: 500 subs + 3M Shorts views/90 din pehla level; 1000 subs + 10M/90 din ads). Paisa kharch nahi karna (ads nahi).
+- Data date: ${D.stats_at || "?"}
+
+## YouTube data
+${yt}
+
+## Instagram data
+${ig || "(Insta data nahi)"}
+
+## Mere rules-coach ne ye pakda
+${F || "- (kuch nahi)"}
+
+## Mujhe chahiye (isi order mein)
+1. **Kya chal raha hai aur KYU** (top 3, data se saboot).
+2. **Kya nahi chal raha aur KYU** (top 3).
+3. **Agle 7 din ke 5 badlav**, impact ke hisaab se ranked. Har badlav: kya karna hai, kis channel pe, kaise naapenge.
+4. **Har channel ke agle 5 video ideas**, har ek ka pehla line hook (max 10 shabd).
+5. **Kya BAND karna chahiye** (kaunsa channel/format time kha raha hai).
+6. **Kamai ka rasta**: abhi ki raftaar se YPP kab, aur usse pehle kaunsa free/sasta rasta (PDF, affiliate, Telegram) sabse jaldi.
+7. Agar tum Claude Code ho aur repos (reel-queue, kahani-reels) khol sakte ho: ye badlav code/queue mein kahan karne honge, ek short checklist.`;
+}
+async function aiDoctor(){
+  const tok = store("studio_hub"); if (!tok){ toast("Pehle ⚙ AI token daalo, ya '📋 Prompt copy' karke Claude ko do"); return; }
+  const box = $("#aidoc"); if (box) box.innerHTML = `<div class="muted">🧠 AI saara data padh raha hai… (30-60 sec)</div>`;
+  try{
+    const r = await fetch(HUB_URL+"/api/chat", {method:"POST", headers:{authorization:"Bearer "+tok, "content-type":"application/json"}, body: JSON.stringify({messages:[{role:"user", content:growthPrompt(DATA)}], max_tokens:1800})});
+    const j = await r.json().catch(()=>({})); if (!r.ok) throw new Error(j.error || ("hub "+r.status));
+    const h = esc(j.text).replace(/^### (.+)$/gm,"<b>$1</b>").replace(/^## (.+)$/gm,"<b>$1</b>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
+    store("studio_aidoc", {at: new Date().toLocaleString("en-IN"), h, p: j.provider});
+    if ($("#aidoc")) $("#aidoc").innerHTML = aidocHtml();
+  }catch(e){ if ($("#aidoc")) $("#aidoc").innerHTML = `<div class="bad-t">AI nahi chala: ${esc(e.message)}. '📋 Prompt copy' karke Claude ko de do.</div>`; }
+}
+function aidocHtml(){ const a = store("studio_aidoc"); return a ? `<div class="muted" style="font-size:11px;margin-bottom:6px">Pichhla analysis: ${esc(a.at)} · AI ${esc(a.p||"")}</div><div style="line-height:1.55">${a.h}</div>` : `<div class="muted">Abhi koi AI analysis nahi. Upar button dabao.</div>`; }
+async function copyPrompt(){
+  const t = growthPrompt(DATA);
+  try{ await navigator.clipboard.writeText(t); toast("📋 Prompt copy ho gaya ✅ Ab Claude/ChatGPT mein paste karo"); }
+  catch(e){ const d = document.createElement("dialog"); d.innerHTML = `<p><b>Copy karo</b> (lamba dabao → Select all → Copy)</p><textarea style="width:100%;height:60vh">${esc(t)}</textarea><button class="btn" onclick="this.closest('dialog').close()">Band</button>`; document.body.appendChild(d); d.showModal(); }
 }
 function earning(D){
   const cs = D.channel_stats || {};
@@ -1002,7 +1091,11 @@ function renderCoach(el){
       ${ring(health, 100, health >= 70 ? "var(--good)" : health >= 45 ? "var(--warning)" : "var(--critical)", 86, health)}
       <div><div class="lbl">Growth health score</div><div style="font-size:20px;font-weight:800">${health >= 70 ? "Sahi raste pe 🚀" : health >= 45 ? "Sudhaar chahiye ⚠️" : "Abhi kuch toot raha hai 🔧"}</div>
       <div class="lbl">${bad} problem · ${warn} dhyan do · ${good} chal raha</div></div></div>
-    <h2>🔍 Views kyun kam hain: khud ka analysis</h2>
+    <h2>🤖 AI Doctor: naye data pe poora analysis</h2>
+    <div class="card"><div class="muted" style="margin-bottom:10px">YouTube + Insta ka saara taaza data (top/kamzor videos, saves, followers, stock) ek prompt mein. AI batayega kya chal raha, kya nahi, kyu, aur views/kamai kaise badhe.</div>
+      <div class="row"><button class="btn primary" onclick="aiDoctor()">🧠 AI se analysis karao</button><button class="btn" onclick="copyPrompt()">📋 Claude ke liye prompt copy</button></div>
+      <div id="aidoc" style="margin-top:12px">${aidocHtml()}</div></div>
+    <h2>🔍 Views kyun kam hain: khud ka analysis <span class="h2-sub">YouTube + Insta rules</span></h2>
     <div class="fgrid">${F.length ? F.map(fcard).join("") : `<div class="card empty">Abhi kuch khaas nahi mila.</div>`}</div>
     <h2>💰 Earning roadmap</h2>
     <div class="card">
