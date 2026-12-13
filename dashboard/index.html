@@ -842,8 +842,10 @@ function renderHome(el){
     <div class="gk hot cine"><div class="gki"><i>📸</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(kfmt(ig))}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
     <div class="gk cine" style="cursor:pointer" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><div class="gki"><i>📦</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} bachi · sab dekho ↓` : "–"}</div></div>
   </div>
+  ${prioCard(D)}
   <div class="qas cine">
     <button class="qa" onclick="sendCmd('stats','Naye numbers')"><i>↻</i><div><b>Naye numbers</b><span>${SA ? esc(SA.ago) : "–"}</span></div></button>
+    <button class="qa" style="border-color:#f5c542" onclick="if(confirm('Inbox ki priority videos ABHI YouTube + Insta pe post karun?')) sendCmd('priority now','Priority post')"><i>⚡</i><div><b>Priority post</b><span>${D.priority ? (D.priority.length ? D.priority.length+" baaki" : "kuch baaki nahi") : "abhi bhejo"}</span></div></button>
     <button class="qa" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><i>⬆</i><div><b>Abhi upload</b><span>channel chuno</span></div></button>
     <button class="qa" onclick="go('channels')"><i>📺</i><div><b>Channels</b><span>har channel ka haal</span></div></button>
     <button class="qa" onclick="SF='d3';store('studio_learn',SF);go('learn')"><i>🧊</i><div><b>3D views</b><span>ghuma ke dekho</span></div></button>
