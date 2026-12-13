@@ -1041,7 +1041,7 @@ ${F || "- (kuch nahi)"}
 7. Agar tum Claude Code ho aur repos (reel-queue, kahani-reels) khol sakte ho: ye badlav code/queue mein kahan karne honge, ek short checklist.`;
 }
 async function aiDoctor(){
-  const tok = store("studio_hub"); if (!tok){ toast("Pehle ⚙ AI token daalo, ya '📋 Prompt copy' karke Claude ko do"); return; }
+  const tok = store("studio_hub"); if (!tok){ hubFromHq(); return; }
   const box = $("#aidoc"); if (box) box.innerHTML = `<div class="muted">🧠 AI saara data padh raha hai… (30-60 sec)</div>`;
   try{
     const r = await fetch(HUB_URL+"/api/chat", {method:"POST", headers:{authorization:"Bearer "+tok, "content-type":"application/json"}, body: JSON.stringify({messages:[{role:"user", content:growthPrompt(DATA)}], max_tokens:1800})});
@@ -1178,6 +1178,10 @@ let IGAPI = store("studio_igapi") || null;
 async function igApiLoad(){ try{ const r = await fetch(HUB_URL+"/api/ig", {cache:"no-store"}); if (!r.ok) return; const j = await r.json();
   if (j && j.ig_stats && Object.keys(j.ig_stats).length){ IGAPI = j.ig_stats; store("studio_igapi", IGAPI); render(); } }catch(e){} }
 setTimeout(igApiLoad, 1500); setInterval(()=>{ if (!document.hidden) igApiLoad(); }, 15*60*1000);
+function hubFromHq(){   // 1 tap: My HQ khulta hai, wahan ka token leke wapas Studio aata hai
+  if (confirm("AI token My HQ se le aaun? (My HQ khulega, 'OK' dabao, phir yahin wapas)")) location.href = HUB_URL + "/#give=studio";
+  else toast("Ya '📋 Prompt copy' karke Claude ko do");
+}
 function setHubToken(){ const t = prompt("AI token (My HQ ke HUB_TOKENS mein 'studio:' ke baad wala). Sirf is phone mein save hoga:", store("studio_hub") || ""); if (t !== null){ store("studio_hub", t.trim()); toast(t.trim() ? "Hub token save ✅ Coach ab asli AI use karega" : "Hub token hataya"); render(); } }
 async function hubAsk(q){
   const tok = store("studio_hub"); if (!tok) return null;
@@ -1764,6 +1768,7 @@ $("#unpairBtn").onclick = () => { localStorage.clear(); PAIR = DATA = STATUS = n
 $("#refreshBtn").onclick = () => load();
 for (const b of document.querySelectorAll("nav button")) b.onclick = () => go(b.dataset.t);
 // one-tap pairing link:  .../#pair=friday-pair:topic:secret  (the hash never reaches any server)
+if (location.hash.startsWith("#hub=")){ store("studio_hub", decodeURIComponent(location.hash.slice(5)).trim()); history.replaceState({tab:TAB}, "", location.pathname); setTimeout(() => toast("🧠 My HQ se AI token aa gaya ✅ Ab 'AI se analysis karao' dabao", 8000), 600); }
 if (location.hash.startsWith("#pair=")){ const p = parsePair(decodeURIComponent(location.hash.slice(6))); if (p){ PAIR = {...p, host:"https://ntfy.sh"}; store("studio_pair", PAIR); } history.replaceState({tab:TAB}, "", location.pathname); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 render(); load(true);
