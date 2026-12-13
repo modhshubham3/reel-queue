@@ -1,4 +1,4 @@
-﻿id,channel,file,title,description,tags,publish_at,made_for_kids,synthetic
+﻿id,channel,file,title,description,tags,publish_at,made_for_kids,synthetic,priority
 cs1-timeless,cricket,videos/cs1-timeless.mp4,12 days of cricket... and NOBODY won #Cricket #CricketHistory #Shorts,"A true cricket story: the longest Test match ever.
 
 March 1939. A Test match with no time limit, play until someone wins. It started on 3 March and was still going on 14 March. 1,981 runs were scored. In the last innings the touring side needed 696 and reached 654 for 5, just 42 runs short.
@@ -7,4 +7,10 @@ Then they stopped. Their ship home was about to leave, so the match was called a
 
 You're the captain. A: stay and win. B: catch the ship. Comment A or B.
 
-More crazy cricket stories. Follow @beyondtheboundary15","cricket, cricket history, cricket facts, timeless test, longest test match, cricket story, cricket records, test cricket",,no,yes
+More crazy cricket stories. Follow @beyondtheboundary15","cricket, cricket history, cricket facts, timeless test, longest test match, cricket story, cricket records, test cricket",,no,yes,
+cn1-where-india-lost,cricket,videos/cn1-where-india-lost.mp4,India scored 340... and STILL lost. Here's where #INDvSL #Cricket #Shorts,"Rohit 116, Kohli 136, India 279/3 after 40 overs... then 7 wickets for 61. Siraj benched again, Sri Lanka chased 341 with 47 balls to spare. Where do YOU think India lost this one?
+Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","India vs Sri Lanka,INDvSL,Virat Kohli,Rohit Sharma,Siraj,ODI,cricket analysis",,no,yes,yes
+cn2-virat-said-nothing,cricket,videos/cn2-virat-said-nothing.mp4,Virat didn't say a word. He answered with 136 #ViratKohli #INDvSL #Shorts,"After the 'so-called great captains' remark (reportedly), Kohli stayed silent and let the bat talk: 136 off 96, his 56th ODI hundred. Was that the reply?
+Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Virat Kohli,Gautam Gambhir,Kohli 136,INDvSL,ODI century,cricket",,no,yes,yes
+cn3-gambhir-vs-kohli,cricket,videos/cn3-gambhir-vs-kohli.mp4,Gambhir vs Kohli: the story isn't over #Cricket #Gambhir #Shorts,"From the 2023 IPL clash to the dressing room in 2026: coach and star, and a fight that reportedly never really ended. Team Gambhir or Team Kohli?
+Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Gautam Gambhir,Virat Kohli,Gambhir Kohli,Team India,head coach,cricket",,no,yes,yes

@@ -890,6 +890,7 @@ function renderHomeOld(el){
       ${spark(allPts.slice(-80), "#9ec9ff", 600, 54)}
       <div class="hero-foot"><span>Numbers: ${esc(D.stats_at || "–")}</span><button class="mini" onclick="sendCmd('stats','Naye YouTube numbers')">↻ Naye numbers</button></div>
     </div>
+    ${prioCard(D)}
     ${homeKpis(D, s7)}
     ${planSection(D, false)}
     ${(()=>{ const F = coach(D).filter(f=>f.sev!=="info").slice(0,2); return F.length ? `<h2>🧠 Coach ka kehna <span class="h2-sub">khud ka analysis</span></h2><div class="fgrid">${F.map(fcard).join("")}</div><button class="btn primary" style="width:100%;margin-top:8px" onclick="go('coach')">🧠 Poora analysis + chat kholo</button>` : ""; })()}
@@ -1094,6 +1095,14 @@ function compCard(){
   return `<h2>📸 Insta competitors <span class="h2-sub">public numbers, Meta official · har post pe likes+comments</span></h2>
     <div class="card">${cs.map(c => `<details${c === cs[0] ? " open" : ""}><summary style="cursor:pointer;font-weight:700;padding:6px 0"><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]} <span class="muted" style="font-weight:400;font-size:12px">${C[c].length} accounts</span></summary>${[...C[c]].sort((a,b) => (b.er||0) - (a.er||0)).map(acc).join("")}</details>`).join("")}
       <div class="muted" style="font-size:11px;margin-top:6px">% = har post pe likes+comments, followers ke hisaab se (engagement rate). Doosron ke views Meta nahi deta. Ye bhi AI Doctor + prompt mein jaata hai.</div></div>`;
+}
+function prioCard(D){   // Home: "kaunsi priority video abhi tak post nahi hui?" (inbox mein --priority wali)
+  const P = (D.priority || []).filter(r => r.yt || r.ig);
+  if (!P.length) return "";
+  const yt = P.filter(r => r.yt).length, ig = P.filter(r => r.ig).length;
+  return `<div class="card" style="border:1px solid #f5c542;margin:12px 0"><b>⚡ ${P.length} priority video baaki</b>
+    <div class="lbl" style="margin:6px 0">${P.map(r => `• ${esc(r.title).slice(0,60)} <span style="opacity:.7">(${[r.yt?"YT":"",r.ig?"Insta":""].filter(Boolean).join(" + ")} baaki)</span>`).join("<br>")}</div>
+    <button class="btn primary" style="width:100%" onclick="if(confirm('${P.length} priority video ABHI post karun? (YouTube ${yt}, Insta ${ig})')) sendCmd('priority now','Priority post')">⚡ Priority abhi post karo</button></div>`;
 }
 function nicheCard(D){   // Coach: "dusre creators ka kya chal raha?" (laptop roz 21:00 ke baad 1 channel scan karta hai)
   const N = D.niche || {}, cs = CH.filter(c => ((N[c]||{}).items||[]).length);
