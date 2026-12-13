@@ -227,11 +227,53 @@ def inbox_sync(manual=False):
             inbox_reg()
         if new or fail or manual:
             send("📥 Inbox: " + (f"{len(new)} nayi video cloud se laptop pe aa gayi ✅\n" + "\n".join(f"• {CH_LABEL.get(x['channel'].strip(), x['channel'])}: {clean_title(x)[:60]}" for x in new[:10]) + "\nApne slot pe YouTube + Insta pe khud chali jayengi." if new else f"kuch naya nahi ({len(ok)} video pehle se laptop pe).")
-                 + ("\n\n⚠ " + "\n⚠ ".join(fail[:5]) if fail else ""), [[("📊 Status", "/status"), b_menu()[0]]])
+                 + ("\n\n⚠ " + "\n⚠ ".join(fail[:5]) if fail else ""),
+                 ([[("⚡ Priority abhi post karo", "/priority now")]] if any((x.get("priority") or "").strip().lower() == "yes" for x in new) else []) + [[("📊 Status", "/status"), b_menu()[0]]])
     except Exception as e:
         log(f"inbox error: {str(e)[:120]}")
         if manual: send(f"Inbox error: {str(e)[:150]}")
     finally: inbox_lock.release()
+
+def prio_rows():
+    """Inbox ki priority=yes videos jo abhi kahin baaki hain -> [(row, yt_baaki, ig_baaki)]"""
+    y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; out = []
+    for r in qrows(INBOX_DIR / "queue.csv"):
+        if (r.get("priority") or "").strip().lower() != "yes": continue
+        rid = r["id"].strip(); yt_left = rid not in y; ig_left = rid not in igd and r["channel"].strip() in CH_HANDLE
+        if (yt_left or ig_left) and (INBOX_DIR / r["file"].strip()).exists(): out.append((r, yt_left, ig_left))
+    return out
+
+def priority_now():
+    """⚡ Priority post: Inbox ki priority videos ABHI YouTube (seedha public) + Instagram pe. Roz-2 wali apni limit yahan nahi lagti; Google/Meta ki asli limit lagti hai."""
+    def work():
+        _tls.chat = CHAT; P = prio_rows()
+        if not P: send("⚡ Koi priority video baaki nahi."); return
+        send(f"⚡ Priority: {len(P)} video abhi bhej raha hoon (YouTube {sum(1 for _, a, _ in P if a)}, Insta {sum(1 for _, _, b in P if b)})...")
+        yt = [r for r, a, _ in P if a]
+        if yt:
+            q = INBOX_DIR / "priority.csv"; cols = list(yt[0].keys())
+            with open(q, "w", encoding="utf-8-sig", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(yt)
+            for i in range(20):
+                if autoyt_once(manual=True, per=len(yt), qs=[str(q)], daily=99): break
+                time.sleep(15)        # koi aur kaam chal raha tha: thoda ruk ke
+        ig = {}
+        for r, _, b in prio_rows():
+            if b: ig[r["channel"].strip()] = ig.get(r["channel"].strip(), 0) + 1
+        if ig:
+            for i in range(40):
+                if busy.acquire(blocking=False): break
+                time.sleep(15)
+            else: send("⚡ Insta: laptop doosre kaam mein busy hai, /priority now dobara dabao."); return
+            try:
+                JOB.clear(); JOB.update({"label": "⚡ Priority: Instagram", "start": int(time.time()), "n": 0, "total": sum(ig.values()), "ok": 0, "fail": 0, "last": ""})
+                lines = []
+                for ch, n in ig.items():
+                    for i in range(n): lines += igapi_run(datetime.now().strftime("%Y-%m-%d %H:%M") + f" prio-{ch}-{i}", manual=True, only=ch)
+                send("⚡ Priority Instagram:\n" + "\n".join(lines), [[("📊 Status", "/status"), b_menu()[0]]])
+            except Exception as e: send(f"⚠ Priority Instagram: {str(e)[:300]}")
+            finally: JOB.clear(); busy.release(); FORCE_DATA.set()
+    threading.Thread(target=work, daemon=True).start()
 
 def inbox_loop():
     time.sleep(90)
@@ -272,7 +314,7 @@ def ig_pending(ch=None):
     Same order as YouTube: oldest week first, then by publish slot, parts in order. Instagram no longer waits for the YouTube upload."""
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
     rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
-    return sorted(rows, key=lambda r: (r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
+    return sorted(rows, key=lambda r: ((r.get("priority") or "").strip().lower() != "yes", r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
 
@@ -381,7 +423,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -481,7 +523,7 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
-            "plan": plan_data(), "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+            "plan": plan_data(), "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
     """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
@@ -929,7 +971,7 @@ def auto_update_loop():
 AUTOYT = HERE / "autopilot_yt.json"
 def autoyt_on(): return not jload(AUTOYT).get("off")
 YT_SLOTS = [(10, 0), (18, 0)]        # roz 2 baar: har baar har channel ki 1 video seedha PUBLIC (din mein max 2)
-def autoyt_once(manual=False, only=None, per=1):
+def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2):
     """har channel ki agli video SEEDHA PUBLIC (pehle se upload-par-private wali pehle). Koi schedule nahi. Public pakka hone pe hi ✅"""
     if not busy.acquire(blocking=False):
         if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
@@ -937,8 +979,8 @@ def autoyt_once(manual=False, only=None, per=1):
     try:
         _tls.chat = CHAT; ok = 0; lines = []; probs = []; why = []; tail = []
         JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
-        qs = [WEEKS[n][1] for n in yt_weeks()]
-        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", str(per), "--daily", "2", *(["--channel", only] if only else [])], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        qs = qs or [WEEKS[n][1] for n in yt_weeks()]
+        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", str(per), "--daily", str(daily), *(["--channel", only] if only else [])], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         for l in p.stdout:
             l = l.rstrip()
             if l.startswith("   PUBLIC"):
@@ -1323,6 +1365,12 @@ def _handle(text):
     elif cmd == "igskip":
         if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
         send("Instagram par in weeks ke video NAHI jayenge: " + (", ".join(sorted(ig_skip(), key=int)) or "(koi nahi)") + "\nBadalne ke liye: /igskip 1,2,6   (sab dobara chalu: /igskip none)", [[("📲 Manual post", "/igman"), b_menu()[0]]])
+    elif cmd == "priority":
+        if arg == "now": priority_now()
+        else:
+            P = prio_rows()
+            send("⚡ Priority videos (Inbox):\n" + ("\n".join(f"• {CH_LABEL.get(r['channel'].strip(), r['channel'])}: {clean_title(r)[:60]}  [{'YT baaki' if a else 'YT ✅'} · {'Insta baaki' if b else 'Insta ✅'}]" for r, a, b in P) or "(koi baaki nahi)"),
+                 [[("⚡ Abhi post karo", "/priority now")]] if P else [[b_menu()[0]]])
     elif cmd == "niche":
         def _nw():
             p = subprocess.run([sys.executable, str(HERE / "yt_niche.py"), *([arg] if arg in CHANNELS else [])], cwd=HERE, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})

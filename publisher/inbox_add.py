@@ -10,12 +10,12 @@ import argparse, csv, re, shutil, sys, time
 from pathlib import Path
 
 CH = {"interview", "kahani", "gta", "cricket"}
-COLS = ["id", "channel", "file", "title", "description", "tags", "publish_at", "made_for_kids", "synthetic"]
+COLS = ["id", "channel", "file", "title", "description", "tags", "publish_at", "made_for_kids", "synthetic", "priority"]
 INBOX = Path(__file__).resolve().parent.parent / "inbox"
 
 a = argparse.ArgumentParser()
 a.add_argument("video"); a.add_argument("--channel", required=True); a.add_argument("--title", required=True)
-a.add_argument("--desc", default=""); a.add_argument("--tags", default=""); a.add_argument("--id", default="")
+a.add_argument("--desc", default=""); a.add_argument("--priority", action="store_true"); a.add_argument("--tags", default=""); a.add_argument("--id", default="")
 o = a.parse_args()
 v = Path(o.video)
 if o.channel not in CH: sys.exit(f"channel {CH} mein se ho")
@@ -28,7 +28,7 @@ if not re.fullmatch(r"[\w-]{3,40}", rid) or any(r["id"] == rid for r in rows): s
 (INBOX / "videos").mkdir(parents=True, exist_ok=True)
 shutil.copy2(v, INBOX / "videos" / f"{rid}.mp4")
 rows.append({"id": rid, "channel": o.channel, "file": f"videos/{rid}.mp4", "title": o.title, "description": o.desc,
-             "tags": o.tags, "publish_at": "", "made_for_kids": "no", "synthetic": "yes"})
+             "tags": o.tags, "publish_at": "", "made_for_kids": "no", "synthetic": "yes", "priority": "yes" if o.priority else ""})
 with open(q, "w", encoding="utf-8-sig", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=COLS, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
 print(f"OK {rid} -> inbox ({len(rows)} total). Ab reel-queue commit + push karo.")
