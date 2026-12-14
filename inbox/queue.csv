@@ -14,3 +14,12 @@ cn2-virat-said-nothing,cricket,videos/cn2-virat-said-nothing.mp4,Virat didn't sa
 Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Virat Kohli,Gautam Gambhir,Kohli 136,INDvSL,ODI century,cricket",,no,yes,yes
 cn3-gambhir-vs-kohli,cricket,videos/cn3-gambhir-vs-kohli.mp4,Gambhir vs Kohli: the story isn't over #Cricket #Gambhir #Shorts,"From the 2023 IPL clash to the dressing room in 2026: coach and star, and a fight that reportedly never really ended. Team Gambhir or Team Kohli?
 Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Gautam Gambhir,Virat Kohli,Gambhir Kohli,Team India,head coach,cricket",,no,yes,yes
+tn1-three-outages,interview,videos/tn1-three-outages.mp4,"Bank, flights AND Instagram down in one night. AI attack? #TechNews #Azure #Shorts","One night: Kotak Bank (UPI, app, net banking, ATMs) down 16+ hours, Microsoft Azure storage failed across multiple regions and IndiGo cancelled 270+ flights, then Instagram, WhatsApp and Facebook went down.
+
+Microsoft: ""This is not a cyberattack."" No proof the three are linked. The twist: Microsoft fixed 63 security flaws in Nov 2025, 1,235 in Nov 2026 and 1,541 in Dec 2026, and credits AI scanning its code.
+
+Interview lesson: one cloud, one region = single point of failure.
+
+Your call: A = AI attack, B = just a bug. Comment A or B.
+
+Sources: The Week, Business Standard, NBC News, BleepingComputer, Microsoft statement (13-14 Dec 2026).","Kotak outage,Azure outage,IndiGo flights cancelled,Instagram down,WhatsApp down,Microsoft,cyberattack,single point of failure,system design,tech news",,no,yes,yes
