@@ -1377,6 +1377,7 @@ def _handle(text):
             _tls.chat = CHAT; send("🔥 Niche scan:\n" + (p.stdout.strip() or p.stderr.strip()[-300:] or "kuch nahi")); FORCE_DATA.set()
         threading.Thread(target=_nw, daemon=True).start()
     elif cmd == "inbox": threading.Thread(target=inbox_sync, args=(True,), daemon=True).start()
+    elif cmd in ("rsend", "rskip", "redit"): threading.Thread(target=review_act, args=(cmd, arg), daemon=True).start()
     elif cmd == "replies":
         if arg in ("on", "off"):
             st = jload(REPLIES) if REPLIES.exists() else {}; st["off"] = arg == "off"; REPLIES.write_text(json.dumps(st), encoding="utf-8")
@@ -1458,33 +1459,66 @@ def _handle(text):
 
 BOT_COMMANDS = [("menu", "Main buttons"), ("login", "YouTube login (phone se)"), ("status", "Kya ho chuka, kya baaki"), ("youtube", "YouTube upload"), ("instagram", "Instagram"), ("more", "Aur options"), ("cancel", "Rok do"), ("help", "Madad")]
 
-REPLIES = HERE / "replies.json"   # {"off": bool, "yt_day": "YYYY-MM-DD", "perm_day": ...}
+REPLIES = HERE / "replies.json"   # {"off", "yt_day", "perm_day", "seen": [comment ids], "pending": {key: {...}}}
+KIND_HI = {"question": "❓ Sawaal", "critique": "⚠ Galti batayi / asehmat", "other": "💬 Comment"}
+def review_send(st, items):
+    """mushkil comments: AI ka draft Telegram pe, owner ✅/❌/✏ kare"""
+    for it in items:
+        k = hashlib.sha1(f"{it['p']}{it['cid']}".encode()).hexdigest()[:8]
+        st.setdefault("pending", {})[k] = it
+        send(f"{KIND_HI.get(it.get('kind'), '💬 Comment')} · {it['where']}\n\n\"{it['text'][:200]}\"\n\n🤖 Draft reply:\n{it['draft']}\n\n(Badalna ho to likho: /redit {k} apna reply)",
+             [[("✅ Bhejo", f"/rsend {k}"), ("❌ Chhodo", f"/rskip {k}")]])
 def replies_run(manual=False, yt=False):
-    """Insta: apni posts ke naye comments ka AI reply (server pe). yt=True: YouTube bhi (har channel max 2, quota 50/reply)."""
-    _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; lines = []
+    """Insta: vote/tareef ka reply khud; sawaal/galti wale comments Telegram pe approval ke liye. yt=True: YouTube bhi."""
+    _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; lines = []; seen = st.get("seen", []); review = []
     try:
-        r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
+        r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6, "seen": seen[-600:]}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
         if r.get("skipped"): lines.append("Insta: " + r["skipped"])
         perm = False
         for x in r.get("results") or []:
             if x.get("error") and "permission" in x["error"]: perm = True; continue
             for it in x.get("replied") or []: lines.append(f"📸 {x['handle']}: \"{it['c']}\" → \"{it['r']}\"")
+            seen += x.get("skip_ids") or []
+            for it in x.get("review") or []:
+                seen.append(it["id"]); review.append({"p": "ig", "handle": x["handle"], "cid": it["id"], "kind": it.get("kind"), "text": it["text"], "draft": it["draft"], "where": f"📸 {x['handle']} · @{it.get('user')} · post: {it.get('post', '')[:40]}"})
             if x.get("error"): lines.append(f"⚠ {x['handle']}: {x['error'][:100]}")
         if perm and (manual or st.get("perm_day") != time.strftime("%Y-%m-%d")):
             st["perm_day"] = time.strftime("%Y-%m-%d")
-            lines.append("⚠ Insta comment reply ke liye Meta permission chahiye (instagram_manage_comments). Studio/HQ mein steps hain.")
+            lines.append("⚠ Insta comment reply ke liye Meta permission chahiye (instagram_manage_comments).")
     except Exception as e: lines.append(f"Insta reply error: {str(e)[:120]}")
     if yt:
         try:
-            p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--max", "2"], cwd=HERE, capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--max", "3"], cwd=HERE, capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             for l in p.stdout.splitlines():
-                if "->" in l or l.startswith("LOGIN") or ("error" in l and manual): lines.append("▶ " + l[:160])
-            if manual and not any(l.startswith("▶") for l in lines): lines.append("▶ YouTube: " + (p.stdout.strip().splitlines() or ["kuch nahi"])[-1])
+                if l.startswith("REVIEW "):
+                    try:
+                        j = json.loads(l[7:]); seen.append(j["id"])
+                        review.append({"p": "yt", "ch": j["ch"], "cid": j["id"], "kind": j.get("kind"), "text": j["text"], "draft": j["draft"], "where": f"▶ YouTube {CH_LABEL.get(j['ch'], j['ch'])}"})
+                    except Exception: pass
+                elif l.startswith("SEEN "): seen.append(l[5:].strip())
+                elif "->" in l or l.startswith("LOGIN") or ("error" in l and manual): lines.append("▶ " + l[:160])
             st["yt_day"] = time.strftime("%Y-%m-%d")
         except Exception as e: lines.append(f"YouTube reply error: {str(e)[:120]}")
-    REPLIES.write_text(json.dumps(st), encoding="utf-8")
-    if lines: send("💬 Comment replies:\n" + "\n".join(lines[:25]))
-    elif manual: send("💬 Koi naya comment nahi mila.")
+    st["seen"] = seen[-1500:]
+    if lines: send("💬 Comment replies (khud bheje):\n" + "\n".join(lines[:25]))
+    elif manual and not review: send("💬 Koi naya comment nahi mila.")
+    if review: send(f"🧐 {len(review)} comment aapke faisle ke liye (sawaal / galti batayi). Neeche har ek pe ✅ ya ❌ dabao:"); review_send(st, review[:15])
+    REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+def review_act(cmd, arg):
+    _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; k, _, txt = arg.partition(" "); it = st.get("pending", {}).get(k.strip())
+    if not it: return send("Ye comment ab list mein nahi (pehle hi ho gaya ya purana).")
+    if cmd == "rskip": st["pending"].pop(k); REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8"); return send("❌ Chhod diya.")
+    msg = txt.strip() if cmd == "redit" else it["draft"]
+    if len(msg) < 2: return send("Reply likho: /redit " + k + " apna reply")
+    try:
+        if it["p"] == "ig":
+            r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_reply_send", "handle": it["handle"], "comment_id": it["cid"], "message": msg}, headers={"x-laptop-key": igapi_key()}, timeout=60).json()
+            if not r.get("ok"): raise RuntimeError(r.get("error") or "fail")
+        else:
+            p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--send", it["ch"], it["cid"], msg], cwd=HERE, capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            if "SENT" not in p.stdout: raise RuntimeError((p.stdout + p.stderr).strip()[-150:])
+        st["pending"].pop(k); REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8"); send(f"✅ Reply chala gaya: \"{msg[:100]}\"")
+    except Exception as e: send(f"Reply nahi gaya: {str(e)[:150]}")
 def replies_loop():
     """har ghante (9:00-23:00) Insta comments ka reply; roz 21:30 ke baad 1 baar YouTube bhi"""
     time.sleep(300)
