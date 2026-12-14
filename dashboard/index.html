@@ -1098,6 +1098,14 @@ function compCard(){
     <div class="card">${cs.map(c => `<details${c === cs[0] ? " open" : ""}><summary style="cursor:pointer;font-weight:700;padding:6px 0"><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]} <span class="muted" style="font-weight:400;font-size:12px">${C[c].length} accounts</span></summary>${[...C[c]].sort((a,b) => (b.er||0) - (a.er||0)).map(acc).join("")}</details>`).join("")}
       <div class="muted" style="font-size:11px;margin-top:6px">% = har post pe likes+comments, followers ke hisaab se (engagement rate). Doosron ke views Meta nahi deta. Ye bhi AI Doctor + prompt mein jaata hai.</div></div>`;
 }
+function igGood(G){   // Meta kabhi account ka 30-din number nahi deta (500) -> tab sirf posts ka jod aata hai jo KAM hota hai. Pichhla sahi number (3 din tak) dikhao.
+  let L = {}; try { L = JSON.parse(localStorage.getItem("studio_ig30") || "{}"); } catch(e){}
+  for (const [c, g] of Object.entries(G)){ if (!g || g.views30 == null) continue;
+    if (g.views30_src === "account") L[c] = {v: g.views30, t: Date.now()};
+    else if (L[c] && Date.now() - L[c].t < 3*864e5 && L[c].v > g.views30){ g.views30_posts = g.views30; g.views30 = L[c].v; g.views30_old = true; } }
+  try { localStorage.setItem("studio_ig30", JSON.stringify(L)); } catch(e){}
+  return G;
+}
 function prioCard(D){   // Home: "kaunsi priority video abhi tak post nahi hui?" (inbox mein --priority wali)
   const P = (D.priority || []).filter(r => r.yt || r.ig);
   if (!P.length) return "";
@@ -1243,7 +1251,7 @@ const HUB_URL = "https://my-hq-kappa.vercel.app";
 // Instagram ke asli numbers: My HQ server Meta API se laata hai (tokens wahi rehte hain), yahan sirf numbers.
 let IGAPI = store("studio_igapi") || null;
 async function igApiLoad(){ try{ const r = await fetch(HUB_URL+"/api/ig", {cache:"no-store"}); if (!r.ok) return; const j = await r.json();
-  if (j && j.ig_stats && Object.keys(j.ig_stats).length){ IGAPI = j.ig_stats; store("studio_igapi", IGAPI); render(); } }catch(e){} }
+  if (j && j.ig_stats && Object.keys(j.ig_stats).length){ IGAPI = igGood(j.ig_stats); store("studio_igapi", IGAPI); render(); } }catch(e){} }
 setTimeout(igApiLoad, 1500); setInterval(()=>{ if (!document.hidden) igApiLoad(); }, 15*60*1000);
 function hubFromHq(){   // 1 tap: My HQ khulta hai, wahan ka token leke wapas Studio aata hai
   if (confirm("AI token My HQ se le aaun? (My HQ khulega, 'OK' dabao, phir yahin wapas)")) location.href = HUB_URL + "/#give=studio";
