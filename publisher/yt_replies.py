@@ -32,7 +32,7 @@ for ch in chans:
             top = t["snippet"]["topLevelComment"]["snippet"]
             if (top.get("authorChannelId") or {}).get("value") == me: continue
             if any(((r["snippet"].get("authorChannelId") or {}).get("value") == me) for r in (t.get("replies") or {}).get("comments", [])): continue
-            if age_days(top.get("publishedAt", "")) > 4: continue
+            if age_days(top.get("publishedAt", "")) > 21: continue
             todo.append({"id": t["id"], "text": top.get("textDisplay", "")[:300], "post": ""})
             if len(todo) >= MAX: break
         if not todo: print(f"{ch}: koi naya comment nahi"); continue
