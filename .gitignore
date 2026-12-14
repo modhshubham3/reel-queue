@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 tg_offset.txt
 auto.json
+publisher/replies.json
+publisher/bot.env
+publisher/tokens/
+publisher/client_secret.json

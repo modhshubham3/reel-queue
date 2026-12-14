@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_niche.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "yt_order.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_niche.py", "yt_replies.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "yt_order.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -423,7 +423,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt)?|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -1278,7 +1278,7 @@ def login_start(ch):
     if ch not in CHANNELS: return send("Kaunsa channel?", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in CHANNELS]])
     if not (HERE / "client_secret.json").exists(): return send("client_secret.json laptop par nahi mila, login nahi ho sakta.")
     from google_auth_oauthlib.flow import InstalledAppFlow
-    flow = InstalledAppFlow.from_client_secrets_file(str(HERE / "client_secret.json"), ["https://www.googleapis.com/auth/youtube"])
+    flow = InstalledAppFlow.from_client_secrets_file(str(HERE / "client_secret.json"), ["https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.force-ssl"])
     flow.redirect_uri = "http://localhost:8080/"
     url, _ = flow.authorization_url(prompt="consent select_account", access_type="offline")
     LOGIN.clear(); LOGIN.update(ch=ch, flow=flow, until=time.time() + 900)
@@ -1377,6 +1377,11 @@ def _handle(text):
             _tls.chat = CHAT; send("🔥 Niche scan:\n" + (p.stdout.strip() or p.stderr.strip()[-300:] or "kuch nahi")); FORCE_DATA.set()
         threading.Thread(target=_nw, daemon=True).start()
     elif cmd == "inbox": threading.Thread(target=inbox_sync, args=(True,), daemon=True).start()
+    elif cmd == "replies":
+        if arg in ("on", "off"):
+            st = jload(REPLIES) if REPLIES.exists() else {}; st["off"] = arg == "off"; REPLIES.write_text(json.dumps(st), encoding="utf-8")
+            send(f"💬 Auto comment reply {'BAND' if arg == 'off' else 'CHALU'} ✅")
+        else: send("💬 Comments check kar raha hoon..."); threading.Thread(target=replies_run, args=(True, arg == "yt"), daemon=True).start()
     elif cmd == "friday": bridge_pairing()
     elif cmd == "dashcheck": threading.Thread(target=dash_check, daemon=True).start()
     elif cmd == "yt2now":
@@ -1453,6 +1458,45 @@ def _handle(text):
 
 BOT_COMMANDS = [("menu", "Main buttons"), ("login", "YouTube login (phone se)"), ("status", "Kya ho chuka, kya baaki"), ("youtube", "YouTube upload"), ("instagram", "Instagram"), ("more", "Aur options"), ("cancel", "Rok do"), ("help", "Madad")]
 
+REPLIES = HERE / "replies.json"   # {"off": bool, "yt_day": "YYYY-MM-DD", "perm_day": ...}
+def replies_run(manual=False, yt=False):
+    """Insta: apni posts ke naye comments ka AI reply (server pe). yt=True: YouTube bhi (har channel max 2, quota 50/reply)."""
+    _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; lines = []
+    try:
+        r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
+        if r.get("skipped"): lines.append("Insta: " + r["skipped"])
+        perm = False
+        for x in r.get("results") or []:
+            if x.get("error") and "permission" in x["error"]: perm = True; continue
+            for it in x.get("replied") or []: lines.append(f"📸 {x['handle']}: \"{it['c']}\" → \"{it['r']}\"")
+            if x.get("error"): lines.append(f"⚠ {x['handle']}: {x['error'][:100]}")
+        if perm and (manual or st.get("perm_day") != time.strftime("%Y-%m-%d")):
+            st["perm_day"] = time.strftime("%Y-%m-%d")
+            lines.append("⚠ Insta comment reply ke liye Meta permission chahiye (instagram_manage_comments). Studio/HQ mein steps hain.")
+    except Exception as e: lines.append(f"Insta reply error: {str(e)[:120]}")
+    if yt:
+        try:
+            p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--max", "2"], cwd=HERE, capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            for l in p.stdout.splitlines():
+                if "->" in l or l.startswith("LOGIN") or ("error" in l and manual): lines.append("▶ " + l[:160])
+            if manual and not any(l.startswith("▶") for l in lines): lines.append("▶ YouTube: " + (p.stdout.strip().splitlines() or ["kuch nahi"])[-1])
+            st["yt_day"] = time.strftime("%Y-%m-%d")
+        except Exception as e: lines.append(f"YouTube reply error: {str(e)[:120]}")
+    REPLIES.write_text(json.dumps(st), encoding="utf-8")
+    if lines: send("💬 Comment replies:\n" + "\n".join(lines[:25]))
+    elif manual: send("💬 Koi naya comment nahi mila.")
+def replies_loop():
+    """har ghante (9:00-23:00) Insta comments ka reply; roz 21:30 ke baad 1 baar YouTube bhi"""
+    time.sleep(300)
+    while True:
+        try:
+            st = jload(REPLIES) if REPLIES.exists() else {}; h = time.localtime().tm_hour
+            if not st.get("off") and 9 <= h < 23:
+                yt = time.strftime("%H:%M") >= "21:30" and st.get("yt_day") != time.strftime("%Y-%m-%d")
+                replies_run(False, yt)
+        except Exception as e: log(f"replies error: {str(e)[:120]}")
+        time.sleep(3600)
+
 def main():
     if not TOKEN or not CHAT: raise SystemExit("bot.env mein BOT_TOKEN aur CHAT_ID chahiye (bot.env.example dekho).")
     threading.Thread(target=autopilot, daemon=True).start()
@@ -1465,6 +1509,7 @@ def main():
     threading.Thread(target=autoyt_loop, daemon=True).start()
     threading.Thread(target=igapi_loop, daemon=True).start()
     threading.Thread(target=inbox_loop, daemon=True).start()
+    threading.Thread(target=replies_loop, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None
