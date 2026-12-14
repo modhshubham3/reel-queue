@@ -16,7 +16,7 @@ AUTO = ("vote", "praise")
 args = sys.argv[1:]
 
 def insert(yt, parent, text):
-    yt.comments().insert(part="snippet", body={"snippet": {"parentId": parent, "textOriginal": text[:300]}}).execute()
+    return yt.comments().insert(part="snippet", body={"snippet": {"parentId": parent, "textOriginal": text[:300]}}).execute().get("id")
 
 if args[:1] == ["--send"]:
     ch, parent, text = args[1], args[2], " ".join(args[3:]).strip()
@@ -24,6 +24,11 @@ if args[:1] == ["--send"]:
     except Exception as e: print(("LOGIN " + ch + ": " if "insufficient" in str(e).lower() else "error ") + str(e)[:150])
     raise SystemExit
 
+if args[:1] == ["--del"]:
+    try: y.service(args[1]).comments().delete(id=args[2]).execute(); print("DELETED")
+    except Exception as e: print("error " + str(e)[:150])
+    raise SystemExit
+ALL = "--all" in args; args = [a for a in args if a != "--all"]
 MAX = 3
 if "--max" in args: i = args.index("--max"); MAX = max(1, min(5, int(args[i + 1]))); del args[i:i + 2]
 chans = args or sorted(p.stem[3:] for p in (HERE / "tokens").glob("yt_*.json"))
@@ -56,11 +61,11 @@ for ch in chans:
             c = todo[x["i"]] if 0 <= x.get("i", -1) < len(todo) else None
             if not c: continue
             if len(x.get("reply") or "") < 2: print("SEEN " + c["id"]); continue
-            if x.get("kind") not in AUTO:   # sawaal / galti batayi: owner pehle dekhe
+            if not ALL and x.get("kind") not in AUTO:   # sawaal / galti batayi: owner pehle dekhe
                 print("REVIEW " + json.dumps({"ch": ch, "id": c["id"], "kind": x.get("kind"), "text": c["text"], "draft": x["reply"]}, ensure_ascii=False)); continue
             try:
-                insert(yt, c["id"], x["reply"]); total += 1
-                print(f"{ch}: \"{c['text'][:50]}\" -> \"{x['reply']}\"")
+                rid = insert(yt, c["id"], x["reply"]); total += 1
+                print("DONE " + json.dumps({"ch": ch, "id": c["id"], "rid": rid, "kind": x.get("kind"), "text": c["text"], "reply": x["reply"]}, ensure_ascii=False))
             except Exception as e:
                 if "insufficient" in str(e).lower() or "403" in str(e): print(f"LOGIN {ch}: comment ki permission nahi, /login {ch} dobara karo"); break
                 print(f"{ch}: reply fail ({str(e)[:80]})")

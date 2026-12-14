@@ -423,7 +423,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt)?|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta))?|igsend (interview|kahani|gta) \d{1,2}|iglist (interview|kahani|gta)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -520,7 +520,7 @@ def dash_data():
         toks[n] = round((now - f.stat().st_mtime) / 86400, 1) if f.exists() else None
     return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB), "auto_ig": auto_on(),
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
-            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "tokens": toks,
+            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
             "plan": plan_data(), "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
@@ -1377,9 +1377,13 @@ def _handle(text):
             _tls.chat = CHAT; send("🔥 Niche scan:\n" + (p.stdout.strip() or p.stderr.strip()[-300:] or "kuch nahi")); FORCE_DATA.set()
         threading.Thread(target=_nw, daemon=True).start()
     elif cmd == "inbox": threading.Thread(target=inbox_sync, args=(True,), daemon=True).start()
+    elif cmd == "rdel": threading.Thread(target=reply_del, args=(arg.strip(),), daemon=True).start()
     elif cmd in ("rsend", "rskip", "redit"): threading.Thread(target=review_act, args=(cmd, arg), daemon=True).start()
     elif cmd == "replies":
-        if arg in ("on", "off"):
+        if arg in ("auto", "review"):
+            st = jload(REPLIES) if REPLIES.exists() else {}; st["mode"] = arg; REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8"); FORCE_DATA.set()
+            send("💬 Reply mode: " + ("AUTO (sab khud jayenge, Studio mein dikhenge, 🗑 se hata sakte ho)" if arg == "auto" else "REVIEW (sawaal/galti wale Telegram pe ✅ ke liye aayenge)"))
+        elif arg in ("on", "off"):
             st = jload(REPLIES) if REPLIES.exists() else {}; st["off"] = arg == "off"; REPLIES.write_text(json.dumps(st), encoding="utf-8")
             send(f"💬 Auto comment reply {'BAND' if arg == 'off' else 'CHALU'} ✅")
         else: send("💬 Comments check kar raha hoon..."); threading.Thread(target=replies_run, args=(True, arg == "yt"), daemon=True).start()
@@ -1472,14 +1476,17 @@ def replies_run(manual=False, yt=False):
     """Insta: vote/tareef ka reply khud; sawaal/galti wale comments Telegram pe approval ke liye. yt=True: YouTube bhi."""
     _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; lines = []; seen = st.get("seen", []); review = []
     try:
-        r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6, "seen": seen[-600:]}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
+        auto = st.get("mode", "auto") == "auto"
+        r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6, "seen": seen[-600:], "auto": "all" if auto else ""}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
         if r.get("skipped"): lines.append("Insta: " + r["skipped"])
         if r.get("error"): lines.append("⚠ Insta server: " + str(r["error"])[:200])
         if manual: lines.append("ℹ " + " · ".join(f"{x.get('handle')}: {x.get('media', '?')} post, {x.get('comments', '?')} comment" for x in r.get("results") or []))
         perm = False
         for x in r.get("results") or []:
             if x.get("error") and "permission" in x["error"]: perm = True; continue
-            for it in x.get("replied") or []: lines.append(f"📸 {x['handle']}: \"{it['c']}\" → \"{it['r']}\"")
+            for it in x.get("replied") or []:
+                if manual: lines.append(f"📸 {x['handle']}: \"{it['c']}\" → \"{it['r']}\"")
+                if it.get("rid"): log_reply(st, {"p": "ig", "handle": x["handle"], "cid": it.get("cid"), "rid": it["rid"], "user": it.get("user"), "c": it["c"], "r": it["r"], "kind": it.get("kind")})
             seen += x.get("skip_ids") or []
             for it in x.get("review") or []:
                 seen.append(it["id"]); review.append({"p": "ig", "handle": x["handle"], "cid": it["id"], "kind": it.get("kind"), "text": it["text"], "draft": it["draft"], "where": f"📸 {x['handle']} · @{it.get('user')} · post: {it.get('post', '')[:40]}"})
@@ -1490,7 +1497,7 @@ def replies_run(manual=False, yt=False):
     except Exception as e: lines.append(f"Insta reply error: {str(e)[:120]}")
     if yt:
         try:
-            p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--max", "3"], cwd=HERE, capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--max", "3", *(["--all"] if st.get("mode", "auto") == "auto" else [])], cwd=HERE, capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             for l in p.stdout.splitlines():
                 if l.startswith("REVIEW "):
                     try:
@@ -1498,14 +1505,36 @@ def replies_run(manual=False, yt=False):
                         review.append({"p": "yt", "ch": j["ch"], "cid": j["id"], "kind": j.get("kind"), "text": j["text"], "draft": j["draft"], "where": f"▶ YouTube {CH_LABEL.get(j['ch'], j['ch'])}"})
                     except Exception: pass
                 elif l.startswith("SEEN "): seen.append(l[5:].strip())
+                elif l.startswith("DONE "):
+                    try: j = json.loads(l[5:]); log_reply(st, {"p": "yt", "ch": j["ch"], "handle": "YouTube " + CH_LABEL.get(j["ch"], j["ch"]), "cid": j["id"], "rid": j["rid"], "c": j["text"][:80], "r": j["reply"], "kind": j.get("kind")})
+                    except Exception: pass
+                    if manual: lines.append("▶ " + l[5:][:160])
                 elif "->" in l or l.startswith("LOGIN") or ("error" in l and manual): lines.append("▶ " + l[:160])
             st["yt_day"] = time.strftime("%Y-%m-%d")
         except Exception as e: lines.append(f"YouTube reply error: {str(e)[:120]}")
     st["seen"] = seen[-1500:]
-    if lines: send("💬 Comment replies (khud bheje):\n" + "\n".join(lines[:25]))
+    FORCE_DATA.set()
+    if lines: send("💬 Comment replies:\n" + "\n".join(lines[:25]))
     elif manual and not review: send("💬 Koi naya comment nahi mila.")
     if review: send(f"🧐 {len(review)} comment aapke faisle ke liye (sawaal / galti batayi). Neeche har ek pe ✅ ya ❌ dabao:"); review_send(st, review[:15])
     REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+def log_reply(st, it):
+    it["t"] = time.strftime("%d %b %H:%M"); it["k"] = hashlib.sha1(str(it.get("rid")).encode()).hexdigest()[:8]
+    st["log"] = (st.get("log", []) + [it])[-60:]
+def reply_del(k):
+    """Studio/Telegram ka 🗑: auto reply wapas lo"""
+    _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; it = next((x for x in st.get("log", []) if x.get("k") == k), None)
+    if not it: return send("Ye reply list mein nahi mila.")
+    try:
+        if it["p"] == "ig":
+            r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_reply_del", "handle": it["handle"], "reply_id": it["rid"]}, headers={"x-laptop-key": igapi_key()}, timeout=60).json()
+            if not r.get("ok"): raise RuntimeError(r.get("error") or "fail")
+        else:
+            p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--del", it["ch"], it["rid"]], cwd=HERE, capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+            if "DELETED" not in p.stdout: raise RuntimeError((p.stdout + p.stderr).strip()[-150:])
+        it["deleted"] = True; REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8"); FORCE_DATA.set()
+        send(f"🗑 Reply hata diya: \"{it['r'][:80]}\"")
+    except Exception as e: send(f"Reply nahi hata: {str(e)[:150]}")
 def review_act(cmd, arg):
     _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; k, _, txt = arg.partition(" "); it = st.get("pending", {}).get(k.strip())
     if not it: return send("Ye comment ab list mein nahi (pehle hi ho gaya ya purana).")

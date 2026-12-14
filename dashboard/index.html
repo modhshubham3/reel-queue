@@ -843,6 +843,7 @@ function renderHome(el){
     <div class="gk cine" style="cursor:pointer" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><div class="gki"><i>📦</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} bachi · sab dekho ↓` : "–"}</div></div>
   </div>
   ${prioCard(D)}
+  ${repliesCard(D)}
   <div class="qas cine">
     <button class="qa" onclick="sendCmd('stats','Naye numbers')"><i>↻</i><div><b>Naye numbers</b><span>${SA ? esc(SA.ago) : "–"}</span></div></button>
     <button class="qa" style="border-color:#f5c542" onclick="if(confirm('Inbox ki priority videos ABHI YouTube + Insta pe post karun?')) sendCmd('priority now','Priority post')"><i>⚡</i><div><b>Priority post</b><span>${D.priority ? (D.priority.length ? D.priority.length+" baaki" : "kuch baaki nahi") : "abhi bhejo"}</span></div></button>
@@ -1106,6 +1107,18 @@ function igGood(G){   // Meta kabhi account ka 30-din number nahi deta (500) -> 
   try { localStorage.setItem("studio_ig30", JSON.stringify(L)); } catch(e){}
   return G;
 }
+function repliesCard(D){   // Aaj: "comments ka jawab ja raha hai? kya gaya?" (laptop har ghante, 9am-11pm)
+  const R = D.replies; if (!R) return "";
+  const L = (R.log || []).slice().reverse(), show = L.slice(0, STUDIO_RALL ? 20 : 4);
+  const row = x => `<div style="padding:8px 0;border-top:1px solid #ffffff14;${x.deleted?"opacity:.45;text-decoration:line-through":""}"><div class="lbl">${esc(x.handle||"")} · ${esc(x.t||"")}${x.user?" · @"+esc(x.user):""}</div>
+    <div style="margin:2px 0">💬 ${esc(x.c||"")}</div><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">↪ ${esc(x.r||"")}</b>${x.deleted?"":`<button class="btn sm" onclick="if(confirm('Ye reply hatau?')) sendCmd('rdel ${esc(x.k)}','Reply hatao')">🗑</button>`}</div></div>`;
+  return `<div class="card" style="margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>💬 Comment replies</b>
+    <button class="btn sm" onclick="sendCmd('replies ${R.on?"off":"on"}','Auto reply ${R.on?"band":"chalu"}')">${R.on?"⏸ Band":"▶ Chalu"}</button></div>
+    <div class="lbl" style="margin:4px 0 6px">${R.on ? (R.mode==="auto" ? "AUTO: har ghante khud reply (9am-11pm). Galat lage to 🗑" : "REVIEW: sawaal/galti wale Telegram pe ✅ ke liye") : "Band hai"} · ${L.filter(x=>!x.deleted).length} reply</div>
+    ${show.length ? show.map(row).join("") : `<div class="lbl">Abhi koi reply nahi.</div>`}
+    <div class="row" style="gap:8px;margin-top:8px">${L.length>4?`<button class="btn sm" onclick="STUDIO_RALL=!STUDIO_RALL;render()">${STUDIO_RALL?"Kam dikhao":"Sab dekho"}</button>`:""}<button class="btn sm" onclick="sendCmd('replies','Comments abhi check')">↻ Abhi check</button><button class="btn sm" onclick="sendCmd('replies ${R.mode==="auto"?"review":"auto"}','Reply mode')">${R.mode==="auto"?"Review mode":"Auto mode"}</button></div></div>`;
+}
+let STUDIO_RALL = false;
 function prioCard(D){   // Home: "kaunsi priority video abhi tak post nahi hui?" (inbox mein --priority wali)
   const P = (D.priority || []).filter(r => r.yt || r.ig);
   if (!P.length) return "";
