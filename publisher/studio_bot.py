@@ -1488,6 +1488,12 @@ def replies_run(manual=False, yt=False):
                 if manual: lines.append(f"📸 {x['handle']}: \"{it['c']}\" → \"{it['r']}\"")
                 if it.get("rid"): log_reply(st, {"p": "ig", "handle": x["handle"], "cid": it.get("cid"), "rid": it["rid"], "user": it.get("user"), "c": it["c"], "r": it["r"], "kind": it.get("kind")})
             seen += x.get("skip_ids") or []
+            have = {i.get("rid") for i in st.get("log", [])}
+            for it in sorted(x.get("mine") or [], key=lambda i: i.get("at") or ""):   # Instagram pe pehle se apne reply: list mein bhar do
+                if it.get("rid") and it["rid"] not in have:
+                    try: ts = datetime.strptime((it.get("at") or "")[:19], "%Y-%m-%dT%H:%M:%S").timestamp() - time.timezone if it.get("at") else time.time()
+                    except Exception: ts = time.time()
+                    log_reply(st, {"p": "ig", "handle": x["handle"], "ts": ts, **{k: it.get(k) for k in ("cid", "rid", "user", "c", "r")}}); have.add(it["rid"])
             for it in x.get("review") or []:
                 seen.append(it["id"]); review.append({"p": "ig", "handle": x["handle"], "cid": it["id"], "kind": it.get("kind"), "text": it["text"], "draft": it["draft"], "where": f"📸 {x['handle']} · @{it.get('user')} · post: {it.get('post', '')[:40]}"})
             if x.get("error"): lines.append(f"⚠ {x['handle']}: {x['error'][:100]}")
@@ -1519,8 +1525,8 @@ def replies_run(manual=False, yt=False):
     if review: send(f"🧐 {len(review)} comment aapke faisle ke liye (sawaal / galti batayi). Neeche har ek pe ✅ ya ❌ dabao:"); review_send(st, review[:15])
     REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
 def log_reply(st, it):
-    it["t"] = time.strftime("%d %b %H:%M"); it["k"] = hashlib.sha1(str(it.get("rid")).encode()).hexdigest()[:8]
-    st["log"] = (st.get("log", []) + [it])[-60:]
+    it.setdefault("ts", time.time()); it["t"] = time.strftime("%d %b %H:%M", time.localtime(it["ts"])); it["k"] = hashlib.sha1(str(it.get("rid")).encode()).hexdigest()[:8]
+    st["log"] = sorted(st.get("log", []) + [it], key=lambda i: i.get("ts", 0))[-60:]
 def reply_del(k):
     """Studio/Telegram ka 🗑: auto reply wapas lo"""
     _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; it = next((x for x in st.get("log", []) if x.get("k") == k), None)
@@ -1545,6 +1551,7 @@ def review_act(cmd, arg):
         if it["p"] == "ig":
             r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_reply_send", "handle": it["handle"], "comment_id": it["cid"], "message": msg}, headers={"x-laptop-key": igapi_key()}, timeout=60).json()
             if not r.get("ok"): raise RuntimeError(r.get("error") or "fail")
+            if r.get("id"): log_reply(st, {"p": "ig", "handle": it["handle"], "cid": it["cid"], "rid": r["id"], "c": it["text"][:80], "r": msg}); FORCE_DATA.set()
         else:
             p = subprocess.run([sys.executable, str(HERE / "yt_replies.py"), "--send", it["ch"], it["cid"], msg], cwd=HERE, capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
             if "SENT" not in p.stdout: raise RuntimeError((p.stdout + p.stderr).strip()[-150:])
