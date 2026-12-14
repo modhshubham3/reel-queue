@@ -1512,9 +1512,10 @@ def replies_run(manual=False, yt=False):
                     except Exception: pass
                 elif l.startswith("SEEN "): seen.append(l[5:].strip())
                 elif l.startswith("DONE "):
-                    try: j = json.loads(l[5:]); log_reply(st, {"p": "yt", "ch": j["ch"], "handle": "YouTube " + CH_LABEL.get(j["ch"], j["ch"]), "cid": j["id"], "rid": j["rid"], "c": j["text"][:80], "r": j["reply"], "kind": j.get("kind")})
+                    try:
+                        j = json.loads(l[5:]); log_reply(st, {"p": "yt", "ch": j["ch"], "handle": "YouTube " + CH_LABEL.get(j["ch"], j["ch"]), "cid": j["id"], "rid": j["rid"], "c": j["text"][:80], "r": j["reply"], "kind": j.get("kind")})
+                        lines.append(f'▶ YouTube {CH_LABEL.get(j["ch"], j["ch"])}: "{j["text"][:60]}" → "{j["reply"][:110]}"')
                     except Exception: pass
-                    if manual: lines.append("▶ " + l[5:][:160])
                 elif "->" in l or l.startswith("LOGIN") or ("error" in l and manual): lines.append("▶ " + l[:160])
             st["yt_day"] = time.strftime("%Y-%m-%d")
         except Exception as e: lines.append(f"YouTube reply error: {str(e)[:120]}")
