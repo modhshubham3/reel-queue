@@ -1474,6 +1474,8 @@ def replies_run(manual=False, yt=False):
     try:
         r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6, "seen": seen[-600:]}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
         if r.get("skipped"): lines.append("Insta: " + r["skipped"])
+        if r.get("error"): lines.append("⚠ Insta server: " + str(r["error"])[:200])
+        if manual: lines.append("ℹ " + " · ".join(f"{x.get('handle')}: {x.get('media', '?')} post, {x.get('comments', '?')} comment" for x in r.get("results") or []))
         perm = False
         for x in r.get("results") or []:
             if x.get("error") and "permission" in x["error"]: perm = True; continue
