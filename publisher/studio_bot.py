@@ -1474,7 +1474,7 @@ def review_send(st, items):
              [[("✅ Bhejo", f"/rsend {k}"), ("❌ Chhodo", f"/rskip {k}")]])
 def replies_run(manual=False, yt=False):
     """Insta: vote/tareef ka reply khud; sawaal/galti wale comments Telegram pe approval ke liye. yt=True: YouTube bhi."""
-    _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; lines = []; seen = st.get("seen", []); review = []
+    _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; lines = []; seen = st.get("seen", []); review = []; blocked = False
     try:
         auto = st.get("mode", "auto") == "auto"
         r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6, "seen": seen[-600:], "auto": "all" if auto else ""}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
@@ -1497,6 +1497,7 @@ def replies_run(manual=False, yt=False):
             for it in x.get("review") or []:
                 seen.append(it["id"]); review.append({"p": "ig", "handle": x["handle"], "cid": it["id"], "kind": it.get("kind"), "text": it["text"], "draft": it["draft"], "where": f"📸 {x['handle']} · @{it.get('user')} · post: {it.get('post', '')[:40]}"})
             if x.get("error"): lines.append(f"⚠ {x['handle']}: {x['error'][:100]}")
+            if "access blocked" in (x.get("error") or "").lower(): blocked = True
         if perm and (manual or st.get("perm_day") != time.strftime("%Y-%m-%d")):
             st["perm_day"] = time.strftime("%Y-%m-%d")
             lines.append("⚠ Insta comment reply ke liye Meta permission chahiye (instagram_manage_comments).")
@@ -1520,6 +1521,9 @@ def replies_run(manual=False, yt=False):
             st["yt_day"] = time.strftime("%Y-%m-%d")
         except Exception as e: lines.append(f"YouTube reply error: {str(e)[:120]}")
     st["seen"] = seen[-1500:]
+    if blocked and not manual:   # Meta ne app roka: baar-baar call se block bigadta hai, 6 ghante chup
+        st["block_until"] = time.time() + 6 * 3600
+        lines = ["⛔ Meta ne Insta API rok di hai (API access blocked). Auto replies 6 ghante ke liye ruke. Gauri ka Facebook kholo aur koi security check ho to poora karo; developers.facebook.com pe StudioStats ka alert dekho."]
     FORCE_DATA.set()
     if lines: send("💬 Comment replies:\n" + "\n".join(lines[:25]))
     elif manual and not review: send("💬 Koi naya comment nahi mila.")
@@ -1564,7 +1568,7 @@ def replies_loop():
     while True:
         try:
             st = jload(REPLIES) if REPLIES.exists() else {}; h = time.localtime().tm_hour
-            if not st.get("off") and 9 <= h < 23:
+            if not st.get("off") and 9 <= h < 23 and time.time() > st.get("block_until", 0):
                 yt = time.strftime("%H:%M") >= "21:30" and st.get("yt_day") != time.strftime("%Y-%m-%d")
                 replies_run(False, yt)
         except Exception as e: log(f"replies error: {str(e)[:120]}")
