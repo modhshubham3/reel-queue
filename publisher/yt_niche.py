@@ -15,7 +15,7 @@ OUT = HERE / "niche.json"
 Q = {   # rotate: one query per run, so over days each channel gets several angles
     "interview": ["C# interview questions", "SQL interview questions hindi", "coding interview shorts hindi", ".NET interview question"],
     "kahani": ["hindi kahani shorts", "moral story hindi shorts", "akbar birbal kahani", "panchatantra story hindi"],
-    "gta": ["gta facts shorts", "gaming facts hindi", "how video games work", "gta 6 details"],
+    "gta": ["gta 6 news hindi", "gta 6 record", "gta 6 pc release", "gta 6 facts shorts"],
     "cricket": ["cricket rules shorts", "cricket facts shorts", "unbelievable cricket records", "cricket history story"],
 }
 

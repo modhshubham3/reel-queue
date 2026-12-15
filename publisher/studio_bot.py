@@ -281,7 +281,7 @@ def inbox_loop():
         inbox_sync(); time.sleep(600)
 
 # ---------------------------------------------------------------- Instagram MANUAL flow: pick channel + count -> video + caption + first comment -> you post -> tap Done
-IG_CTA = {"cricket": "One cricket rule a day 🏏 Follow @beyondtheboundary15", "interview": "Follow @interview.chai for C# and SQL explained simply ☕", "kahani": "Roz ek nayi kahani 🌙 Follow @kahaniyon.wali.raat", "gta": "Follow @bawaalmoments for how games really work 🎮"}
+IG_CTA = {"cricket": "One cricket rule a day 🏏 Follow @beyondtheboundary15", "interview": "Follow @interview.chai for C# and SQL explained simply ☕", "kahani": "Roz ek nayi kahani 🌙 Follow @kahaniyon.wali.raat"}   # gta: koi Instagram account nahi hai, isliye CTA nahi
 IG_ASK = {   # first-comment questions; one is picked per video from its id, so the same video always gets the same one
     "cricket": ["OUT or NOT OUT? Comment A or B 👇", "Did you know this rule? Yes or No 👇", "Tag a friend who argues about cricket rules 🏏", "Which rule should we explain next? 👇"],
     "interview": ["Ye answer interview mein bolne se pehle pata tha? 1 likho agar haan, 2 agar nahi 👇", "Is topic ka agla video kaunsa chahiye? Comment mein likho 👇", "Save kar lo, interview se pehle ek baar dekh lena 📌", "Tumhare interview mein ye kabhi pucha gaya? Batao 👇"],
@@ -1042,7 +1042,7 @@ def autoyt_loop():
 HQ_URL = os.environ.get("HQ_URL", "https://my-hq-kappa.vercel.app").rstrip("/")
 IGAPI = HERE / "igapi.json"
 IGAPI_SLOTS = [(13, 0), (19, 30)]
-CH_HANDLE = {"interview": "interview.chai", "kahani": "kahaniyon.wali.raat", "gta": "bawaalmoments", "cricket": "beyondtheboundary15"}
+CH_HANDLE = {"interview": "interview.chai", "kahani": "kahaniyon.wali.raat", "cricket": "beyondtheboundary15"}   # gta ka Instagram account exist nahi karta (15 Dec 2026)
 def igapi_key():
     if not os.environ.get("LAPTOP_IG_KEY"):
         k = secrets.token_hex(24)
