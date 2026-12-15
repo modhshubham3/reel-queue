@@ -1477,7 +1477,7 @@ def replies_run(manual=False, yt=False):
     _tls.chat = CHAT; st = jload(REPLIES) if REPLIES.exists() else {}; lines = []; seen = st.get("seen", []); review = []; blocked = False
     try:
         auto = st.get("mode", "auto") == "auto"
-        r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 6, "seen": seen[-600:], "auto": "all" if auto else ""}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
+        r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_replies", "max": 3, "seen": seen[-600:], "auto": "all" if auto else ""}, headers={"x-laptop-key": igapi_key()}, timeout=130).json()
         if r.get("skipped"): lines.append("Insta: " + r["skipped"])
         if r.get("error"): lines.append("⚠ Insta server: " + str(r["error"])[:200])
         if manual: lines.append("ℹ " + " · ".join(f"{x.get('handle')}: {x.get('media', '?')} post, {x.get('comments', '?')} comment" for x in r.get("results") or []))
@@ -1562,13 +1562,14 @@ def review_act(cmd, arg):
             if "SENT" not in p.stdout: raise RuntimeError((p.stdout + p.stderr).strip()[-150:])
         st["pending"].pop(k); REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8"); send(f"✅ Reply chala gaya: \"{msg[:100]}\"")
     except Exception as e: send(f"Reply nahi gaya: {str(e)[:150]}")
+REPLIES_QUIET_UNTIL = 1797478200   # 17 Dec 2026 09:00 IST: Meta ke "unusual activity" block ke baad 2 din auto replies chup, sirf posting
 def replies_loop():
     """har ghante (9:00-23:00) Insta comments ka reply; roz 21:30 ke baad 1 baar YouTube bhi"""
     time.sleep(300)
     while True:
         try:
             st = jload(REPLIES) if REPLIES.exists() else {}; h = time.localtime().tm_hour
-            if not st.get("off") and 9 <= h < 23 and time.time() > st.get("block_until", 0):
+            if not st.get("off") and 9 <= h < 23 and time.time() > max(st.get("block_until", 0), REPLIES_QUIET_UNTIL):
                 yt = time.strftime("%H:%M") >= "21:30" and st.get("yt_day") != time.strftime("%Y-%m-%d")
                 replies_run(False, yt)
         except Exception as e: log(f"replies error: {str(e)[:120]}")
