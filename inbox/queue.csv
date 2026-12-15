@@ -1,4 +1,4 @@
-﻿id,channel,file,title,description,tags,publish_at,made_for_kids,synthetic,priority
+﻿id,channel,file,title,description,tags,publish_at,made_for_kids,synthetic,priority
 cs1-timeless,cricket,videos/cs1-timeless.mp4,12 days of cricket... and NOBODY won #Cricket #CricketHistory #Shorts,"A true cricket story: the longest Test match ever.
 
 March 1939. A Test match with no time limit, play until someone wins. It started on 3 March and was still going on 14 March. 1,981 runs were scored. In the last innings the touring side needed 696 and reached 654 for 5, just 42 runs short.
@@ -7,13 +7,13 @@ Then they stopped. Their ship home was about to leave, so the match was called a
 
 You're the captain. A: stay and win. B: catch the ship. Comment A or B.
 
-More crazy cricket stories. Follow @beyondtheboundary15","cricket, cricket history, cricket facts, timeless test, longest test match, cricket story, cricket records, test cricket",,no,yes,
+More crazy cricket stories. Follow @beyondtheboundary15","cricket, cricket history, cricket facts, timeless test, longest test match, cricket story, cricket records, test cricket",,no,yes,
 cn1-where-india-lost,cricket,videos/cn1-where-india-lost.mp4,India scored 340... and STILL lost. Here's where #INDvSL #Cricket #Shorts,"Rohit 116, Kohli 136, India 279/3 after 40 overs... then 7 wickets for 61. Siraj benched again, Sri Lanka chased 341 with 47 balls to spare. Where do YOU think India lost this one?
-Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","India vs Sri Lanka,INDvSL,Virat Kohli,Rohit Sharma,Siraj,ODI,cricket analysis",,no,yes,yes
+Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","India vs Sri Lanka,INDvSL,Virat Kohli,Rohit Sharma,Siraj,ODI,cricket analysis",,no,yes,yes
 cn2-virat-said-nothing,cricket,videos/cn2-virat-said-nothing.mp4,Virat didn't say a word. He answered with 136 #ViratKohli #INDvSL #Shorts,"After the 'so-called great captains' remark (reportedly), Kohli stayed silent and let the bat talk: 136 off 96, his 56th ODI hundred. Was that the reply?
-Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Virat Kohli,Gautam Gambhir,Kohli 136,INDvSL,ODI century,cricket",,no,yes,yes
+Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Virat Kohli,Gautam Gambhir,Kohli 136,INDvSL,ODI century,cricket",,no,yes,yes
 cn3-gambhir-vs-kohli,cricket,videos/cn3-gambhir-vs-kohli.mp4,Gambhir vs Kohli: the story isn't over #Cricket #Gambhir #Shorts,"From the 2023 IPL clash to the dressing room in 2026: coach and star, and a fight that reportedly never really ended. Team Gambhir or Team Kohli?
-Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Gautam Gambhir,Virat Kohli,Gambhir Kohli,Team India,head coach,cricket",,no,yes,yes
+Photos: Wikimedia Commons (Dee03, Anand Anil CC BY-SA 4.0; Blnguyen CC BY-SA 3.0; PMO India GODL).","Gautam Gambhir,Virat Kohli,Gambhir Kohli,Team India,head coach,cricket",,no,yes,yes
 tn1-three-outages,interview,videos/tn1-three-outages.mp4,"Bank, flights AND Instagram down in one night. AI attack? #TechNews #Azure #Shorts","One night: Kotak Bank (UPI, app, net banking, ATMs) down 16+ hours, Microsoft Azure storage failed across multiple regions and IndiGo cancelled 270+ flights, then Instagram, WhatsApp and Facebook went down.
 
 Microsoft: ""This is not a cyberattack."" No proof the three are linked. The twist: Microsoft fixed 63 security flaws in Nov 2025, 1,235 in Nov 2026 and 1,541 in Dec 2026, and credits AI scanning its code.
@@ -22,28 +22,39 @@ Interview lesson: one cloud, one region = single point of failure.
 
 Your call: A = AI attack, B = just a bug. Comment A or B.
 
-Sources: The Week, Business Standard, NBC News, BleepingComputer, Microsoft statement (13-14 Dec 2026).","Kotak outage,Azure outage,IndiGo flights cancelled,Instagram down,WhatsApp down,Microsoft,cyberattack,single point of failure,system design,tech news",,no,yes,yes
+Sources: The Week, Business Standard, NBC News, BleepingComputer, Microsoft statement (13-14 Dec 2026).","Kotak outage,Azure outage,IndiGo flights cancelled,Instagram down,WhatsApp down,Microsoft,cyberattack,single point of failure,system design,tech news",,no,yes,yes
 b-ipl-needs,cricket,videos/b-ipl-needs.mp4,IPL auction tomorrow: what does each team actually need? #IPL2027 #IPLAuction #Shorts,"Forget the purse. CSK lost Jadeja, MI lost Hardik and 3 spinners, LSG has no captain, SRH lost Travis Head, PBKS lost Arshdeep, Jansen and Ferguson.
 Which team has the BIGGEST problem? Comment the team name. Tomorrow night we check: did they fix it?
 
-All squad facts REPORTEDLY (secondary sources): Wisden, Yahoo/The Cricket News, m9, Outlook, NewsX (Dec 2026). Team needs and targets are our opinion; targets are from the reported 282-player auction list.","IPL 2027,IPL auction,IPL 2027 auction,CSK,MI,LSG,SRH,PBKS,cricket,auction 2027",,false,true,yes
+All squad facts REPORTEDLY (secondary sources): Wisden, Yahoo/The Cricket News, m9, Outlook, NewsX (Dec 2026). Team needs and targets are our opinion; targets are from the reported 282-player auction list.","IPL 2027,IPL auction,IPL 2027 auction,CSK,MI,LSG,SRH,PBKS,cricket,auction 2027",,false,true,yes
 b-r30-d1,cricket,videos/b-r30-d1.mp4,Umpire counts 7 balls in an over. Still valid? Day 1/30 #CricketRules #Shorts,"30 din, 30 rules: Day 1/30.
 Last over, 6 balls bowled, but the umpire thinks it's only 5, so a 7th ball is bowled. Is the over still valid? Comment A or B before the reveal. Correct answers get pinned tomorrow.
 
 Answer: it stands. MCC Law 17.5.1: ""If the umpire miscounts the number of valid balls, the over as counted by the umpire shall stand."" Law 17.5.2: the umpire then calls Over when the ball becomes dead after the next delivery.
 Source: https://lawsofcricket.lords.org/laws-of-cricket/the-over-scoring-runs-dead-ball-and-extras/the-over
 
-Follow for one weird cricket rule every day.","cricket rules,30 din 30 rules,umpire miscount,7 ball over,MCC laws,law 17.5,cricket facts,cricket quiz",2026-12-15 21:00,false,true,
+Follow for one weird cricket rule every day.","cricket rules,30 din 30 rules,umpire miscount,7 ball over,MCC laws,law 17.5,cricket facts,cricket quiz",2026-12-15 21:00,false,true,
 b-r30-d2,cricket,videos/b-r30-d2.mp4,Batters fake a run on purpose. 5 runs to WHO? Day 2/30 #CricketRules #Shorts,"30 din, 30 rules: Day 2/30.
 The batters run 2, but one turns back early on purpose without reaching the crease. The umpire calls a deliberate short run. Who gets the 5 penalty runs? Comment A or B before the reveal.
 
 Answer: the FIELDING side. MCC Law 18.5.2: the umpire shall ""disallow all runs to the batting side ... award 5 Penalty runs to the fielding side"", and the fielding captain decides which batter faces the next delivery.
 Source: https://lawsofcricket.lords.org/laws-of-cricket/the-over-scoring-runs-dead-ball-and-extras/scoring-runs
 
-Follow for one weird cricket rule every day.","cricket rules,30 din 30 rules,short run,deliberate short run,penalty runs,MCC laws,law 18.5,cricket quiz",2026-12-16 21:00,false,true,
+Follow for one weird cricket rule every day.","cricket rules,30 din 30 rules,short run,deliberate short run,penalty runs,MCC laws,law 18.5,cricket quiz",2026-12-16 21:00,false,true,
 b-g2-pc-kab,gta,videos/b-g2-pc-kab.mp4,GTA VI PC par kab? Sach ye hai,"GTA VI 19 November 2026 ko sirf PS5 aur Xbox Series X|S par aaya. PC version ki date Rockstar ne abhi tak announce nahi ki. Kuch reports ""early 2027"" bol rahi hain, par ye confirm nahi hai.
 History: GTA V console par Sep 2013, PC par Apr 2015 (~19 mahine baad).
 Tum kitna wait karoge? Comment karo.
 
 Sources: Rockstar Games GTA VI page; Variety (21 Nov 2026); GameLuster (Nov 2026). ""Early 2027"" = report only (IBTimes), Rockstar ne confirm nahi kiya.
-Fan-made news explainer. Rockstar Games se koi sambandh nahi. Graphics original hain, koi game footage nahi.","GTA 6,GTA VI,GTA 6 PC,GTA 6 PC release date,GTA 6 news,GTA 6 hindi,Rockstar Games,gaming news hindi",2026-12-17 18:00,false,true,
+Fan-made news explainer. Rockstar Games se koi sambandh nahi. Graphics original hain, koi game footage nahi.","GTA 6,GTA VI,GTA 6 PC,GTA 6 PC release date,GTA 6 news,GTA 6 hindi,Rockstar Games,gaming news hindi",2026-12-17 18:00,false,true,
+a-gta-day1,gta,videos/a-gta-day1.mp4,GTA VI pehle din $3.79 billion! Record launch,"GTA VI ne pehle din reportedly 3.79 billion dollar kamaaye (preorder + launch day, 19 Nov 2026). Ye figure Take-Two Interactive ka apna internal estimate hai. Take-Two ke mutabik ye entertainment history ka sabse bada launch hai. Comparison: Avengers: Endgame ka poora theatrical run lagbhag 2.8 billion dollar tha. GTA V (2013) ne pehle din 800 million dollar kamaaye the; 3.79 / 0.8 = lagbhag 4.7 guna.
+
+Sources:
+GTA VI 3.79B (Take-Two announcement): https://au.variety.com/2026/more/news/gta-6-sales-billions-first-day-42778/
+GTA VI 3.79B + GTA V 800M first day: https://gameluster.com/gta-6-biggest-entertainment-launch-32-5-million-copies/
+GTA V 800M first day: https://en.wikipedia.org/wiki/Grand_Theft_Auto_V
+Avengers: Endgame 2.8B: https://en.wikipedia.org/wiki/Avengers:_Endgame
+
+Disclaimer: Ye fan-made news Short hai, Rockstar Games ya Take-Two se official nahi. Numbers reported hain (publisher ka estimate, independently audited nahi). GTA VI figure mein preorders shamil hain, GTA V figure sirf pehle din ka hai. Sab graphics original hain.
+
+#GTA6 #GTAVI","GTA 6,GTA VI,GTA 6 sales,GTA 6 record,GTA 6 news,Rockstar,Take-Two,gaming news hindi",,false,true,yes
