@@ -835,9 +835,18 @@ function renderChannels(el){
     <h2>${yt ? "▶ YouTube videos" : "📸 Insta reels"}</h2><div id="chv"></div>`;
   const sub = $("#chv");
   if (yt){ VF.ch = CF; renderVideos(sub, true); }
-  else { const M = (((D.ig_stats||{})[CF]||{}).media || []).filter(m => m.views != null).sort((a,b) => b.views - a.views);
-    sub.innerHTML = `<div class="card">${M.slice(0,60).map(m => `<a class="slot" style="grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener"><span>${esc((m.caption||"reel").slice(0,70))}</span><b>${kfmt(m.views)}</b></a>`).join("") || `<div class="empty">Abhi reels ka data nahi.</div>`}</div>`; }
+  else { const M = igShareRows(CF), key = IGSORT === "share" ? "sr" : "views";
+    M.sort((a,b) => (b[key] ?? -1) - (a[key] ?? -1));
+    const tot = M.reduce((o,m) => (o.sh += m.shares||0, o.rc += m.base||0, o), {sh:0, rc:0}), avg = tot.rc ? tot.sh/tot.rc*100 : null;
+    const srCls = v => v == null ? "muted" : v >= 2 ? "up" : v >= 1 ? "warn-t" : "bad-t";
+    sub.innerHTML = `<div class="chips" style="margin-bottom:8px"><button class="chip ${key==="views"?"on":""}" onclick="IGSORT='views';store('studio_igsort',IGSORT);render()">Views se</button><button class="chip ${key==="sr"?"on":""}" onclick="IGSORT='share';store('studio_igsort',IGSORT);render()">Share rate se</button></div>
+      <div class="muted" style="font-size:12px;margin:0 0 8px">Share rate = shares ÷ reach × 100 · <span class="up">2%+ achha</span> · <span class="warn-t">1-2% theek</span> · <span class="bad-t">1% se kam kamzor</span>${avg != null ? ` · Aapka average: <b class="${srCls(avg)}">${avg.toFixed(1)}%</b>` : ""}</div>
+      <div class="card">${M.slice(0,60).map(m => `<a class="slot" style="grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener"><span>${esc((m.caption||"reel").slice(0,70))}<br><small class="muted">🔁 ${m.shares ?? "–"} shares · 🔖 ${m.saved ?? "–"} saves · ❤ ${m.likes ?? "–"}</small></span><span style="text-align:right"><b>${kfmt(m.views)}</b><br><small class="${srCls(m.sr)}">${m.sr == null ? "–" : m.sr.toFixed(1) + "%"} share</small></span></a>`).join("") || `<div class="empty">Abhi reels ka data nahi.</div>`}</div>`; }
 }
+let IGSORT = store("studio_igsort") || "views";
+/* Insta reels: shares/saves + share rate (shares ÷ reach; reach na ho to views) */
+function igShareRows(c){ return ((((DATA.ig_stats||{})[c]||{}).media) || []).filter(m => m.views != null).map(m => { const base = m.reach || m.views || 0;
+  return {...m, base, sr: m.shares != null && base ? m.shares/base*100 : null}; }); }
 const CH_IG = ["interview","kahani","gta","cricket"];   // jin pe laptop se Insta post hota hai
 function render3D(el){
   const D = DATA, rows = ALLCH(D).map(c => chRow(D, c));
