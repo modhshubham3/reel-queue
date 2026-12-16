@@ -990,7 +990,7 @@ def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2, hm=None):
         _tls.chat = CHAT; ok = 0; lines = []; probs = []; why = []; tail = []
         JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
         qs = qs or [WEEKS[n][1] for n in yt_weeks()]
-        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", str(per), "--daily", str(daily), *(["--channel", only] if only else []), *(["--skipch", ",".join(c for c in CHANNELS if not slot_ok("yt", c, hm))] if hm and not only else [])], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", str(per), "--daily", str(daily), *(["--channel", only] if only else []), *(["--skipch", _sk] if hm and not only and (_sk := ",".join(c for c in CHANNELS if not slot_ok("yt", c, hm))) else [])], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         for l in p.stdout:
             l = l.rstrip()
             if l.startswith("   PUBLIC"):

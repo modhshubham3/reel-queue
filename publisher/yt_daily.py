@@ -52,7 +52,7 @@ def main():
     rows = []
     for q in args:
         q = Path(q)
-        if not q.exists(): continue
+        if not q.is_file(): continue   # "--skipch ''" jaise flag values ("" = ".") folder hote hain, file nahi
         for r in csv.DictReader(open(q, encoding="utf-8-sig")): r["_q"] = q; rows.append(r)
     today = datetime.now().strftime("%Y-%m-%d"); st = jl(STATE); cnt = st.get(today, {}); pub = jl(PUBLIC)
     chans = [c for c in dict.fromkeys(r["channel"].strip() for r in rows) if not only_ch or c.lower() == only_ch]
