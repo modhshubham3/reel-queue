@@ -309,11 +309,18 @@ def ig_skip():
     """weeks that never go to Instagram. Default: week 6 (3-minute versions of stories that exist as Shorts parts in weeks 7-9: would be posted twice). Owner: /igskip"""
     d = jload(IGSKIP); return set(d.get("weeks", ["6"]))
 
+def order_cfg(): return jload(HERE / "yt_order.json")
+def inbox_only(): return set(order_cfg().get("inbox_only", []))   # in channels ki purani line ruki: sirf Inbox (week 99) ki videos jati hain
+def slot_ok(kind, ch, hm):
+    """yt_order.json 'yt_slots_only'/'ig_slots_only': kuch channels sirf apne slot pe (din mein 1). hm = 'HH:MM'"""
+    a = order_cfg().get(f"{kind}_slots_only", {}).get(ch); return not a or hm in a
+
 def ig_pending(ch=None):
     """videos that are made (file on the laptop, or already on YouTube) but not on Instagram yet (not in Publora, not marked done).
     Same order as YouTube: oldest week first, then by publish slot, parts in order. Instagram no longer waits for the YouTube upload."""
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
     rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
+    io = inbox_only(); rows = [r for r in rows if r["channel"].strip() not in io or r["_week"] == INBOX_N]
     return sorted(rows, key=lambda r: ((r.get("priority") or "").strip().lower() != "yes", r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
@@ -472,7 +479,7 @@ def plan_data():
         _wk = yt_weeks(); rows = sorted((r for r in all_rows() if str(r["_week"]) in _wk), key=lambda r: _wk.index(str(r["_week"])))
         nxt = {}
         for ch in CHANNELS:
-            mine = [r for r in rows if r["channel"].strip() == ch]
+            mine = [r for r in rows if r["channel"].strip() == ch and (ch not in inbox_only() or str(r["_week"]) == INBOX_N)]
             a = [r for r in mine if r["id"].strip() in up and r["id"].strip() not in pubs and priv.get(r["id"].strip()) != "public"]
             b = [r for r in mine if r["id"].strip() not in up and r["_path"].exists()]
             nxt[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "up"} for r in a[:4]] + [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "new"} for r in b[:4]]
@@ -971,7 +978,7 @@ def auto_update_loop():
 AUTOYT = HERE / "autopilot_yt.json"
 def autoyt_on(): return not jload(AUTOYT).get("off")
 YT_SLOTS = [(10, 0), (18, 0)]        # roz 2 baar: har baar har channel ki 1 video seedha PUBLIC (din mein max 2)
-def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2):
+def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2, hm=None):
     """har channel ki agli video SEEDHA PUBLIC (pehle se upload-par-private wali pehle). Koi schedule nahi. Public pakka hone pe hi ✅"""
     if not busy.acquire(blocking=False):
         if manual: send("Ek kaam pehle se chal raha hai, thoda ruko.")
@@ -980,7 +987,7 @@ def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2):
         _tls.chat = CHAT; ok = 0; lines = []; probs = []; why = []; tail = []
         JOB.clear(); JOB.update({"label": "🤖 Autopilot: YouTube seedha PUBLIC", "start": int(time.time()), "n": 0, "total": len(CHANNELS), "ok": 0, "fail": 0, "last": ""})
         qs = qs or [WEEKS[n][1] for n in yt_weeks()]
-        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", str(per), "--daily", str(daily), *(["--channel", only] if only else [])], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        p = subprocess.Popen([sys.executable, "-u", str(HERE / "yt_daily.py"), *qs, "--per", str(per), "--daily", str(daily), *(["--channel", only] if only else []), *(["--skipch", ",".join(c for c in CHANNELS if not slot_ok("yt", c, hm))] if hm and not only else [])], cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
         for l in p.stdout:
             l = l.rstrip()
             if l.startswith("   PUBLIC"):
@@ -1023,7 +1030,7 @@ def autoyt_loop():
                 for h, m in YT_SLOTS:
                     key = f"{today} {h:02d}:{m:02d}"
                     if (now.hour, now.minute) >= (h, m) and now.hour < h + 4 and key not in dn:
-                        if autoyt_once():
+                        if autoyt_once(hm=f"{h:02d}:{m:02d}"):
                             j = jload(AUTOYT); j["slots"] = dn + [key]; j["day"] = today; AUTOYT.write_text(json.dumps(j), encoding="utf-8")
                         break
             if now.hour >= 20 and warned_day != today:
@@ -1106,6 +1113,7 @@ def igapi_run(slot, manual=False, only=None):
     st = igapi_state(); done = st.setdefault("done", {}).setdefault(slot, [])
     for ch in chans:
         if ch in done and not manual: continue
+        if not manual and not slot_ok("ig", ch, slot[-5:]): continue
         pend = [r for r in ig_pending(ch) if r["_path"].exists() and r["id"].strip() not in st.get("pending", {})]
         if not pend: lines.append(f"{CH_LABEL[ch]}: post karne ko video nahi bacha (laptop pe file nahi / sab ho gaye)"); done.append(ch); continue
         r = pend[0]; rid = r["id"].strip()

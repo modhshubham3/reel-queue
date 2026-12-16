@@ -56,12 +56,17 @@ def main():
         for r in csv.DictReader(open(q, encoding="utf-8-sig")): r["_q"] = q; rows.append(r)
     today = datetime.now().strftime("%Y-%m-%d"); st = jl(STATE); cnt = st.get(today, {}); pub = jl(PUBLIC)
     chans = [c for c in dict.fromkeys(r["channel"].strip() for r in rows) if not only_ch or c.lower() == only_ch]
+    skipch = set(sys.argv[sys.argv.index("--skipch") + 1].split(",")) if "--skipch" in sys.argv else set()
+    chans = [c for c in chans if c not in skipch]   # yt_order.json yt_slots_only: ye channel is slot mein nahi
+    o = jl(HERE / "yt_order.json"); inbox_only = set(o.get("inbox_only", [])); per_day = o.get("per_day", {})
+    rows = [r for r in rows if r["channel"].strip() not in inbox_only or r["_q"].parent.name == "week99"]   # yt_order.json: in channels ki purani line ruki hai, sirf Inbox
     print(f"TOTAL {len(chans) * per}", flush=True)
     from googleapiclient.errors import HttpError
     made = 0
     for ch in chans:
-        left = min(per, daily - cnt.get(ch, 0))
-        if left <= 0: print(f"skip   [{ch}]: aaj ke {daily} public ho chuke (din ki limit)"); continue
+        dmax = min(daily, per_day[ch]) if ch in per_day and daily < 99 else daily
+        left = min(per, dmax - cnt.get(ch, 0))
+        if left <= 0: print(f"skip   [{ch}]: aaj ke {dmax} public ho chuke (din ki limit)"); continue
         mine = [r for r in rows if r["channel"].strip() == ch]
         try: yt = None if dry else y.service(ch)
         except SystemExit as e: print(f"   FAILED [{ch}]: {e}"); continue

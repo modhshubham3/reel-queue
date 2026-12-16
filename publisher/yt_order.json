@@ -1,5 +1,24 @@
 {
   "_why": "YouTube autopilot ka kram. CONTENT_PLAN_NEXT.md (kahani-reels repo, 9 Dec): naye Hinglish 'incident hook' wale weeks purane English trivia se ~2.3x views laate hain, isliye NAYE week pehle. Week 6 = 3 min lambi videos (Short nahi), skip.",
   "order": "newest",
-  "skip": ["6"]
+  "skip": [
+    "6"
+  ],
+  "_why_kahani": "16 Dec 2026: Kahani ki purani lok-katha line (YT 47 + Insta 56) ka data: 0 comments, 0.0% share, ~55 views/video. Isliye Kahani pe sirf Inbox (week 99) ki nayi #RealKahani/#RaatKaRahasya reels, din mein 1 (YouTube 18:00 slot, Insta 19:30 slot). Purani line ruki hai, delete nahi hui. Wapas chalu karne ke liye inbox_only se 'kahani' hata do.",
+  "inbox_only": [
+    "kahani"
+  ],
+  "per_day": {
+    "kahani": 1
+  },
+  "yt_slots_only": {
+    "kahani": [
+      "18:00"
+    ]
+  },
+  "ig_slots_only": {
+    "kahani": [
+      "19:30"
+    ]
+  }
 }
