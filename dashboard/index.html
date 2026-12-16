@@ -829,16 +829,18 @@ function renderChannels(el){
   el.innerHTML = `<div class="chips">${all.map(c => `<button class="chip ${c===CF?"on":""}" onclick="CF='${c}';store('studio_ch',CF);render()"><i class="sw" style="background:${COLOR[c]}"></i>${LABEL[c]}</button>`).join("")}</div>
     <div class="card" style="border-left:4px solid ${COLOR[CF]}">
       <h3 style="margin:0 0 10px">${LABEL[CF]}</h3>
-      <div class="vt-kpi">${yt ? box(r.ytv, "YouTube views") + box(r.subs, "Subscribers") : ""}${box(r.igv, "Insta views (30 din)")}${box(r.igf, "Insta followers")}${ig ? `<div><b>${nf7 == null ? "–" : (nf7.d > 0 ? "+" : "") + nf7.d}</b><span>Naye Insta followers (${nf7 && !nf7.full ? nf7.days + " din se" : "7 din"})</span></div>` : ""}${yt ? box(r.avg, "Avg / video") : ""}${box((r.ytv||0)+(r.igv||0), "Kul views")}</div>
+      <div class="vt-kpi">${yt ? box(r.ytv, "YouTube views") + box(r.subs, "Subscribers") : ""}${box(r.igv, "Insta views (30 din)")}${box(r.igf, "Insta followers")}${ig ? `<div><b>${nf7 == null ? "–" : (nf7.d > 0 ? "+" : "") + nf7.d}</b><span>Naye Insta followers (${nf7 && !nf7.full ? (nf7.days ? nf7.days + " din se" : "aaj se ginti") : "7 din"})</span></div>` : ""}${yt ? box(r.avg, "Avg / video") : ""}${box((r.ytv||0)+(r.igv||0), "Kul views")}</div>
       <div class="muted" style="font-size:13px;margin:4px 0 10px">Line mein: ${yt ? `▶ YouTube <b>${ly ?? "–"}</b> videos${ly ? ` (~${Math.ceil(ly/2)} din)` : ""}` : "YouTube nahi"} · ${ig ? `📸 Insta <b>${li ?? "–"}</b> reels${li ? ` (~${Math.ceil(li/2)} din)` : ""}` : "Insta juda nahi"}</div>
       <div class="row" style="gap:8px">${yt ? `<button class="btn primary" style="flex:1" onclick="if(confirm('${LABEL[CF]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${CF} 1','YouTube: ${LABEL[CF]} 1 abhi')">▶ YouTube pe 1 abhi</button>` : ""}${ig && CH_IG.includes(CF) ? `<button class="btn primary" style="flex:1" onclick="if(confirm('${LABEL[CF]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${CF} 1','Insta: ${LABEL[CF]} 1 abhi')">📸 Insta pe 1 abhi</button>` : ""}</div>
     </div>
-    ${yt ? `<h2>▶ YouTube videos</h2><div id="chv"></div>` : ""}${ig || !yt ? `<h2>📸 Insta reels</h2><div id="chig"></div>` : ""}`;
-  if (yt){ VF.ch = CF; renderVideos($("#chv"), true); }
+    ${yt && ig ? `<div class="chips" style="margin-top:14px"><button class="chip ${CHV==="ig"?"on":""}" onclick="CHV='ig';store('studio_chv',CHV);render()">📸 Insta reels</button><button class="chip ${CHV==="yt"?"on":""}" onclick="CHV='yt';store('studio_chv',CHV);render()">▶ YouTube videos</button></div>` : ""}
+    ${yt && (!ig || CHV==="yt") ? `<h2>▶ YouTube videos</h2><div id="chv"></div>` : ""}${ig && (!yt || CHV==="ig") || (!ig && !yt) ? `<h2>📸 Insta reels</h2><div id="chig"></div>` : ""}`;
+  if ($("#chv")){ VF.ch = CF; renderVideos($("#chv"), true); }
   const gi = $("#chig"); if (gi) gi.innerHTML = igReelsHTML(CF, nf7);
 }
 /* ---- Insta reels: reach, shares, saves, comments + rates; naye followers phone pe roz ki snapshot se ---- */
 let IGSORT = store("studio_igsort") || "views";
+let CHV = store("studio_chv") || "ig";   // YouTube+Insta channel: kaunsi list dikhani hai
 const IGSORTS = [["views","Views"],["sr","Share rate"],["svr","Save rate"],["comments","Comments"]];
 function igShareRows(c){ return ((((DATA.ig_stats||{})[c]||{}).media) || []).filter(m => m.views != null).map(m => { const base = m.reach || m.views || 0;
   return {...m, base, sr: m.shares != null && base ? m.shares/base*100 : null, svr: m.saved != null && base ? m.saved/base*100 : null}; }); }
@@ -853,7 +855,7 @@ function igReelsHTML(c, nf7){
   const avgSr = pct(S.sh, S.rc), avgSv = pct(S.sv, S.rc);
   const kpi = `<div class="vt-kpi" style="margin-bottom:8px"><div><b class="${srCls(avgSr)}">${f1(avgSr)}</b><span>Avg share rate</span></div><div><b class="${svCls(avgSv)}">${f1(avgSv)}</b><span>Avg save rate</span></div><div><b>${kfmt(S.cm)}</b><span>Comments (30 din)</span></div></div>`;
   const chips = `<div class="chips" style="margin-bottom:8px">${IGSORTS.map(([k,l]) => `<button class="chip ${key===k?"on":""}" onclick="IGSORT='${k}';store('studio_igsort',IGSORT);render()">${l} se</button>`).join("")}</div>`;
-  const note = `<div class="muted" style="font-size:12px;margin:0 0 8px">Rate = ÷ reach × 100 · Share: <span class="up">2%+ achha</span>, <span class="warn-t">1-2% theek</span>, <span class="bad-t">1% se kam kamzor</span> · Save: <span class="up">1%+ achha</span>, <span class="warn-t">0.5-1% theek</span> · Har reel ke naye followers Meta API nahi deta, isliye account ka jod dikhaya hai${nf7 && !nf7.full ? ` (phone ne ${nf7.days} din pehle se ginna shuru kiya)` : ""}.</div>`;
+  const note = `<div class="muted" style="font-size:12px;margin:0 0 8px">Rate = ÷ reach × 100 · Share: <span class="up">2%+ achha</span>, <span class="warn-t">1-2% theek</span>, <span class="bad-t">1% se kam kamzor</span> · Save: <span class="up">1%+ achha</span>, <span class="warn-t">0.5-1% theek</span> · Har reel ke naye followers Meta API nahi deta, isliye account ka jod dikhaya hai${nf7 && !nf7.full ? ` (phone ne ${nf7.days ? nf7.days + " din pehle" : "aaj"} se ginna shuru kiya)` : ""}.</div>`;
   const rows = M.slice(0,60).map(m => `<a class="slot" style="grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener"><span>${esc((m.caption||"reel").slice(0,70))}<br><small class="muted">👁 ${m.reach == null ? "–" : kfmt(m.reach)} reach · 🔁 ${m.shares ?? "–"} · 🔖 ${m.saved ?? "–"} · 💬 ${m.comments ?? "–"} · ❤ ${m.likes ?? "–"}</small></span><span style="text-align:right"><b>${kfmt(m.views)}</b><br><small class="${srCls(m.sr)}">${f1(m.sr)} share</small><br><small class="${svCls(m.svr)}">${f1(m.svr)} save</small></span></a>`).join("");
   return chips + kpi + note + `<div class="card">${rows || `<div class="empty">Abhi reels ka data nahi.</div>`}</div>`;
 }
