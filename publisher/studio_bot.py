@@ -237,8 +237,10 @@ def inbox_sync(manual=False):
 def prio_rows():
     """Inbox ki priority=yes videos jo abhi kahin baaki hain -> [(row, yt_baaki, ig_baaki)]"""
     y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; out = []
+    hold = set(order_cfg().get("hold", []))
     for r in qrows(INBOX_DIR / "queue.csv"):
         if (r.get("priority") or "").strip().lower() != "yes": continue
+        if r["id"].strip() in hold: continue
         rid = r["id"].strip(); yt_left = rid not in y; ig_left = rid not in igd and r["channel"].strip() in CH_HANDLE
         if (yt_left or ig_left) and (INBOX_DIR / r["file"].strip()).exists(): out.append((r, yt_left, ig_left))
     return out
@@ -321,6 +323,7 @@ def ig_pending(ch=None):
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
     rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
     io = inbox_only(); rows = [r for r in rows if r["channel"].strip() not in io or r["_week"] == INBOX_N]
+    hold = set(order_cfg().get("hold", [])); rows = [r for r in rows if r["id"].strip() not in hold]   # yt_order.json hold: roki hui videos
     return sorted(rows, key=lambda r: ((r.get("priority") or "").strip().lower() != "yes", r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
@@ -479,7 +482,7 @@ def plan_data():
         _wk = yt_weeks(); rows = sorted((r for r in all_rows() if str(r["_week"]) in _wk), key=lambda r: _wk.index(str(r["_week"])))
         nxt = {}
         for ch in CHANNELS:
-            mine = [r for r in rows if r["channel"].strip() == ch and (ch not in inbox_only() or str(r["_week"]) == INBOX_N)]
+            mine = [r for r in rows if r["channel"].strip() == ch and (ch not in inbox_only() or str(r["_week"]) == INBOX_N) and r["id"].strip() not in set(order_cfg().get("hold", []))]
             a = [r for r in mine if r["id"].strip() in up and r["id"].strip() not in pubs and priv.get(r["id"].strip()) != "public"]
             b = [r for r in mine if r["id"].strip() not in up and r["_path"].exists()]
             nxt[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "up"} for r in a[:4]] + [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "new"} for r in b[:4]]
