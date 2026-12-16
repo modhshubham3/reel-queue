@@ -843,7 +843,7 @@ let IGSORT = store("studio_igsort") || "views";
 let CHV = store("studio_chv") || "ig";   // YouTube+Insta channel: kaunsi list dikhani hai
 const IGSORTS = [["views","Views"],["sr","Share rate"],["svr","Save rate"],["comments","Comments"]];
 function igShareRows(c){ return ((((DATA.ig_stats||{})[c]||{}).media) || []).filter(m => m.views != null).map(m => { const base = m.reach || m.views || 0;
-  return {...m, base, sr: m.shares != null && base ? m.shares/base*100 : null, svr: m.saved != null && base ? m.saved/base*100 : null}; }); }
+  return {...m, comments_all: m.comments, comments: m.comments_others ?? m.comments, base, sr: m.shares != null && base ? m.shares/base*100 : null, svr: m.saved != null && base ? m.saved/base*100 : null}; }); }
 function igReelsHTML(c, nf7){
   const M = igShareRows(c), key = IGSORTS.some(x => x[0] === IGSORT) ? IGSORT : (IGSORT === "share" ? "sr" : "views");
   M.sort((a,b) => (b[key] ?? -1) - (a[key] ?? -1));
@@ -855,7 +855,7 @@ function igReelsHTML(c, nf7){
   const avgSr = pct(S.sh, S.rc), avgSv = pct(S.sv, S.rc);
   const kpi = `<div class="vt-kpi" style="margin-bottom:8px"><div><b class="${srCls(avgSr)}">${f1(avgSr)}</b><span>Avg share rate</span></div><div><b class="${svCls(avgSv)}">${f1(avgSv)}</b><span>Avg save rate</span></div><div><b>${kfmt(S.cm)}</b><span>Comments (30 din)</span></div></div>`;
   const chips = `<div class="chips" style="margin-bottom:8px">${IGSORTS.map(([k,l]) => `<button class="chip ${key===k?"on":""}" onclick="IGSORT='${k}';store('studio_igsort',IGSORT);render()">${l} se</button>`).join("")}</div>`;
-  const note = `<div class="muted" style="font-size:12px;margin:0 0 8px">Rate = ÷ reach × 100 · Share: <span class="up">2%+ achha</span>, <span class="warn-t">1-2% theek</span>, <span class="bad-t">1% se kam kamzor</span> · Save: <span class="up">1%+ achha</span>, <span class="warn-t">0.5-1% theek</span> · Har reel ke naye followers Meta API nahi deta, isliye account ka jod dikhaya hai${nf7 && !nf7.full ? ` (phone ne ${nf7.days ? nf7.days + " din pehle" : "aaj"} se ginna shuru kiya)` : ""}.</div>`;
+  const note = `<div class="muted" style="font-size:12px;margin:0 0 8px">Rate = ÷ reach × 100 · Share: <span class="up">2%+ achha</span>, <span class="warn-t">1-2% theek</span>, <span class="bad-t">1% se kam kamzor</span> · Save: <span class="up">1%+ achha</span>, <span class="warn-t">0.5-1% theek</span> · 💬 = sirf dusron ke comments (apne handle ke comments aur replies nahi gine)${M.some(m => m.comments_others == null && m.comments_all) ? ", jahan Meta ne list nahi di wahan kul comments" : ""} · Har reel ke naye followers Meta API nahi deta, isliye account ka jod dikhaya hai${nf7 && !nf7.full ? ` (phone ne ${nf7.days ? nf7.days + " din pehle" : "aaj"} se ginna shuru kiya)` : ""}.</div>`;
   const rows = M.slice(0,60).map(m => `<a class="slot" style="grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="${esc(m.permalink||"#")}" target="_blank" rel="noopener"><span>${esc((m.caption||"reel").slice(0,70))}<br><small class="muted">👁 ${m.reach == null ? "–" : kfmt(m.reach)} reach · 🔁 ${m.shares ?? "–"} · 🔖 ${m.saved ?? "–"} · 💬 ${m.comments ?? "–"} · ❤ ${m.likes ?? "–"}</small></span><span style="text-align:right"><b>${kfmt(m.views)}</b><br><small class="${srCls(m.sr)}">${f1(m.sr)} share</small><br><small class="${svCls(m.svr)}">${f1(m.svr)} save</small></span></a>`).join("");
   return chips + kpi + note + `<div class="card">${rows || `<div class="empty">Abhi reels ka data nahi.</div>`}</div>`;
 }
