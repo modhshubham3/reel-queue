@@ -1089,18 +1089,31 @@ def igapi_post_one(ch, r):
         except Exception: pass
         raise
     if j.get("posted") or j.get("skipped"):
-        ig_mark([rid]); return ("posted" if j.get("posted") else "skipped"), (j.get("permalink") or "")
+        ig_mark([rid]); story_later(ch, rid, j); return ("posted" if j.get("posted") else "skipped"), (j.get("permalink") or "")
     if j.get("pending"):
-        st = igapi_state(); st.setdefault("pending", {})[rid] = {"ch": ch, "c": j["pending"], "url": url, "com": com, "t": int(time.time())}; igapi_save(st)
+        st = igapi_state(); st.setdefault("pending", {})[rid] = {"ch": ch, "c": j["pending"], "url": url, "com": com, "t": int(time.time()), "s": j.get("story_c")}; igapi_save(st)
         return "pending", j.get("status", "")
     return "error", json.dumps(j)[:200]
+def story_later(ch, rid, j):
+    """reel post ho gayi par uski Story abhi ready nahi: id yaad rakho, loop baad mein daalega"""
+    if j.get("story_c"):
+        st = igapi_state(); st.setdefault("stories", {})[rid] = {"ch": ch, "c": j["story_c"], "t": int(time.time())}; igapi_save(st)
+def story_finish_pending():
+    st = igapi_state(); ss = st.get("stories", {})
+    for rid, p in list(ss.items()):
+        try:
+            j = hq_ig({"action": "story_finish", "handle": CH_HANDLE[p["ch"]], "channel": p["ch"], "container": p["c"]}, timeout=60)
+            if j.get("story") != "pending" or time.time() - p["t"] > 20 * 3600:
+                ss.pop(rid, None); log(f"story {rid}: {j.get('story')}")
+        except Exception as e: log(f"story {rid}: {str(e)[:100]}")
+    st = igapi_state(); st["stories"] = ss; igapi_save(st)
 def igapi_finish_pending():
     st = igapi_state(); pend = st.get("pending", {}); changed = False
     for rid, p in list(pend.items()):
         try:
-            j = hq_ig({"action": "finish", "handle": CH_HANDLE[p["ch"]], "channel": p["ch"], "container": p["c"], "video_url": p["url"], "comment": p["com"]}, timeout=90)
+            j = hq_ig({"action": "finish", "handle": CH_HANDLE[p["ch"]], "channel": p["ch"], "container": p["c"], "video_url": p["url"], "comment": p["com"], "story": p.get("s")}, timeout=90)
             if j.get("posted"):
-                ig_mark([rid]); pend.pop(rid); changed = True
+                ig_mark([rid]); pend.pop(rid); changed = True; story_later(p["ch"], rid, j); st = {**igapi_state(), "pending": pend}
                 st["log"] = [x for x in st.get("log", []) if x.get("d") == datetime.now().strftime("%Y-%m-%d")][-40:] + [{"d": datetime.now().strftime("%Y-%m-%d"), "t": datetime.fromtimestamp(p.get("t", time.time())).strftime("%H:%M"), "ch": p["ch"], "id": rid, "title": rid, "url": str(j.get("permalink") or "")[:200]}]
                 _tls.chat = CHAT; send(f"📸 {CH_LABEL[p['ch']]}: reel post ho gayi ✅ ({rid})\n{j.get('permalink') or ''}")
             elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
@@ -1174,6 +1187,7 @@ def igapi_loop():
     while True:
         try:
             if igapi_state().get("pending"): igapi_finish_pending()
+            if igapi_state().get("stories"): story_finish_pending()
             if igapi_on():
                 try: carousel_run()
                 except Exception as e: log(f"carousel: {str(e)[:120]}")
