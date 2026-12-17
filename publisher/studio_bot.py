@@ -1138,6 +1138,29 @@ def igapi_run(slot, manual=False, only=None):
         st = {**igapi_state(), "done": {**igapi_state().get("done", {}), slot: done}}; igapi_save(st)
     st = igapi_state(); st["done"] = {k: v for k, v in st.get("done", {}).items() if k >= (datetime.now().strftime("%Y-%m-%d"))[:10] or k == slot}; st["last"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "lines": lines[-6:]}; igapi_save(st)
     return lines
+CAROUSELS_URL = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/carousels.json"
+def carousel_run():
+    """inbox/carousels.json (cloud Claude banata hai): image carousel jinka 'after' time aa gaya -> Instagram (My HQ se). Har id ek hi baar."""
+    try: q = requests.get(CAROUSELS_URL + f"?t={int(time.time())}", timeout=20).json()
+    except Exception as e: log(f"carousel list: {str(e)[:80]}"); return
+    st = igapi_state(); done = st.setdefault("carousels_done", []); now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    for c in (q if isinstance(q, list) else []):
+        cid = str(c.get("id", "")); ch = str(c.get("channel", ""))
+        if not cid or cid in done or ch not in CH_HANDLE or str(c.get("after", "")) > now: continue
+        base = CAROUSELS_URL.rsplit("/", 1)[0] + "/"
+        urls = [base + str(u) for u in c.get("images", [])]
+        _tls.chat = CHAT
+        try:
+            j = hq_ig({"action": "carousel", "handle": CH_HANDLE[ch], "channel": ch, "image_urls": urls, "caption": str(c.get("caption", ""))}, timeout=120)
+        except PermissionError as e: send(f"🔑 Carousel {cid}: laptop My HQ se juda nahi ({e})", [[("🔗 Laptop ko ijazat do", igapi_link())]]); return
+        except Exception as e:      # 3 baar try (har 5 min), phir chhod do
+            st = igapi_state(); tr = st.setdefault("carousel_tries", {}); tr[cid] = tr.get(cid, 0) + 1
+            if tr[cid] >= 3: st.setdefault("carousels_done", []).append(cid); send(f"⚠ Carousel {cid} ({CH_LABEL[ch]}) 3 baar fail: {str(e)[:200]}")
+            igapi_save(st); continue
+        if j.get("posted") or j.get("skipped"):
+            st = igapi_state(); st.setdefault("carousels_done", []).append(cid); igapi_save(st)
+            send(f"🖼 {CH_LABEL[ch]}: carousel {'post ho gaya ✅' if j.get('posted') else 'pehle se Insta pe tha ↩'} ({cid})\n{j.get('permalink') or ''}")
+        else: send(f"⚠ Carousel {cid}: {json.dumps(j)[:200]} (agle 5 min mein phir try)")
 def igapi_loop():
     time.sleep(120)
     try:      # pehli baar: owner ko ijazat wala link
@@ -1151,6 +1174,9 @@ def igapi_loop():
     while True:
         try:
             if igapi_state().get("pending"): igapi_finish_pending()
+            if igapi_on():
+                try: carousel_run()
+                except Exception as e: log(f"carousel: {str(e)[:120]}")
             now = datetime.now()
             for h, m in IGAPI_SLOTS:
                 slot = now.strftime("%Y-%m-%d") + f" {h:02d}:{m:02d}"
