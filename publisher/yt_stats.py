@@ -29,8 +29,10 @@ def main():
                      "likes": int(s.get("likeCount", 0)), "comments": int(s.get("commentCount", 0)), "published": it["snippet"].get("publishedAt", "")[:16]}
                 out["videos"][rid] = v; got.append(v)
         try:   # channel totals: subscribers, all-time views
-            cs = yt.channels().list(part="statistics", mine=True).execute()["items"][0]["statistics"]
-            out.setdefault("channel_stats", {})[ch] = {"subs": int(cs.get("subscriberCount", 0)), "views": int(cs.get("viewCount", 0)), "videos": int(cs.get("videoCount", 0))}
+            it = yt.channels().list(part="statistics,snippet,brandingSettings", mine=True).execute()["items"][0]   # same 1 quota unit
+            cs = it["statistics"]; sn = it.get("snippet", {}); bc = (it.get("brandingSettings") or {}).get("channel", {})
+            out.setdefault("channel_stats", {})[ch] = {"subs": int(cs.get("subscriberCount", 0)), "views": int(cs.get("viewCount", 0)), "videos": int(cs.get("videoCount", 0)),
+                "profile": {"title": sn.get("title", ""), "handle": sn.get("customUrl", ""), "desc": (sn.get("description") or "")[:1000], "keywords": (bc.get("keywords") or "")[:500], "country": sn.get("country", "")}}
         except Exception as e: print(f"{ch}: channel totals skipped ({str(e)[:60]})")
         pub = [v for v in got if v["privacy"] == "public"]; top = sorted(pub, key=lambda v: -v["views"])[:3]
         out["channels"][ch] = {"uploaded": len(got), "public": len(pub), "views": sum(v["views"] for v in pub), "avg_views": round(sum(v["views"] for v in pub) / len(pub), 1) if pub else 0,
