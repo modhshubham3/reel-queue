@@ -963,6 +963,7 @@ function renderHome(el){
     <div class="gst"><div><b>${odo(nf(yt+ig),"tot")}</b><span>kul views</span></div><div><b>${odo(nf(yt),"yt")}</b><span>YouTube</span></div><div><b>${odo(nf(ig),"ig")}</b><span>Insta 30d</span></div></div>
     <button class="gage${SA && SA.old ? " old" : ""}" onclick="if(confirm('Laptop se naye numbers mangaun? (1-2 min)')) sendCmd('stats','Naye numbers')">🕒 Numbers ${SA ? `<b>${SA.ago}</b> update hue · ${esc(SA.t)}` : "abhi nahi aaye"}${SA && SA.old ? " · purane hain" : ""} <span>↻ abhi lao</span></button>
   </div>
+  ${reviewCard(D)}
   ${aiPlan(D)}
   ${channelCity(D)}
   <div class="gkpis">
@@ -1416,10 +1417,10 @@ async function hubAsk(q){
 /* ================= AI PLAN (Home pe sabse upar): har channel ka 1 experiment -> ready prompt -> 3 din baad result -> na chale to agla ================= */
 const EXP = {
   cricket:[
+    {id:"field3", need:"field template", t:"Field simulation format", why:"Bade cricket pages ground ka top-view animation dikhate hain (fielders, ball ka raasta). Hum slides banate hain. Views ka sabse bada fark yahi hai.", make:"Top-down cricket field animation: fielders ke dots, ball ka path, batter ka run. Pehle scenario chalao, phir sawaal, phir jawaab. Slides nahi."},
     {id:"send", t:"End line: 'Send this to a friend who…'", why:"Instagram pe shares (DM sends) sabse bada reach signal hai. Abhi hum sirf comment maangte hain.", make:"Aakhri 2 sec mein bada text + voice: 'Send this to the friend who says this is OUT.'"},
     {id:"news6h", t:"News 6 ghante ke andar", why:"News reel ke zyada views pehle 24 ghante mein aate hain. Late news = kam views.", make:"Aaj ki sabse badi cricket news, 30-40 sec. Pehle frame pe player ka naam + shock line. Sirf pakki baatein."},
-    {id:"short25", t:"20-25 sec ki video", why:"Chhoti video poori dekhi jaati hai, isse YouTube/Insta zyada logon ko dikhata hai.", make:"Ek sawaal, ek jawaab, 20-25 sec. Koi intro nahi, pehle second se sawaal."},
-    {id:"field2", need:"field template", t:"Field simulation format", why:"Bade cricket pages ground ka top-view animation dikhate hain (fielders, ball ka raasta). Hum slides banate hain. Views ka sabse bada fark yahi hai.", make:"Top-down cricket field animation: fielders ke dots, ball ka path, batter ka run. Pehle scenario chalao, phir sawaal, phir jawaab. Slides nahi."}],
+    {id:"short25", t:"20-25 sec ki video", why:"Chhoti video poori dekhi jaati hai, isse YouTube/Insta zyada logon ko dikhata hai.", make:"Ek sawaal, ek jawaab, 20-25 sec. Koi intro nahi, pehle second se sawaal."}],
   interview:[
     {id:"q1", t:"Pehle frame pe sawaal, bade text mein", why:"Log 1 second mein scroll karte hain. Sawaal dikhte hi ruk jaate hain.", make:"Pehla frame: interview ka sawaal 3-5 shabd mein, bada text. Phir galat jawaab vs sahi jawaab."},
     {id:"fail", t:"'90% log ye galat bolte hain' hook", why:"Galti ka darr curiosity se zyada rokta hai.", make:"Hook: '90% freshers ye galat bolte hain'. Galat jawaab dikhao, phir sahi 1 line."},
@@ -1465,6 +1466,15 @@ Kaam: is experiment ke saath 2 video banao, reel-queue/inbox/queue.csv mein daal
 async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }
   catch(e){ const d = document.createElement("dialog"); d.innerHTML = `<p><b>Copy karo</b> (lamba dabao → Select all → Copy)</p><textarea style="width:100%;height:60vh">${esc(t)}</textarea><button class="btn" onclick="this.closest('dialog').close()">Band</button>`; document.body.appendChild(d); d.showModal(); } }
 function copyExp(c){ copyTxt(expPrompt(DATA, c), `📋 ${LABEL[c]} ka prompt copy ✅ Dusre Claude mein paste karo`); }
+function reviewCard(D){   // 🙋 factory ko doubt tha: owner sirf Haan/Nahi dabaye. Haan = apne slot pe post, Nahi = kabhi nahi
+  const R = D.review || []; if (!R.length) return "";
+  const RAWV = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/";
+  return `<div class="aiplan cine" style="border-color:#3fa9f5;box-shadow:0 0 0 4px rgba(63,169,245,.12)"><div class="ap-h" style="color:#3fa9f5"><span>🙋 Tumhara Haan/Nahi chahiye · ${R.length}</span></div>
+    ${R.map(r => `<div class="xp"><div class="xp-h"><b>${esc(LABEL[r.ch] || r.ch)}</b></div><div class="xp-t">${esc(r.title)}</div>${r.why ? `<div class="xp-w">Doubt: ${esc(r.why)}</div>` : ""}
+      <video src="${RAWV}${esc(r.file)}" controls preload="none" playsinline style="width:100%;max-height:60vh;border-radius:14px;margin-top:8px;background:#000"></video>
+      <div class="xp-b"><button class="btn sm primary" onclick="sendCmd('review yes ${esc(r.id)}','Haan: ${esc(r.title.slice(0,30)).replace(/'/g,"")}')">✅ Haan, post karo</button><button class="btn sm" onclick="if(confirm('Ye video kabhi post nahi hogi. Pakka?')) sendCmd('review no ${esc(r.id)}','Nahi')">❌ Nahi</button></div></div>`).join("")}
+    <div class="muted" style="font-size:11px;margin-top:8px">Baaki sab videos bina pooche apne slot pe jaati hain. Yahan sirf wo aati hain jinpe factory ko doubt tha (naya format, kachchi news).</div></div>`;
+}
 function aiPlan(D){
   const P = D.ai_plan || {}, tip = P.tip ? P : null;
   const row = c => { const r = expEval(D, c), e = r.e; if (!e) return "";

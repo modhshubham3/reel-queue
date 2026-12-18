@@ -60,7 +60,9 @@ def main():
     chans = [c for c in chans if c not in skipch]   # yt_order.json yt_slots_only: ye channel is slot mein nahi
     o = jl(HERE / "yt_order.json"); inbox_only = set(o.get("inbox_only", [])); per_day = o.get("per_day", {})
     rows = [r for r in rows if r["channel"].strip() not in inbox_only or r["_q"].parent.name == "week99"]
-    hold = set(o.get("hold", [])); rows = [r for r in rows if r["id"].strip() not in hold]   # roki hui videos   # yt_order.json: in channels ki purani line ruki hai, sirf Inbox
+    rv = jl(HERE / "review.json"); yes = set(rv.get("yes", []))   # Studio 🙋: priority=review videos sirf owner ke ✅ ke baad; ❌ kabhi nahi
+    hold = set(o.get("hold", [])) | set(rv.get("no", [])) | {r["id"].strip() for r in rows if (r.get("priority") or "").strip().lower() == "review" and r["id"].strip() not in yes}
+    rows = [r for r in rows if r["id"].strip() not in hold]   # roki hui videos   # yt_order.json: in channels ki purani line ruki hai, sirf Inbox
     print(f"TOTAL {len(chans) * per}", flush=True)
     from googleapiclient.errors import HttpError
     made = 0

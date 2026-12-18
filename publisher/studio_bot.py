@@ -234,10 +234,30 @@ def inbox_sync(manual=False):
         if manual: send(f"Inbox error: {str(e)[:150]}")
     finally: inbox_lock.release()
 
+REVIEW = HERE / "review.json"   # owner ka Yes/No: {"yes": [ids], "no": [ids]} (Studio ke 🙋 card se)
+def review_rows():
+    """Inbox ki priority=review videos (factory ko doubt tha) jinpe owner ne abhi Yes/No nahi diya"""
+    rv = jload(REVIEW); done = set(rv.get("yes", [])) | set(rv.get("no", []))
+    return [r for r in qrows(INBOX_DIR / "queue.csv") if (r.get("priority") or "").strip().lower() == "review" and r["id"].strip() not in done]
+def held_ids():
+    """yt_order.json hold + review wali jinpe abhi ✅ nahi + jinpe ❌. Ye kahin post nahi hoti."""
+    rv = jload(REVIEW); yes = set(rv.get("yes", []))
+    h = set(order_cfg().get("hold", [])) | set(rv.get("no", []))
+    for r in qrows(INBOX_DIR / "queue.csv"):
+        if (r.get("priority") or "").strip().lower() == "review" and r["id"].strip() not in yes: h.add(r["id"].strip())
+    return h
+def review_set(ans, rid):
+    rv = jload(REVIEW); rv.setdefault("yes", []); rv.setdefault("no", [])
+    for k in ("yes", "no"):
+        if rid in rv[k]: rv[k].remove(rid)
+    rv[ans].append(rid); REVIEW.write_text(json.dumps(rv), encoding="utf-8"); FORCE_DATA.set()
+    r = next((x for x in qrows(INBOX_DIR / "queue.csv") if x["id"].strip() == rid), None)
+    send(("✅ Haan: " if ans == "yes" else "❌ Nahi: ") + (clean_title(r)[:70] if r else rid) + ("\nApne slot pe post ho jayegi." if ans == "yes" else "\nYe video kahin post nahi hogi."))
+
 def prio_rows():
     """Inbox ki priority=yes videos jo abhi kahin baaki hain -> [(row, yt_baaki, ig_baaki)]"""
     y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; out = []
-    hold = set(order_cfg().get("hold", []))
+    hold = held_ids()
     for r in qrows(INBOX_DIR / "queue.csv"):
         if (r.get("priority") or "").strip().lower() != "yes": continue
         if r["id"].strip() in hold: continue
@@ -323,7 +343,7 @@ def ig_pending(ch=None):
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
     rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
     io = inbox_only(); rows = [r for r in rows if r["channel"].strip() not in io or r["_week"] == INBOX_N]
-    hold = set(order_cfg().get("hold", [])); rows = [r for r in rows if r["id"].strip() not in hold]   # yt_order.json hold: roki hui videos
+    hold = held_ids(); rows = [r for r in rows if r["id"].strip() not in hold]   # yt_order.json hold + review (owner ka ✅ baaki) + ❌
     return sorted(rows, key=lambda r: ((r.get("priority") or "").strip().lower() != "yes", r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
@@ -482,7 +502,7 @@ def plan_data():
         _wk = yt_weeks(); rows = sorted((r for r in all_rows() if str(r["_week"]) in _wk), key=lambda r: _wk.index(str(r["_week"])))
         nxt = {}
         for ch in CHANNELS:
-            mine = [r for r in rows if r["channel"].strip() == ch and (ch not in inbox_only() or str(r["_week"]) == INBOX_N) and r["id"].strip() not in set(order_cfg().get("hold", []))]
+            mine = [r for r in rows if r["channel"].strip() == ch and (ch not in inbox_only() or str(r["_week"]) == INBOX_N) and r["id"].strip() not in held_ids()]
             a = [r for r in mine if r["id"].strip() in up and r["id"].strip() not in pubs and priv.get(r["id"].strip()) != "public"]
             b = [r for r in mine if r["id"].strip() not in up and r["_path"].exists()]
             nxt[ch] = [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "up"} for r in a[:4]] + [{"id": r["id"].strip(), "t": clean_title(r)[:80], "k": "new"} for r in b[:4]]
@@ -533,7 +553,7 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
-            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip()} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
     """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
@@ -1449,6 +1469,10 @@ def _handle(text):
     elif cmd == "igskip":
         if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
         send("Instagram par in weeks ke video NAHI jayenge: " + (", ".join(sorted(ig_skip(), key=int)) or "(koi nahi)") + "\nBadalne ke liye: /igskip 1,2,6   (sab dobara chalu: /igskip none)", [[("📲 Manual post", "/igman"), b_menu()[0]]])
+    elif cmd == "review":
+        ans, _, rid = arg.partition(" "); rid = rid.strip()
+        if ans in ("yes", "no") and rid: review_set(ans, rid)
+        else: send("🙋 Review baaki:\n" + ("\n".join(f"• {r['id'].strip()}: {clean_title(r)[:60]}" for r in review_rows()) or "(kuch nahi)"))
     elif cmd == "priority":
         if arg == "now": priority_now()
         else:
