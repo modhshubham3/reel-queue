@@ -967,7 +967,7 @@ function renderHome(el){
   ${off ? healthLine(D) : ""}
   <div class="cine">${viewsTable(D)}</div><div class="cine">${todayUploads(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
   const anim = render.last !== "home" || !render.done;
-  odoRoll(el, anim); setTimeout(aiTipLoad, 800);
+  odoRoll(el, anim);
   const arcs = () => el.querySelectorAll(".gring .arc").forEach(a => a.style.strokeDashoffset = a.dataset.off);
   if (anim) requestAnimationFrame(() => requestAnimationFrame(arcs)); else { el.querySelectorAll(".gring .arc").forEach(a => a.style.transition = "none"); arcs(); }
 }
@@ -1412,20 +1412,25 @@ const EXP = {
   gta:[{id:"decide", t:"GTA: band karein ya naya plan? (decision tumhara)", why:"~2 views per Short. Jo mehnat yahan jaati hai, cricket pe lagao to zyada milega.", make:null}]};
 const median = a => { const x = [...a].sort((p,q)=>p-q), m = x.length >> 1; return x.length ? (x.length % 2 ? x[m] : (x[m-1]+x[m])/2) : 0; };
 const pubT = v => Date.parse(String(v.published||"")+"Z");
-function expState(c){ const S = store("studio_exp") || {}; return S[c] || {i:0, start:null, base:null, hist:[]}; }
+function expState(c){ const S = store("studio_exp") || {}; return S[c] || {cur:null, start:null, base:null, hist:[]}; }
 function expSave(c, st){ const S = store("studio_exp") || {}; S[c] = st; store("studio_exp", S); }
-function expEval(D, c){   // -> {st, e, test, got, ratio, res}
-  const st = expState(c), L = EXP[c] || [], V = (D.videos||[]).filter(v => v.ch === c && v.privacy === "public" && v.published);
-  if (st.i >= L.length) st.i = 0;
-  const e = L[st.i]; if (!e || !st.start) return {st, e};
+function expList(D, c){   // AI ka aaj ka idea pehle (laptop roz khud banwata hai), phir rules wale; jo pehle fail ho chuke woh hata do
+  const A = ((D.ai_plan || {}).ch || {})[c], lost = new Set((expState(c).hist || []).filter(h => h.res !== "won").map(h => h.id));
+  const L = [...(A && A.t ? [{id: "ai:" + A.t, t: A.t, why: A.why, make: A.make, ai: 1}] : []), ...(EXP[c] || [])];
+  const left = L.filter(e => !lost.has(e.id)); return left.length ? left : L;
+}
+function expEval(D, c){   // auto: naya experiment khud shuru, 3 din baad khud result, fail ho to khud agla
+  const st = expState(c), L = expList(D, c), V = (D.videos||[]).filter(v => v.ch === c && v.privacy === "public" && v.published);
+  let e = L.find(x => x.id === st.cur) || L[0]; if (!e) return {st, e};
+  if (st.cur !== e.id && e.make){ const B = V.filter(matured).sort((a,b)=>pubT(b)-pubT(a)).slice(0,6);
+    st.cur = e.id; st.start = Date.now(); st.base = Math.round(median(B.map(v=>v.views))); expSave(c, st); }
+  if (!e.make) return {st, e};
   const test = V.filter(v => pubT(v) > st.start && matured(v)), got = median(test.map(v=>v.views)), ratio = st.base ? got/st.base : null;
   const res = test.length < 2 ? "wait" : ratio != null && ratio >= 1.3 ? "won" : "lost";
+  if (res === "lost"){ st.hist = [...(st.hist||[]), {id:e.id, t:e.t, res, ratio, at: Date.now()}].slice(-20); st.cur = null; expSave(c, st); const n = expEval(D, c); return {...n, prev: {t:e.t, ratio, got, base: st.base}}; }
+  if (res === "won" && !(st.hist||[]).some(h => h.id === e.id && h.res === "won")){ st.hist = [...(st.hist||[]), {id:e.id, t:e.t, res, ratio, at: Date.now()}].slice(-20); expSave(c, st); }
   return {st, e, test, got, ratio, res, newer: V.filter(v => pubT(v) > st.start).length};
 }
-function expStart(c){ const D = DATA, st = expState(c), V = (D.videos||[]).filter(v => v.ch === c && matured(v)).sort((a,b)=>pubT(b)-pubT(a)).slice(0,6);
-  st.start = Date.now(); st.base = Math.round(median(V.map(v=>v.views))); expSave(c, st); toast(`✅ Track shuru: ${LABEL[c]} ka base ${nf(st.base)} views/video. 3 din baad result.`, 5000); render(); }
-function expNext(c, res){ const r = expEval(DATA, c), st = r.st; st.hist = [...(st.hist||[]), {id:r.e.id, res: res || r.res, ratio: r.ratio, at: Date.now()}].slice(-20);
-  st.i = (st.i + 1) % (EXP[c]||[1]).length; st.start = null; st.base = null; expSave(c, st); render(); }
 function expPrompt(D, c){ const {e, st} = expEval(D, c), top = (D.videos||[]).filter(v => v.ch === c && v.privacy === "public").sort((a,b)=>b.views-a.views)[0];
   const lang = c === "cricket" ? "English (voice: Kokoro bm_george, HANDOFF_MASTER.md ka VOICE RULE)" : "Hinglish/Hindi";
   return `Tum CLAUDE ho, mere studio ke video banane wale. Repos: modhshubham3/kahani-reels + modhshubham3/reel-queue, branch ccr-cb619668-8pcm8x. Pehle HANDOFF_MASTER.md padho aur uske saare rules follow karo (facts verify, inbox, voice, git).
@@ -1435,37 +1440,28 @@ EXPERIMENT: ${e.t}
 Kyu: ${e.why}
 Kaise banana: ${e.make}
 Topic idea: ${ideasFor(D, c)[0]}
-Abhi ka data: last 6 videos ka median ${nf(st.base ?? Math.round(median((D.videos||[]).filter(v=>v.ch===c&&matured(v)).slice(-6).map(v=>v.views))))} views/video. Best: "${top ? top.title : "-"}" (${top ? nf(top.views) : 0} views).
+Abhi ka data: last 6 videos ka median ${nf(st.base ?? 0)} views/video. Best: "${top ? top.title : "-"}" (${top ? nf(top.views) : 0} views).
 Language: ${lang}
 
 Kaam: is experiment ke saath 2 video banao, reel-queue/inbox/queue.csv mein daalo, dono repos push karo. Har fact ka source description mein. Ant mein mujhe 1 line mein batao kya banaya.`; }
 async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }
   catch(e){ const d = document.createElement("dialog"); d.innerHTML = `<p><b>Copy karo</b> (lamba dabao → Select all → Copy)</p><textarea style="width:100%;height:60vh">${esc(t)}</textarea><button class="btn" onclick="this.closest('dialog').close()">Band</button>`; document.body.appendChild(d); d.showModal(); } }
 function copyExp(c){ copyTxt(expPrompt(DATA, c), `📋 ${LABEL[c]} ka prompt copy ✅ Dusre Claude mein paste karo`); }
-async function aiTipLoad(force){   // AI Hub (free models, token ho to) se din mein 1 baar: data dekh ke ek naya idea
-  if (!store("studio_hub") || !DATA) return; const day = new Date().toLocaleDateString("en-CA"), old = store("studio_aitip");
-  if (!force && old && old.day === day) return;
-  if (aiTipLoad.busy) return; aiTipLoad.busy = 1;
-  try{ const rows = CH.map(c => { const r = expEval(DATA, c); return `${LABEL[c]}: experiment "${r.e ? r.e.t : "-"}" ${r.res ? "(" + r.res + (r.ratio ? ", " + r.ratio.toFixed(2) + "x" : "") + ")" : "(shuru nahi)"}`; }).join("\n");
-    const a = await hubAsk(`Mere har channel ka experiment status:\n${rows}\n\nSirf 3 line do: (1) aaj sabse zaroori 1 kaam kis channel pe aur kyu, (2) ek naya experiment idea jo upar list mein nahi hai, (3) kya band karna chahiye. Har line pe [Pakka]/[Lagta hai]/[Andaza].`);
-    if (a && a.text){ store("studio_aitip", {day, text:a.text, by:a.provider}); render(); } }
-  catch(e){} finally{ aiTipLoad.busy = 0; }
-}
 function aiPlan(D){
-  const tip = store("studio_aitip"), hub = !!store("studio_hub");
+  const P = D.ai_plan || {}, tip = P.tip ? P : null;
   const row = c => { const r = expEval(D, c), e = r.e; if (!e) return "";
-    const done = (r.st.hist||[]).slice(-3).map(h => `${h.res === "won" ? "✅" : "❌"} ${esc(((EXP[c]||[]).find(x=>x.id===h.id)||{}).t || h.id)}${h.ratio ? " · " + h.ratio.toFixed(1) + "x" : ""}`).join("<br>");
-    let st, btn;
-    if (!e.make){ st = `<span class="xp-st bad">Decision pending</span>`; btn = `<button class="btn sm" onclick="go('channels')">📺 Channel dekho</button>`; }
-    else if (!r.st.start){ st = `<span class="xp-st">Naya · try karo</span>`; btn = `<button class="btn sm primary" onclick="copyExp('${c}')">📋 Ready prompt copy</button><button class="btn sm" onclick="expStart('${c}')">✅ Video bani · track karo</button>`; }
-    else if (r.res === "wait"){ st = `<span class="xp-st wait">⏳ Test chal raha · ${r.test.length}/2 videos 3 din purane (${r.newer} nayi aayi)</span>`; btn = `<button class="btn sm" onclick="copyExp('${c}')">📋 Prompt dobara</button><button class="btn sm" onclick="if(confirm('Ye experiment chhod ke agla try karun?')) expNext('${c}','skip')">⏭ Agla</button>`; }
-    else if (r.res === "won"){ st = `<span class="xp-st good">✅ Kaam kiya: ${r.ratio.toFixed(1)}x views (${nf(Math.round(r.got))} vs ${nf(r.st.base)}) · isi ko roz karo</span>`; btn = `<button class="btn sm primary" onclick="copyExp('${c}')">📋 Aur banwao (prompt)</button><button class="btn sm" onclick="expNext('${c}','won')">➕ Agla bhi try</button>`; }
-    else { st = `<span class="xp-st bad">❌ Nahi chala: ${r.ratio != null ? r.ratio.toFixed(1) + "x" : "?"} (${nf(Math.round(r.got))} vs ${nf(r.st.base)}) · kuch aur try karo</span>`; btn = `<button class="btn sm primary" onclick="expNext('${c}','lost')">🔁 Agla experiment</button>`; }
-    return `<div class="xp"><div class="xp-h"><b>${LABEL[c]}</b>${st}</div><div class="xp-t">${esc(e.t)}</div><div class="xp-w">${esc(e.why)}</div><div class="xp-b">${btn}</div>${done ? `<div class="xp-d">${done}</div>` : ""}</div>`; };
-  return `<div class="aiplan cine"><div class="ap-h"><span>🧠 AI PLAN · aaj kya karo</span><small>${hub ? "AI + rules" : "rules (free)"}</small></div>
-    ${tip && tip.text ? `<div class="ap-tip">${esc(tip.text).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}<div class="muted" style="font-size:11px;margin-top:4px">AI · ${esc(tip.by||"")} · ${esc(tip.day)} <button class="btn sm" onclick="aiTipLoad(true)">↻</button></div></div>` : hub ? `<div class="ap-tip muted">🧠 AI soch raha hai…</div>` : `<div class="ap-tip muted">Asli AI tip ke liye ⚙ Seekho → Coach → 🔑 AI token. Tab tak rules se plan neeche.</div>`}
+    const done = (r.st.hist||[]).slice(-3).map(h => `${h.res === "won" ? "✅" : "❌"} ${esc(h.t || h.id)}${h.ratio ? " · " + h.ratio.toFixed(1) + "x" : ""}`).join("<br>");
+    let st, btn = "";
+    if (!e.make){ st = `<span class="xp-st bad">Decision pending</span>`; }
+    else if (r.res === "wait"){ st = `<span class="xp-st wait">⏳ Test chal raha · ${r.test.length}/2 nayi videos 3 din purani · result khud aayega</span>`; btn = `<button class="btn sm" onclick="copyExp('${c}')">📋 Video banwane ka prompt</button>`; }
+    else if (r.res === "won"){ st = `<span class="xp-st good">✅ Kaam kiya: ${r.ratio.toFixed(1)}x views (${nf(Math.round(r.got))} vs ${nf(r.st.base)}) · isi ko roz karo</span>`; btn = `<button class="btn sm primary" onclick="copyExp('${c}')">📋 Aur banwao (prompt)</button>`; }
+    return `<div class="xp"><div class="xp-h"><b>${LABEL[c]}</b>${e.ai ? `<span class="xp-st">🧠 AI ka aaj ka idea</span>` : ""}${st}</div>
+      ${r.prev ? `<div class="xp-d">❌ Pichhla "${esc(r.prev.t)}" nahi chala (${r.prev.ratio != null ? r.prev.ratio.toFixed(1) + "x" : "?"}) · ab ye try:</div>` : ""}
+      <div class="xp-t">${esc(e.t)}</div><div class="xp-w">${esc(e.why || "")}</div>${btn ? `<div class="xp-b">${btn}</div>` : ""}${done ? `<div class="xp-d">${done}</div>` : ""}</div>`; };
+  return `<div class="aiplan cine"><div class="ap-h"><span>🧠 AI PLAN · aaj kya karo</span><small>${tip ? "auto · " + esc(P.at || P.day || "") : "auto"}</small></div>
+    ${tip ? `<div class="ap-tip">${esc(tip.tip).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}<div class="muted" style="font-size:11px;margin-top:4px">AI (free model: ${esc(P.by||"")}) · laptop roz subah khud banwata hai</div></div>` : `<div class="ap-tip muted">🧠 AI plan laptop roz subah 8 baje ke baad khud banata hai. Pehla plan laptop ke /update ke baad aayega. Tab tak neeche rules ka plan.</div>`}
     ${["cricket","interview","kahani","gta"].map(row).join("")}
-    <div class="muted" style="font-size:11px;margin-top:8px">Kaise: prompt copy → dusre Claude ko do → video bane to "track karo". 3+ din purani 2 nayi videos ka median views, pichhli 6 ke median se 1.3x+ = ✅, warna ❌ aur agla experiment.</div></div>`;
+    <div class="muted" style="font-size:11px;margin-top:8px">Sab automatic: numbers har 15 min, AI plan roz, result 3 din baad. Nayi 2 videos (3+ din purani) ka median views pichhli 6 se 1.3x+ = ✅, warna ❌ aur agla experiment khud.</div></div>`;
 }
 /* ---------- Home v9 blocks ---------- */
 function runwayInfo(D){

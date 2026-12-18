@@ -6,3 +6,4 @@ publisher/replies.json
 publisher/bot.env
 publisher/tokens/
 publisher/client_secret.json
+publisher/ai_plan.json

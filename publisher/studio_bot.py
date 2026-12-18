@@ -533,7 +533,7 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
-            "plan": plan_data(), "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
     """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
@@ -667,6 +667,38 @@ def report_loop():
             _tls.chat = None
         except Exception as e: log(f"report loop error: {str(e)[:100]}"); time.sleep(600)
 
+# ---------------------------------------------------------------- AI plan (roz 1 baar, khud)
+AIPLAN = HERE / "ai_plan.json"
+def ai_plan_run(force=False):
+    """Laptop apne YouTube + Insta numbers My HQ AI (sirf free models) ko deta hai -> aaj ka tip + har channel ka 1 naya experiment.
+    Studio ke AI PLAN card mein apne aap dikhta hai (dash_data -> "ai_plan"). Owner ko kuch dabana nahi."""
+    today = datetime.now().strftime("%Y-%m-%d"); old = jload(AIPLAN)
+    if not force and (old.get("day") == today or time.time() - old.get("tried", 0) < 3 * 3600): return
+    if not os.environ.get("LAPTOP_IG_KEY"): return
+    st = jload(HERE / "yt_stats.json"); vids = list((st.get("videos") or {}).values()); igs = jload(HERE / "ig_stats.json"); lines = []
+    for c in CHANNELS:
+        v = sorted([x for x in vids if x.get("ch") == c and x.get("privacy") == "public" and x.get("published")], key=lambda x: x.get("published") or "")[-12:]
+        if v: lines.append(f"{c} YouTube (purani->nayi): " + "; ".join(f'"{str(x.get("title",""))[:50]}" {x.get("views",0)}v {x.get("secs","?")}s' for x in v))
+        g = igs.get(c) or {}
+        if g: lines.append(f"{c} Insta: followers {g.get('followers','?')}, 30d views {g.get('views30','?')}, 30d reach {g.get('reach30','?')}")
+    if not lines: return
+    sysm = ("Tum YouTube Shorts + Instagram Reels growth analyst ho. Channels: cricket (English, cricket rules/news), interview (job interview tips, Hinglish), "
+            "kahani (sachchi kahaniyan, Hindi), gta (GTA gaming; owner band karne ka soch raha). Sirf diye gaye numbers se baat karo, kuch ghado mat. "
+            "Paid ads, fake accounts, doosron ka content copy: kabhi nahi. Sirf JSON do, koi aur text nahi.")
+    ask = ("DATA:\n" + "\n".join(lines) + "\n\nJSON do is shape mein: {\"tip\": \"Hinglish 2-3 line: aaj sabse zaroori 1 kaam aur kyu (numbers ke saath), har line pe [Pakka]/[Lagta hai]/[Andaza]\", "
+           "\"ch\": {\"cricket\": {\"t\": \"experiment ka naam (max 8 shabd)\", \"why\": \"kyu, data se (1 line)\", \"make\": \"video kaise banana (1-2 line)\"}, \"interview\": {...}, \"kahani\": {...}}}")
+    st2 = {**old, "tried": int(time.time())}; AIPLAN.write_text(json.dumps(st2, ensure_ascii=False), encoding="utf-8")
+    try:
+        r = requests.post(f"{HQ_URL}/api/chat", json={"messages": [{"role": "system", "content": sysm}, {"role": "user", "content": ask}], "max_tokens": 900, "temperature": 0.4},
+                          headers={"x-laptop-key": igapi_key()}, timeout=120)
+        j = r.json(); txt = j.get("text") or ""
+        m = re.search(r"\{.*\}", txt, re.S); d = json.loads(m.group(0)) if m else {}
+        if not d.get("tip"): log(f"ai plan: jawab samajh nahi aaya ({r.status_code})"); return
+        ch = {c: {k: str(x.get(k, ""))[:300] for k in ("t", "why", "make")} for c, x in (d.get("ch") or {}).items() if c in CHANNELS and isinstance(x, dict) and x.get("t")}
+        AIPLAN.write_text(json.dumps({"day": today, "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "tip": str(d["tip"])[:900], "ch": ch, "by": j.get("provider", ""), "tried": int(time.time())}, ensure_ascii=False), encoding="utf-8")
+        FORCE_DATA.set(); log("🧠 AI plan taaza")
+    except Exception as e: log(f"ai plan error: {str(e)[:100]}")
+
 def stats_loop():
     """real YouTube numbers every 15 min (read-only, ~1 quota unit per call, ~1k/din of 10k); also on /stats. Studio ka odometer isi se ghoomta hai."""
     time.sleep(90); last = 0.0
@@ -676,6 +708,7 @@ def stats_loop():
                 last = time.time()
                 subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                 FORCE_DATA.set()
+            if datetime.now().hour >= 8: ai_plan_run()   # subah 8 ke baad, din mein 1 baar (fail ho to 3 ghante baad dobara)
             nj = jload(HERE / "niche.json"); today = datetime.now().strftime("%Y-%m-%d")   # niche scan: roz 1 channel (100 quota units), 21:00 ke baad = din ke uploads ho chuke
             if datetime.now().hour >= 21 and (HERE / "tokens").exists() and not any(str((v or {}).get("at", "")).startswith(today) for v in nj.values()):
                 subprocess.run([sys.executable, str(HERE / "yt_niche.py")], cwd=HERE, capture_output=True, timeout=300, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
