@@ -1416,10 +1416,10 @@ async function hubAsk(q){
 /* ================= AI PLAN (Home pe sabse upar): har channel ka 1 experiment -> ready prompt -> 3 din baad result -> na chale to agla ================= */
 const EXP = {
   cricket:[
-    {id:"field", t:"Field simulation format", why:"Bade cricket pages ground ka top-view animation dikhate hain (fielders, ball ka raasta). Hum slides banate hain. Views ka sabse bada fark yahi hai.", make:"Top-down cricket field animation: fielders ke dots, ball ka path, batter ka run. Pehle scenario chalao, phir sawaal, phir jawaab. Slides nahi."},
     {id:"send", t:"End line: 'Send this to a friend who…'", why:"Instagram pe shares (DM sends) sabse bada reach signal hai. Abhi hum sirf comment maangte hain.", make:"Aakhri 2 sec mein bada text + voice: 'Send this to the friend who says this is OUT.'"},
     {id:"news6h", t:"News 6 ghante ke andar", why:"News reel ke zyada views pehle 24 ghante mein aate hain. Late news = kam views.", make:"Aaj ki sabse badi cricket news, 30-40 sec. Pehle frame pe player ka naam + shock line. Sirf pakki baatein."},
-    {id:"short25", t:"20-25 sec ki video", why:"Chhoti video poori dekhi jaati hai, isse YouTube/Insta zyada logon ko dikhata hai.", make:"Ek sawaal, ek jawaab, 20-25 sec. Koi intro nahi, pehle second se sawaal."}],
+    {id:"short25", t:"20-25 sec ki video", why:"Chhoti video poori dekhi jaati hai, isse YouTube/Insta zyada logon ko dikhata hai.", make:"Ek sawaal, ek jawaab, 20-25 sec. Koi intro nahi, pehle second se sawaal."},
+    {id:"field2", need:"field template", t:"Field simulation format", why:"Bade cricket pages ground ka top-view animation dikhate hain (fielders, ball ka raasta). Hum slides banate hain. Views ka sabse bada fark yahi hai.", make:"Top-down cricket field animation: fielders ke dots, ball ka path, batter ka run. Pehle scenario chalao, phir sawaal, phir jawaab. Slides nahi."}],
   interview:[
     {id:"q1", t:"Pehle frame pe sawaal, bade text mein", why:"Log 1 second mein scroll karte hain. Sawaal dikhte hi ruk jaate hain.", make:"Pehla frame: interview ka sawaal 3-5 shabd mein, bada text. Phir galat jawaab vs sahi jawaab."},
     {id:"fail", t:"'90% log ye galat bolte hain' hook", why:"Galti ka darr curiosity se zyada rokta hai.", make:"Hook: '90% freshers ye galat bolte hain'. Galat jawaab dikhao, phir sahi 1 line."},
