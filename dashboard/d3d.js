@@ -1,6 +1,7 @@
 /* d3d.js: chhota 3D engine (three.js r128, cdnjs) for Studio + My HQ.
    D3D.pillars(el, items, opts)  -> channels ke 3D pillars (1 ya 2 stacked segment), har pillar pe asli number ka label
    D3D.orbs(el, items)           -> apps ke gole (rang = haal), ring mein
+   D3D.city(el, items, opts)     -> command center / channel city: har item ek tower (rang, oonchai = number), ghumao, tap = opts.onPick(i); opts.face = chuna tower ghoom ke saamne aaye
    D3D.tilt(root)                -> cards ko touch/hover pe halka 3D tilt
    Har mount pichhla scene saaf karta hai; screen se bahar ho to ruk jaata hai; "reduce motion" pe ghoomna band. */
 (function () {
@@ -93,14 +94,68 @@
     const dist = Math.max(halfW / (tv * asp), halfH / tv) * 1.08;
     loop(st, dist, 0, 0, .28); st.sig = sig; keyed.set(key, st);
   }
+
+  /* items: [{label, color, h (activity, number), alert}] -> towers ek gol platform pe. Oonchai h ke barabar (linear, sach jaisa).
+     Drag = ghumao (360), tap = opts.onPick(i) (selected tower upar label + ring). opts.sel = pehle se chuna index. */
+  async function city(el, items, opts = {}) {
+    if (!el) return false; const h = opts.height || 290, sig = JSON.stringify(items), key = opts.key;
+    if (key && window.THREE && reuse(el, key, sig, h)) { const o = keyed.get(key); o.onPick = opts.onPick; o.pick(opts.sel); return o; }
+    try { await load(); } catch (e) { return false; }
+    let st; try { st = stage(el, h); } catch (e) { return false; }
+    const n = items.length, col = ink(), mx = Math.max(1, ...items.map(i => i.h || 0)), H = 2.6, R0 = n <= 1 ? 0 : Math.max(1.6, n * .34);
+    st.ang = .5;
+    const plat = new THREE.Mesh(new THREE.CylinderGeometry(R0 + 1, R0 + 1.15, .14, 64), new THREE.MeshStandardMaterial({ color: css("var(--surface-2)", el), roughness: .9 }));
+    plat.position.y = -.07; st.S.add(plat);
+    const grid = new THREE.Mesh(new THREE.RingGeometry(R0 - .05, R0 + .05, 64), new THREE.MeshBasicMaterial({ color: css("var(--line)", el), side: THREE.DoubleSide }));
+    grid.rotation.x = -Math.PI / 2; grid.position.y = .01; st.S.add(grid);
+    const towers = [], rings = [];
+    items.forEach((it, i) => {
+      const a = i / n * Math.PI * 2, x = Math.sin(a) * R0, z = Math.cos(a) * R0, hh = .12 + (it.h || 0) / mx * H, c = new THREE.Color(css(it.color, el));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(.56, hh, .56), new THREE.MeshStandardMaterial({ color: c, roughness: .4, metalness: .15, emissive: c, emissiveIntensity: it.alert ? .35 : .06 }));
+      m.position.set(x, hh / 2, z); m.userData = { i, hh }; st.S.add(m); towers.push(m);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(.6, .05, .6), new THREE.MeshBasicMaterial({ color: c.clone().lerp(new THREE.Color(0xffffff), .45) }));
+      cap.position.set(x, hh + .02, z); st.S.add(cap);
+      if (it.alert) { const r = new THREE.Mesh(new THREE.RingGeometry(.42, .5, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, side: THREE.DoubleSide }));
+        r.rotation.x = -Math.PI / 2; r.position.set(x, .02, z); st.S.add(r); rings.push(r); }
+    });
+    let lbl = null, selRing = null;
+    const pick = (i, fire) => {
+      if (lbl) { st.S.remove(lbl); lbl.material.map.dispose(); lbl.material.dispose(); lbl = null; }
+      if (selRing) { st.S.remove(selRing); selRing.geometry.dispose(); selRing.material.dispose(); selRing = null; }
+      towers.forEach(t => t.scale.set(1, 1, 1));
+      if (i == null || !towers[i]) return; const t = towers[i];
+      t.scale.set(1.18, 1, 1.18);
+      lbl = tag(items[i].label, opts.labelSize || 2.2, col, 1); lbl.position.set(t.position.x, t.userData.hh + .45, t.position.z); st.S.add(lbl);
+      selRing = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 40), new THREE.MeshBasicMaterial({ color: css("var(--accent)", el), side: THREE.DoubleSide }));
+      selRing.rotation.x = -Math.PI / 2; selRing.position.set(t.position.x, .03, t.position.z); st.S.add(selRing);
+      if (opts.face) st.target = i / n * Math.PI * 2 + (opts.faceOff || 0);   // chuna tower saamne (peeche chhupe nahi)
+      st.spin = false; if (fire && st.onPick) st.onPick(i);
+    };
+    /* tap (hilaaye bina) = raycast */
+    const cv = st.R.domElement, ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let down = null;
+    cv.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+    cv.addEventListener("pointerup", e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return; down = null;
+      const b = cv.getBoundingClientRect(); v2.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1);
+      ray.setFromCamera(v2, st.C); const hit = ray.intersectObjects(towers)[0]; if (hit) pick(hit.object.userData.i, true); });
+    st.onPick = opts.onPick; st.pick = i => pick(i, false); if (opts.sel != null) pick(opts.sel, false);
+    st.S.onBeforeRender = () => { if (st.target != null) { if (st.drag != null) st.target = null; else { let d = (st.target - st.ang) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; if (Math.abs(d) < .002 || RM) { st.ang = st.target; st.target = null; } else st.ang += d * .12; } }
+      if (RM) return; const t = performance.now() / 500; rings.forEach((r, k) => { const s = 1 + ((t + k * .7) % 2) * .5; r.scale.set(s, s, s); r.material.opacity = Math.max(0, .9 - ((t + k * .7) % 2) * .45); }); };
+    const asp = (el.clientWidth || 360) / h, tv = Math.tan(19 * Math.PI / 180), half = R0 + 1.2;
+    const dist = Math.max(half / (tv * asp), (H + 1) / tv * .62) * 1.05;
+    const z = opts.zoom || 1; loop(st, dist * .92 * z, dist * .4 * z, H * (opts.look || .16)); st.sig = sig; if (key) keyed.set(key, st); return st;
+  }
   /* halka tilt: cards ko 3D feel (touch pe dabne jaisa) */
   function tilt(root) {
     if (RM || tilt.on) return; tilt.on = 1;
-    root.addEventListener("pointermove", e => { const c = e.target.closest && e.target.closest(".card,.vt-kpi>div,.task,.kpi"); if (!c || e.pointerType === "touch") return;
+    const SEL = ".card,.vt-kpi>div,.task,.kpi,.kt";
+    root.addEventListener("pointerdown", e => { const c = e.target.closest && e.target.closest(".kt"); if (!c || e.pointerType !== "touch") return;
+      const b = c.getBoundingClientRect(), px = (e.clientX - b.left) / b.width - .5, py = (e.clientY - b.top) / b.height - .5;
+      c.style.transform = `perspective(500px) rotateX(${(-py * 10).toFixed(2)}deg) rotateY(${(px * 12).toFixed(2)}deg) scale(.98)`; setTimeout(() => { c.style.transform = ""; }, 260); });
+    root.addEventListener("pointermove", e => { const c = e.target.closest && e.target.closest(SEL); if (!c || e.pointerType === "touch") return;
       const b = c.getBoundingClientRect(), px = (e.clientX - b.left) / b.width - .5, py = (e.clientY - b.top) / b.height - .5;
       c.style.transform = `perspective(700px) rotateX(${(-py * 4).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) translateZ(0)`; });
-    root.addEventListener("pointerout", e => { const c = e.target.closest && e.target.closest(".card,.vt-kpi>div,.task,.kpi"); if (c && !c.contains(e.relatedTarget)) c.style.transform = ""; });
+    root.addEventListener("pointerout", e => { const c = e.target.closest && e.target.closest(SEL); if (c && !c.contains(e.relatedTarget)) c.style.transform = ""; });
   }
-  window.D3D = { pillars, orbs, tilt, kill };
+  window.D3D = { pillars, orbs, city, tilt, kill, RM };
   addEventListener("DOMContentLoaded", () => tilt(document.body));
 })();

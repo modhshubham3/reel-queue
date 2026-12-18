@@ -283,6 +283,23 @@ section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.ani
 .xp{border-top:1px solid var(--line);padding:11px 0 4px}.xp-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.xp-h b{font-size:15px}
 .xp-st{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(63,169,245,.16);color:#3fa9f5}.xp-st.wait{background:rgba(245,197,66,.16);color:#f5c542}.xp-st.good{background:rgba(61,220,132,.16);color:#3ddc84}.xp-st.bad{background:rgba(255,77,94,.16);color:#ff4d5e}
 .xp-t{font-weight:750;font-size:15px;margin:6px 0 2px}.xp-w{font-size:12.5px;opacity:.78;line-height:1.45}.xp-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.xp-d{font-size:11.5px;opacity:.7;margin-top:6px}
+.cc{padding:12px 10px 12px;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--accent) 14%,var(--surface-1)),var(--surface-1) 72%)}
+.cc-h{display:flex;justify-content:space-between;align-items:center;padding:0 4px}.cc-h span{font-size:12px;color:var(--text-2)}
+.cc-sub{font-size:12px;color:var(--text-2);padding:2px 4px 4px;line-height:1.4}
+.cc-leg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}.cc-leg button{all:unset;cursor:pointer;font-size:12px;color:var(--text-2);padding:4px 9px;border-radius:99px;border:1px solid var(--line)}.cc-leg button.on{color:var(--text);border-color:var(--text-2);background:var(--surface-2)}
+.cc-leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cci{border-top:1px solid var(--line);margin-top:6px;padding:10px 4px 0}
+.cci-h{display:flex;gap:10px;align-items:center}.cci-h .aico{font-size:22px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;flex:none}
+.bchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.stc{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px}.stc.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}.stc.serious{background:color-mix(in srgb,var(--serious) 18%,transparent);color:var(--serious)}
+.cci-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+@media (max-width:420px){.cci-n{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cci-n div{background:var(--surface-2);border-radius:12px;padding:8px 9px;display:grid;min-width:0}.cci-n b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cci-n span{font-size:11px;color:var(--text-2)}
+.cc-mini{font-size:12.5px;color:var(--text-2);margin-top:8px;line-height:1.45;overflow-wrap:anywhere}.cc-mini b{color:var(--text)}
+.cc2{display:grid;gap:4px;padding:6px 2px}
+.cc2r{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;font-size:13px}
+.cc2r.on{background:var(--surface-2);outline:1px solid var(--accent)}.cc2n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc2t{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}.cc2t i{display:block;height:100%;border-radius:5px}.cc2v{font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-2);white-space:nowrap}
+.kt{transition:transform .25s ease;transform-style:preserve-3d}
 .fgrid{display:grid;gap:10px}
 .appc summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}.appc summary::-webkit-details-marker{display:none}
 .aico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:20px;flex:none}
@@ -947,11 +964,12 @@ function renderHome(el){
     <button class="gage${SA && SA.old ? " old" : ""}" onclick="if(confirm('Laptop se naye numbers mangaun? (1-2 min)')) sendCmd('stats','Naye numbers')">🕒 Numbers ${SA ? `<b>${SA.ago}</b> update hue · ${esc(SA.t)}` : "abhi nahi aaye"}${SA && SA.old ? " · purane hain" : ""} <span>↻ abhi lao</span></button>
   </div>
   ${aiPlan(D)}
+  ${channelCity(D)}
   <div class="gkpis">
-    <div class="gk cine"><div class="gki"><i>▶</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(nf(v7),"v7")}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
-    <div class="gk cine"><div class="gki"><i>👥</i>${chip(s7, subs - s7)}</div><div class="gv">${odo(nf(subs),"subs")}</div><div class="gl">Subscribers</div><div class="gs">${s7 >= 0 ? "+" : ""}${s7} is hafte</div></div>
-    <div class="gk hot cine"><div class="gki"><i>📸</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(nf(ig),"ig2")}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
-    <div class="gk cine" style="cursor:pointer" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><div class="gki"><i>📦</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} bachi · sab dekho ↓` : "–"}</div></div>
+    <div class="gk kt cine"><div class="gki"><i>▶</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(nf(v7),"v7")}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
+    <div class="gk kt cine"><div class="gki"><i>👥</i>${chip(s7, subs - s7)}</div><div class="gv">${odo(nf(subs),"subs")}</div><div class="gl">Subscribers</div><div class="gs">${s7 >= 0 ? "+" : ""}${s7} is hafte</div></div>
+    <div class="gk kt hot cine"><div class="gki"><i>📸</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(nf(ig),"ig2")}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
+    <div class="gk kt cine" style="cursor:pointer" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><div class="gki"><i>📦</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} bachi · sab dekho ↓` : "–"}</div></div>
   </div>
   ${prioCard(D)}
   ${repliesCard(D)}
@@ -967,7 +985,7 @@ function renderHome(el){
   ${off ? healthLine(D) : ""}
   <div class="cine">${viewsTable(D)}</div><div class="cine">${todayUploads(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
   const anim = render.last !== "home" || !render.done;
-  odoRoll(el, anim);
+  odoRoll(el, anim); mountCity(D);
   const arcs = () => el.querySelectorAll(".gring .arc").forEach(a => a.style.strokeDashoffset = a.dataset.off);
   if (anim) requestAnimationFrame(() => requestAnimationFrame(arcs)); else { el.querySelectorAll(".gring .arc").forEach(a => a.style.transition = "none"); arcs(); }
 }
@@ -1462,6 +1480,54 @@ function aiPlan(D){
     ${tip ? `<div class="ap-tip">${esc(tip.tip).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}<div class="muted" style="font-size:11px;margin-top:4px">AI (free model: ${esc(P.by||"")}) · laptop roz subah khud banwata hai</div></div>` : `<div class="ap-tip muted">🧠 AI plan laptop roz subah 8 baje ke baad khud banata hai. Pehla plan laptop ke /update ke baad aayega. Tab tak neeche rules ka plan.</div>`}
     ${["cricket","interview","kahani","gta"].map(row).join("")}
     <div class="muted" style="font-size:11px;margin-top:8px">Sab automatic: numbers har 15 min, AI plan roz, result 3 din baad. Nayi 2 videos (3+ din purani) ka median views pichhli 6 se 1.3x+ = ✅, warna ❌ aur agla experiment khud.</div></div>`;
+}
+
+/* ================= CHANNEL CITY (Home, 3D): har channel ek tower · oonchai = 7 din ke naye views · rang = channel · dhadakti ring = dhyan do ================= */
+let CITY_SEL = store("studio_citysel") || "cricket";
+const igWeek = g => ((g && g.media) || []).filter(m => m.views != null && m.at && Date.now() - Date.parse(m.at) < 7*864e5).reduce((a,m) => a + m.views, 0);
+function cityData(D){
+  const P = D.plan || {}, left = (pl, c) => (((((P[pl]||{}).next||{})[c]) || []).find(x => x.n != null) || {}).n;
+  return ALLCH(D).map(c => { const r = chRow(D, c), g = (D.ig_stats||{})[c] || {}, iw = igWeek(g), yt7 = r.v7 || 0, wk = yt7 + iw;
+    const stock = left("yt", c) ?? left("ig", c), x = EXP[c] ? expEval(D, c) : {}, st = x.st || {};
+    const lastLost = (st.hist || []).slice(-1).find(h => h.res === "lost" && Date.now() - h.at < 3*864e5);
+    const top = (D.videos||[]).filter(v => v.ch === c && v.privacy === "public").sort((a,b) => b.views - a.views)[0], ib = r.best;
+    const why = [stock != null && stock <= 4 ? `📦 stock kam (${stock})` : "", (r.yt || g.api) && wk === 0 ? "🧊 7 din mein 0 naye views" : "", x.prev || lastLost ? "❌ experiment nahi chala" : ""].filter(Boolean);
+    return {c, r, g, iw, yt7, wk, stock, x, why, best: top && (!ib || top.views >= ib.views) ? {t: top.title, v: top.views, p: "YouTube"} : ib ? {t: String(ib.caption || "reel").split("\n")[0].slice(0, 60), v: ib.views, p: "Insta"} : null};
+  }).filter(h => h.r.yt || h.g.api);
+}
+function cityInfo(h){
+  const r = h.r, x = h.x || {}, e = x.e, cell = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+  const es = !e ? "" : !e.make ? "decision pending" : x.res === "won" ? `✅ kaam kiya (${x.ratio.toFixed(1)}x)` : x.res === "wait" ? `⏳ test chal raha (${(x.test||[]).length}/2)` : "naya";
+  return `<div class="cci" style="--st:${COLOR[h.c]}"><div class="cci-h"><span class="aico" style="background:color-mix(in srgb,${COLOR[h.c]} 24%,var(--surface-2))">${{interview:"🎤",kahani:"📖",gta:"🎮",cricket:"🏏",panda:"🐼",twilight:"🌙"}[h.c] || "📺"}</span><div style="min-width:0"><b>${esc(LABEL[h.c])}</b>
+      <div class="bchips">${h.why.length ? h.why.map(w => `<span class="stc serious">${esc(w)}</span>`).join("") : `<span class="stc good">✓ sab theek</span>`}</div></div></div>
+    <div class="cci-n">${cell(nf(h.wk), "naye views · 7 din")}${r.yt ? cell(nf(r.subs), "subscribers") : cell(nf(r.igf), "Insta followers")}${cell(r.igv != null ? nf(r.igv) : "–", "Insta views · 30 din")}${cell(r.yt ? nf(r.avg) : nf(r.igavg), "avg views / video")}</div>
+    <div class="cc-mini">${r.yt ? `▶ YouTube 7 din: <b>${nf(h.yt7)}</b>` : ""}${r.yt && h.g.api ? " · " : ""}${h.g.api ? `📸 is hafte ki reels: <b>${nf(h.iw)}</b> · followers <b>${nf(r.igf)}</b>` : ""}</div>
+    ${h.best ? `<div class="cc-mini">🏆 Best (${h.best.p}): "${esc(String(h.best.t).slice(0, 70))}" · <b>${nf(h.best.v)}</b> views</div>` : ""}
+    <div class="cc-mini">📦 Stock: <b>${h.stock ?? "–"}</b> video bachi${e ? ` · 🧠 Experiment: <b>${esc(e.t)}</b> (${es})` : ""}</div>
+    <div class="row" style="margin-top:10px;gap:6px;display:flex;flex-wrap:wrap"><button class="btn sm primary" onclick="CF='${h.c}';store('studio_ch',CF);go('channels')">📺 Channel kholo</button>${e && e.make ? `<button class="btn sm" onclick="copyExp('${h.c}')">📋 Video prompt</button>` : ""}</div></div>`;
+}
+function city2d(C, sel){
+  const mx = Math.max(1, ...C.map(h => h.wk));
+  return `<div class="cc2">${C.map((h, i) => `<button class="cc2r ${i === sel ? "on" : ""}" onclick="cityPick(${i})"><span class="cc2n">${esc(LABEL[h.c])}${h.why.length ? " ⚠" : ""}</span><span class="cc2t"><i style="width:${Math.max(3, h.wk / mx * 100)}%;background:${COLOR[h.c]}"></i></span><span class="cc2v">${nf(h.wk)}</span></button>`).join("")}</div>`;
+}
+function cityPick(i){ const C = cityData(DATA), h = C[i]; if (!h) return; CITY_SEL = h.c; store("studio_citysel", CITY_SEL);
+  const box = $("#cityInfo"); if (box) box.innerHTML = cityInfo(h); document.querySelectorAll(".cc2r").forEach((b, k) => b.classList.toggle("on", k === i));
+  document.querySelectorAll(".cc-leg button").forEach((b, k) => b.classList.toggle("on", k === i));
+  const st = window.D3D && D3D._city; if (st && st.pick && !window._cityFromTower) st.pick(i); }
+function channelCity(D){ const C = cityData(D); if (!C.length) return "";
+  return `<div class="card cc cine"><div class="cc-h"><b>🏙 Channel city</b><span>${C.length} channels</span></div>
+    <div class="cc-sub">Har tower = ek channel · <b>oonchai</b> = 7 din ke naye views (YouTube + is hafte ki Insta reels) · <b>dhadakti ring</b> = dhyan do · ghumao, tower pe tap karo</div>
+    <div id="city3d"></div>
+    <div class="cc-leg">${C.map((h, i) => `<button onclick="cityPick(${i})"><i style="background:${COLOR[h.c]}"></i>${esc(LABEL[h.c])}${h.why.length ? " ⚠" : ""}</button>`).join("")}</div>
+    <div id="cityInfo"></div></div>`;
+}
+async function mountCity(D){
+  const el = $("#city3d"); if (!el) return; const C = cityData(D); let i = C.findIndex(h => h.c === CITY_SEL); if (i < 0) i = 0;
+  $("#cityInfo").innerHTML = cityInfo(C[i]); document.querySelectorAll(".cc-leg button").forEach((b, k) => b.classList.toggle("on", k === i));
+  const items = C.map(h => ({label: `${LABEL[h.c]} · ${kfmt(h.wk)}`, color: COLOR[h.c], h: h.wk, alert: h.why.length > 0}));
+  const ok = window.D3D && D3D.city && !D3D.RM && window.WebGLRenderingContext ? await D3D.city(el, items, {key: "city", sel: i, height: 300, face: true, faceOff: .7, zoom: 1.2, look: .3, labelSize: 1.5, onPick: k => { window._cityFromTower = 1; cityPick(k); window._cityFromTower = 0; }}) : false;
+  if (ok && window.D3D) D3D._city = ok;
+  if (!ok && $("#city3d") === el) el.innerHTML = city2d(C, i);
 }
 /* ---------- Home v9 blocks ---------- */
 function runwayInfo(D){
