@@ -246,6 +246,25 @@ def held_ids():
     for r in qrows(INBOX_DIR / "queue.csv"):
         if (r.get("priority") or "").strip().lower() == "review" and r["id"].strip() not in yes: h.add(r["id"].strip())
     return h
+YT_PROF = {   # Profile doctor ka YouTube text (Studio PSUG ke saath same rakho). Sirf yahi text lagta hai, command se koi free text nahi.
+    "cricket": {"desc": "Cricket rules explained in under a minute. Every day: one tricky OUT or NOT OUT situation, the exact MCC law, and the big cricket news (IPL, India, World Cup). Subscribe and test your cricket brain.", "kw": "cricket rules, cricket laws, out or not out, ipl news, cricket shorts, mcc laws, cricket quiz"},
+    "interview": {"desc": "Har din ek interview sawaal aur uska sahi jawab, 1 minute mein. Freshers, HR round, salary negotiation, resume tips. Subscribe karo aur agla interview crack karo.", "kw": "interview tips, hr interview questions, freshers interview, salary negotiation, resume tips, job interview hindi"},
+    "kahani": {"desc": "Sachchi kahaniyan, 1 minute mein. Asli log, asli himmat: har kahani verified sources se. Roz ek nayi kahani. Subscribe karo.", "kw": "sachchi kahani, real story hindi, inspiring stories, kahaniyan, true story shorts"},
+    "gta": {"desc": "GTA news, leaks jo sach nikle, aur sabse mazedaar moments. Subscribe karo.", "kw": "gta 6, gta vi news, gta moments, gta shorts"}}
+def yt_prof_set(ch, what):
+    """Studio 'Laga do' button: channel description / keywords YouTube API se badlo (channels.update = 50 quota units). Purana brandingSettings rakh ke sirf ek field badalta hai."""
+    try:
+        t = YT_PROF.get(ch, {}).get(what)
+        if not t: send(f"❌ ytprof: '{ch} {what}' ka text nahi hai."); return
+        import yt_publish as y
+        yt = y.service(ch); it = yt.channels().list(part="brandingSettings", mine=True).execute()["items"][0]
+        bc = dict((it.get("brandingSettings") or {}).get("channel") or {}); old = bc.get("description" if what == "desc" else "keywords", "")
+        bc["description" if what == "desc" else "keywords"] = t
+        yt.channels().update(part="brandingSettings", body={"id": it["id"], "brandingSettings": {"channel": bc}}).execute()
+        send(f"✅ YouTube {LABEL.get(ch, ch) if 'LABEL' in globals() else ch}: {'description' if what == 'desc' else 'keywords'} badal diya.\nPehle: {(old or '(khaali)')[:120]}\nAb: {t[:120]}")
+        threading.Thread(target=lambda: subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=str(HERE), timeout=600), daemon=True).start()
+    except Exception as e: send(f"❌ YouTube profile update fail: {str(e)[:200]}")
+
 def review_set(ans, rid):
     rv = jload(REVIEW); rv.setdefault("yes", []); rv.setdefault("no", [])
     for k in ("yes", "no"):
@@ -1473,6 +1492,10 @@ def _handle(text):
         ans, _, rid = arg.partition(" "); rid = rid.strip()
         if ans in ("yes", "no") and rid: review_set(ans, rid)
         else: send("🙋 Review baaki:\n" + ("\n".join(f"• {r['id'].strip()}: {clean_title(r)[:60]}" for r in review_rows()) or "(kuch nahi)"))
+    elif cmd == "ytprof":    # Studio Profile doctor: /ytprof cricket desc  ya  /ytprof cricket kw
+        a = arg.split()
+        if len(a) == 2 and a[0] in YT_PROF and a[1] in ("desc", "kw"): threading.Thread(target=yt_prof_set, args=(a[0], a[1]), daemon=True).start()
+        else: send("Use: /ytprof <cricket|interview|kahani|gta> <desc|kw>")
     elif cmd == "priority":
         if arg == "now": priority_now()
         else:

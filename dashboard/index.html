@@ -1510,8 +1510,8 @@ function profileIssues(D, c){
   }
   if (y){
     if (!K.test(y.title || "")) out.push({p:"YouTube", t:"Channel naam mein keyword nahi", why:`Abhi: "${y.title}". Search mein naam bhi ginta hai.`, copy:S.igName, open:ytE});
-    if ((y.desc||"").length < 100) out.push({p:"YouTube", t: y.desc ? "Description bahut chhota" : "Description khaali", why:"Channel page + search: kya milega, kitni baar, kyun subscribe karein.", copy:S.ytDesc, open:ytE});
-    if (!y.keywords) out.push({p:"YouTube", t:"Channel keywords khaali", why:"Settings → Channel → Keywords. Search ko pata chalta hai channel kis baare mein hai.", copy:S.ytKw, open:ytE});
+    if ((y.desc||"").length < 100) out.push({p:"YouTube", t: y.desc ? "Description bahut chhota" : "Description khaali", why:"Channel page + search: kya milega, kitni baar, kyun subscribe karein.", copy:S.ytDesc, open:ytE, cmd:`ytprof ${c} desc`});
+    if (!y.keywords) out.push({p:"YouTube", t:"Channel keywords khaali", why:"Settings → Channel → Keywords. Search ko pata chalta hai channel kis baare mein hai.", copy:S.ytKw, open:ytE, cmd:`ytprof ${c} kw`});
     if (!y.handle) out.push({p:"YouTube", t:"@handle nahi bana", why:"Handle se Insta bio link aur share aasaan.", copy:"", open:ytE});
   }
   return out;
@@ -1523,11 +1523,11 @@ function profileCard(D){
   if (!all.length) return "";
   window.PDOC = []; const it = i => { const k = PDOC.push(i.copy) - 1;
     return `<div class="xp"><div class="xp-h"><span class="xp-st ${i.info ? "" : "wait"}">${i.p}</span><b style="font-size:14px">${esc(i.t)}</b></div><div class="xp-w">${esc(i.why)}</div>
-      <div class="xp-b">${i.copy ? `<button class="btn sm primary" onclick="copyTxt(PDOC[${k}],'📋 Copy ✅ Ab app mein paste karo')">📋 ${i.info ? "Links copy" : "Naya text copy"}</button>` : ""}${i.open ? `<a class="btn sm" href="${esc(i.open)}" target="_blank" rel="noopener">Kholo ↗</a>` : ""}</div>
+      <div class="xp-b">${i.cmd ? `<button class="btn sm primary" onclick="if(confirm('YouTube channel pe ye text abhi laga dun? (public dikhega)'))sendCmd('${i.cmd}','🪪 YouTube profile update')">✅ YouTube pe laga do</button>` : ""}${i.copy ? `<button class="btn sm ${i.cmd ? "" : "primary"}" onclick="copyTxt(PDOC[${k}],'📋 Copy ✅ Ab app mein paste karo')">📋 ${i.info ? "Links copy" : "Naya text copy"}</button>` : ""}${i.open ? `<a class="btn sm" href="${esc(i.open)}" target="_blank" rel="noopener">Kholo ↗</a>` : ""}</div>
       ${i.copy && !i.info ? `<div class="xp-d" style="white-space:pre-line">${esc(i.copy)}</div>` : ""}</div>`; };
   return `<div class="aiplan cine" style="border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.12)"><div class="ap-h" style="color:#a78bfa"><span>🪪 Profile doctor · ${n} sudhaar</span><small>auto check</small></div>
     ${all.map(([c, I]) => `<details ${c === "cricket" ? "open" : ""}><summary style="cursor:pointer;font-weight:750;padding:6px 0">${esc(LABEL[c])} · ${I.length}</summary>${I.map(it).join("")}</details>`).join("")}
-    <div class="muted" style="font-size:11px;margin-top:8px">Insta/YouTube apni API se bio badalne nahi dete, isliye: copy → Kholo → paste (1 min). Theek hote hi yahan se gayab.</div></div>`;
+    <div class="muted" style="font-size:11px;margin-top:8px">YouTube description + keywords: ek button, laptop khud laga deta hai. Insta ka naam/bio aur YouTube ka naam API se nahi badalte: copy → Kholo → paste (1 min). Theek hote hi yahan se gayab.</div></div>`;
 }
 let SCORES = store("studio_scores") || {};   // factory ka script score (inbox/scores.csv): id -> {score, ch, hook}
 async function scoresLoad(){ try{ const r = await fetch("https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/scores.csv?t=" + Date.now()); if (!r.ok) return;
