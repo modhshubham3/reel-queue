@@ -1467,6 +1467,21 @@ Kaam: is experiment ke saath 2 video banao, reel-queue/inbox/queue.csv mein daal
 async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }
   catch(e){ const d = document.createElement("dialog"); d.innerHTML = `<p><b>Copy karo</b> (lamba dabao → Select all → Copy)</p><textarea style="width:100%;height:60vh">${esc(t)}</textarea><button class="btn" onclick="this.closest('dialog').close()">Band</button>`; document.body.appendChild(d); d.showModal(); } }
 function copyExp(c){ copyTxt(expPrompt(DATA, c), `📋 ${LABEL[c]} ka prompt copy ✅ Dusre Claude mein paste karo`); }
+let SCORES = store("studio_scores") || {};   // factory ka script score (inbox/scores.csv): id -> {score, ch, hook}
+async function scoresLoad(){ try{ const r = await fetch("https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/scores.csv?t=" + Date.now()); if (!r.ok) return;
+  const L = (await r.text()).replace(/^\uFEFF/, "").trim().split(/\r?\n/).slice(1), o = {};
+  for (const l of L){ const [id, ch, sc, ...h] = l.split(","); if (id && !isNaN(+sc)) o[id.trim()] = {score: +sc, ch: (ch||"").trim(), hook: h.join(",").replace(/^"|"$/g, "")}; }
+  SCORES = o; store("studio_scores", o); if (TAB === "home") render(); }catch(e){} }
+setTimeout(scoresLoad, 2500); setInterval(() => { if (!document.hidden) scoresLoad(); }, 30*60*1000);
+function predictorLine(D){   // predictor sach bolta hai? score vs asli views (sirf 3+ din purani videos)
+  const M = (D.videos||[]).filter(v => SCORES[v.id] && matured(v)).map(v => ({s: SCORES[v.id].score, v: v.views}));
+  if (M.length < 4) return `🎯 Predictor: factory har script ko pehle 0-10 score deti hai (7 se kam = video nahi banti). Kitna sahi hai, ye ${4 - M.length} aur purani videos ke baad yahan dikhega.`;
+  const hi = M.filter(x => x.s >= 8), lo = M.filter(x => x.s < 8), rk = a => { const o = a.map((x,i)=>[x,i]).sort((p,q)=>p[0]-q[0]), r = []; o.forEach(([,i],k)=>r[i]=k); return r; };
+  const rs = rk(M.map(x=>x.s)), rv = rk(M.map(x=>x.v)), n = M.length, mr = (n-1)/2;
+  const cov = rs.reduce((a,x,i)=>a+(x-mr)*(rv[i]-mr),0), sd = Math.sqrt(rs.reduce((a,x)=>a+(x-mr)**2,0)*rv.reduce((a,x)=>a+(x-mr)**2,0)), r = sd ? cov/sd : 0;
+  const verdict = n < 10 ? "data abhi kam, pakka mat maano" : r > 0.4 ? "score kaam ka hai ✅" : r > 0.15 ? "thoda sa kaam ka" : "score se views ka andaza NAHI lagta ❌ (rubric badalni padegi)";
+  return `🎯 Predictor ki sachai (${n} videos): score 8+ = median ${nf(Math.round(median(hi.map(x=>x.v))))} views, 8 se kam = ${nf(Math.round(median(lo.map(x=>x.v))))} · rank match ${r.toFixed(2)} · ${verdict}`;
+}
 function reviewCard(D){   // 🙋 factory ko doubt tha: owner sirf Haan/Nahi dabaye. Haan = apne slot pe post, Nahi = kabhi nahi
   const R = D.review || []; if (!R.length) return "";
   const RAWV = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/";
@@ -1490,6 +1505,7 @@ function aiPlan(D){
   return `<div class="aiplan cine"><div class="ap-h"><span>🧠 AI PLAN · aaj kya karo</span><small>${tip ? "auto · " + esc(P.at || P.day || "") : "auto"}</small></div>
     ${tip ? `<div class="ap-tip">${esc(tip.tip).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}<div class="muted" style="font-size:11px;margin-top:4px">AI (free model: ${esc(P.by||"")}) · laptop roz subah khud banwata hai</div></div>` : `<div class="ap-tip muted">🧠 AI plan laptop roz subah 8 baje ke baad khud banata hai. Pehla plan laptop ke /update ke baad aayega. Tab tak neeche rules ka plan.</div>`}
     ${["cricket","interview","kahani","gta"].map(row).join("")}
+    <div class="ap-tip" style="margin:10px 0 0">${predictorLine(D)}</div>
     <div class="muted" style="font-size:11px;margin-top:8px">Sab automatic: numbers har 15 min, AI plan roz, result 3 din baad. Nayi 2 videos (3+ din purani) ka median views pichhli 6 se 1.3x+ = ✅, warna ❌ aur agla experiment khud.</div></div>`;
 }
 
