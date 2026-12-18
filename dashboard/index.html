@@ -1498,23 +1498,30 @@ const PSUG = {
   kahani:{igName:"Sachchi Kahaniyan | Real Stories", igBio:"Sachchi kahaniyan jo yakeen na ho 📖\nRoz 1 kahani, 60 sec mein\nFollow karo 👇",
     ytDesc:"Sachchi kahaniyan, 1 minute mein. Asli log, asli himmat: har kahani verified sources se. Roz ek nayi kahani. Subscribe karo.", ytKw:"sachchi kahani, real story hindi, inspiring stories, kahaniyan, true story shorts"},
   gta:{igName:"GTA News & Moments", igBio:"GTA ki khabar aur best moments 🎮\nFollow karo 👇", ytDesc:"GTA news, leaks jo sach nikle, aur sabse mazedaar moments. Subscribe karo.", ytKw:"gta 6, gta vi news, gta moments, gta shorts"}};
+const PKW = {cricket:"Cricket Rules", interview:"Interview Tips", kahani:"Sachchi Kahaniyan", gta:"GTA News"};
+const PNO = () => store("studio_pno") || {};   // "Rehne do" dabaya hua (sirf is phone pe)
+function pNo(k){ const o = PNO(); o[k] = 1; store("studio_pno", o); render(); }
 function profileIssues(D, c){
-  const g = (D.ig_stats||{})[c] || {}, y = (((D.channel_stats||{})[c]) || {}).profile, S = PSUG[c] || {}, K = PKEY[c] || /./, out = [], igE = "https://www.instagram.com/accounts/edit/", ytE = "https://studio.youtube.com/";
+  const g = (D.ig_stats||{})[c] || {}, y = (((D.channel_stats||{})[c]) || {}).profile, A = (((D.prof_ai||{}).ch)||{})[c], S = PSUG[c] || {}, K = PKEY[c] || /./, out = [], igE = "https://www.instagram.com/accounts/edit/", ytE = "https://studio.youtube.com/";
+  const kw = (A && A.kw) || PKW[c] || "", src = A ? "ai" : "tpl", bioT = (A && A.igBio) || S.igBio, descT = (A && A.ytDesc) || S.ytDesc, kwT = (A && A.ytKw) || S.ytKw;
+  const top = (D.videos||[]).filter(v => v.ch === c && v.privacy === "public").sort((a,b)=>b.views-a.views).slice(0,3), topTxt = top.length ? "Tumhari top videos: " + top.map(v => `"${v.title.slice(0,32)}" ${nf(v.views)}`).join(" · ") : "";
+  const keep = (name) => name ? `${name.replace(/\s*[|·-]\s*[^|·-]*$/, m => K.test(m) ? "" : m).slice(0, 60 - kw.length)} | ${kw}` : kw;   // brand naam rakho, sirf keyword jodo
   if (g.username){
-    if (!K.test(g.name || "")) out.push({p:"Insta", t:"Name field mein keyword nahi", why:`Insta search name field padhta hai. Abhi: "${g.name || "–"}"`, copy:S.igName, open:igE});
-    const bio = g.bio || "";
-    if (bio !== undefined && g.bio != null && (!bio || bio.length > 150 || !/follow|roz|daily|👇/i.test(bio))) out.push({p:"Insta", t: bio ? "Bio mein 'kya milega + follow kyun' saaf nahi" : "Bio khaali hai", why: bio ? `Abhi: "${bio.slice(0,90)}"` : "Profile pe aaya banda 2 sec mein decide karta hai follow karna hai ya nahi.", copy:S.igBio, open:igE});
-    if (g.bio != null && !g.site) out.push({p:"Insta", t:"Link nahi hai", why:"Bio link se Insta wale YouTube pe aate hain (subs = paise wala goal).", copy: y && y.handle ? "https://youtube.com/" + y.handle : "", open:igE});
-    const top = (g.media||[]).filter(m => m.views != null).sort((a,b)=>b.views-a.views).slice(0,3);
-    if (top.length === 3) out.push({p:"Insta", t:"Ye 3 reels pin rakho (sabse zyada views)", why: top.map(m => `${nf(m.views)} views`).join(" · ") + ". Naya banda pehle pinned dekhta hai.", copy: top.map(m => m.permalink).filter(Boolean).join("\n"), open: top[0].permalink || igE, info:1});
+    if (!K.test(g.name || "")) out.push({k:c+"ign", imp:3, p:"Insta", t:"Name field mein search keyword jodo", why:`Insta search username + name field padhta hai. Abhi: "${g.name || "–"}". Brand naam wahi rahega, sirf "| ${kw}" judega.`, copy:keep(g.name), open:igE});
+    if (g.bio != null){ const b = g.bio || "", miss = [];
+      if (!b) miss.push("bio khaali"); else { if (!K.test(b)) miss.push("channel kis baare mein hai, saaf nahi"); if (!/follow|👇|👉|roz|daily|every day|har din/i.test(b)) miss.push("follow karne ki wajah/CTA nahi"); if (b.length > 150) miss.push("150 akshar se lamba"); }
+      if (miss.length) out.push({k:c+"igb", imp: b ? 2 : 3, p:"Insta", t:"Bio: " + miss.join(" + "), why:(b ? `Abhi: "${b.slice(0,90)}". ` : "") + (src === "ai" ? "Naya text tumhari top videos ke topic se likha hai." : topTxt), copy:bioT, open:igE, src}); }
+    if (g.bio != null && !g.site && y && y.handle) out.push({k:c+"igl", imp:2, p:"Insta", t:"Bio link: YouTube channel", why:"Insta wale YouTube pe aaye = subs (paise wala goal).", copy:"https://youtube.com/" + y.handle, open:igE});
+    const tm = (g.media||[]).filter(m => m.views != null).sort((a,b)=>b.views-a.views).slice(0,3);
+    if (tm.length === 3 && tm[0].views >= 1000) out.push({k:c+"igp"+tm.map(m=>m.id||m.permalink).join(""), imp:1, p:"Insta", t:"In 3 reels ko pin karo", why: tm.map(m => `${nf(m.views)} views`).join(" · ") + ". Profile pe aaya banda pehle pinned dekhta hai.", copy: tm.map(m => m.permalink).filter(Boolean).join("\n"), open: tm[0].permalink || igE, info:1});
   }
   if (y){
-    if (!K.test(y.title || "")) out.push({p:"YouTube", t:"Channel naam mein keyword nahi", why:`Abhi: "${y.title}". Search mein naam bhi ginta hai.`, copy:S.igName, open:ytE});
-    if ((y.desc||"").length < 100) out.push({p:"YouTube", t: y.desc ? "Description bahut chhota" : "Description khaali", why:"Channel page + search: kya milega, kitni baar, kyun subscribe karein.", copy:S.ytDesc, open:ytE, cmd:`ytprof ${c} desc`});
-    if (!y.keywords) out.push({p:"YouTube", t:"Channel keywords khaali", why:"Settings → Channel → Keywords. Search ko pata chalta hai channel kis baare mein hai.", copy:S.ytKw, open:ytE, cmd:`ytprof ${c} kw`});
-    if (!y.handle) out.push({p:"YouTube", t:"@handle nahi bana", why:"Handle se Insta bio link aur share aasaan.", copy:"", open:ytE});
+    if ((y.desc||"").length < 100 || (A && !K.test(y.desc||""))) out.push({k:c+"ytd", imp:3, p:"YouTube", t: !y.desc ? "Description khaali" : (y.desc.length < 100 ? "Description bahut chhota" : "Description mein channel ka topic saaf nahi"), why:(y.desc ? `Abhi: "${y.desc.slice(0,80)}". ` : "") + (src === "ai" ? "Naya text tumhari top videos se: " + (A.why||"") : topTxt), copy:descT, open:ytE, cmd:`ytprof ${c} desc`, src});
+    if (!y.keywords) out.push({k:c+"ytk", imp:2, p:"YouTube", t:"Channel keywords khaali", why:"Search ko pata chalta hai channel kis baare mein hai.", copy:kwT, open:ytE, cmd:`ytprof ${c} kw`, src});
+    if (!K.test(y.title || "")) out.push({k:c+"ytn", imp:1, p:"YouTube", t:"Naam mein keyword (soch ke)", why:`Abhi: "${y.title}". Poora naam MAT badlo (pehchaan jaati hai, 14 din mein 2 baar hi badalta hai). Chaaho to sirf "| ${kw}" jodo.`, copy:keep(y.title), open:ytE, info:1});
+    if (!y.handle) out.push({k:c+"yth", imp:2, p:"YouTube", t:"@handle nahi bana", why:"Handle se Insta bio link aur share aasaan.", copy:"", open:ytE});
   }
-  return out;
+  const no = PNO(); return out.filter(i => !no[i.k]).sort((a,b) => b.imp - a.imp);
 }
 function profileCard(D){
   const CHs = ["cricket","interview","kahani","gta"], all = CHs.map(c => [c, profileIssues(D, c)]).filter(x => x[1].length), n = all.reduce((a,x)=>a+x[1].filter(i=>!i.info).length,0);
@@ -1523,9 +1530,9 @@ function profileCard(D){
   if (!all.length) return "";
   window.PDOC = []; const it = i => { const k = PDOC.push(i.copy) - 1;
     return `<div class="xp"><div class="xp-h"><span class="xp-st ${i.info ? "" : "wait"}">${i.p}</span><b style="font-size:14px">${esc(i.t)}</b></div><div class="xp-w">${esc(i.why)}</div>
-      <div class="xp-b">${i.cmd ? `<button class="btn sm primary" onclick="if(confirm('YouTube channel pe ye text abhi laga dun? (public dikhega)'))sendCmd('${i.cmd}','🪪 YouTube profile update')">✅ YouTube pe laga do</button>` : ""}${i.copy ? `<button class="btn sm ${i.cmd ? "" : "primary"}" onclick="copyTxt(PDOC[${k}],'📋 Copy ✅ Ab app mein paste karo')">📋 ${i.info ? "Links copy" : "Naya text copy"}</button>` : ""}${i.open ? `<a class="btn sm" href="${esc(i.open)}" target="_blank" rel="noopener">Kholo ↗</a>` : ""}</div>
-      ${i.copy && !i.info ? `<div class="xp-d" style="white-space:pre-line">${esc(i.copy)}</div>` : ""}</div>`; };
-  return `<div class="aiplan cine" style="border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.12)"><div class="ap-h" style="color:#a78bfa"><span>🪪 Profile doctor · ${n} sudhaar</span><small>auto check</small></div>
+      <div class="xp-b">${i.cmd ? `<button class="btn sm primary" onclick="if(confirm('YouTube channel pe ye text abhi laga dun? (public dikhega)'))sendCmd('${i.cmd}','🪪 YouTube profile update')">✅ YouTube pe laga do</button>` : ""}${i.copy ? `<button class="btn sm ${i.cmd ? "" : "primary"}" onclick="copyTxt(PDOC[${k}],'📋 Copy ✅ Ab app mein paste karo')">📋 ${/igp/.test(i.k) ? "Links copy" : "Naya text copy"}</button>` : ""}${i.open ? `<a class="btn sm" href="${esc(i.open)}" target="_blank" rel="noopener">Kholo ↗</a>` : ""}<button class="btn sm" onclick="pNo('${i.k}')">🙅 Rehne do</button></div>
+      ${i.copy && !i.info ? `<div class="xp-d" style="white-space:pre-line">${i.src ? `<b>${i.src === "ai" ? "🧠 Tumhari top videos dekh ke likha" : "📋 Template (data wala text hafte ke andar)"}:</b> ` : ""}${esc(i.copy)}</div>` : ""}</div>`; };
+  return `<div class="aiplan cine" style="border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.12)"><div class="ap-h" style="color:#a78bfa"><span>🪪 Profile doctor · ${n} sudhaar</span><small>zaroori pehle</small></div>
     ${all.map(([c, I]) => `<details ${c === "cricket" ? "open" : ""}><summary style="cursor:pointer;font-weight:750;padding:6px 0">${esc(LABEL[c])} · ${I.length}</summary>${I.map(it).join("")}</details>`).join("")}
     <div class="muted" style="font-size:11px;margin-top:8px">YouTube description + keywords: ek button, laptop khud laga deta hai. Insta ka naam/bio aur YouTube ka naam API se nahi badalte: copy → Kholo → paste (1 min). Theek hote hi yahan se gayab.</div></div>`;
 }

@@ -254,7 +254,7 @@ YT_PROF = {   # Profile doctor ka YouTube text (Studio PSUG ke saath same rakho)
 def yt_prof_set(ch, what):
     """Studio 'Laga do' button: channel description / keywords YouTube API se badlo (channels.update = 50 quota units). Purana brandingSettings rakh ke sirf ek field badalta hai."""
     try:
-        t = YT_PROF.get(ch, {}).get(what)
+        ai = ((jload(PROFAI).get("ch") or {}).get(ch) or {}); t = ai.get("ytDesc" if what == "desc" else "ytKw") or YT_PROF.get(ch, {}).get(what)
         if not t: send(f"❌ ytprof: '{ch} {what}' ka text nahi hai."); return
         import yt_publish as y
         yt = y.service(ch); it = yt.channels().list(part="brandingSettings", mine=True).execute()["items"][0]
@@ -572,7 +572,7 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
-            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip()} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip()} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
     """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
@@ -738,6 +738,45 @@ def ai_plan_run(force=False):
         FORCE_DATA.set(); log("🧠 AI plan taaza")
     except Exception as e: log(f"ai plan error: {str(e)[:100]}")
 
+PROFAI = HERE / "prof_ai.json"
+def _clean_pub(t, n):   # AI text public jayega: link/email/phone hata do, lambai kaato
+    t = re.sub(r"https?://\S+|www\.\S+|\S+@\S+|\+?\d[\d\s-]{8,}\d", "", str(t or "")).strip()
+    return t[:n].rsplit(" ", 1)[0] if len(t) > n else t
+def prof_ai_run(force=False):
+    """Profile doctor ka text: har channel ki ASLI top videos + abhi ki bio/description dekh ke free AI likhta hai (hafte mein 1 baar). Studio wahi dikhata hai, ytprof wahi lagata hai."""
+    old = jload(PROFAI)
+    if not force and (time.time() - old.get("ts", 0) < 7 * 86400 or time.time() - old.get("tried", 0) < 6 * 3600): return
+    if not os.environ.get("LAPTOP_IG_KEY"): return
+    st = jload(HERE / "yt_stats.json"); vids = list((st.get("videos") or {}).values()); cs = st.get("channel_stats") or {}; igs = jload(HERE / "ig_stats.json"); lines = []
+    for c in ("cricket", "interview", "kahani"):
+        top = sorted([x for x in vids if x.get("ch") == c and x.get("privacy") == "public"], key=lambda x: -x.get("views", 0))[:6]
+        pr = (cs.get(c) or {}).get("profile") or {}; g = igs.get(c) or {}
+        if not top and not pr: continue
+        lines.append(f"[{c}] YouTube naam: \"{pr.get('title','?')}\" | abhi description: \"{(pr.get('desc') or '(khaali)')[:300]}\" | keywords: \"{(pr.get('keywords') or '(khaali)')[:150]}\" | subs {(cs.get(c) or {}).get('subs','?')}\n"
+                     f"  Insta naam: \"{g.get('name','?')}\" | bio: \"{(g.get('bio') or '?')[:160]}\" | followers {g.get('followers','?')}\n"
+                     "  Top videos (views): " + "; ".join(f'\"{str(x.get("title",""))[:60]}\" {x.get("views",0)}' for x in top))
+    if not lines: return
+    sysm = ("Tum Instagram + YouTube profile expert ho. Sirf diye gaye data se likho: jo topic top videos mein sabse zyada views laaye, profile wahi promise kare. "
+            "Kuch ghado mat (koi number, award, follower count, link nahi). Bhasha: cricket = English, interview = Hinglish, kahani = Hindi (Roman). Sirf JSON.")
+    ask = ("DATA:\n" + "\n".join(lines) + "\n\nHar channel ke liye JSON: {\"cricket\": {\"kw\": \"naam mein jodne ka 2-3 shabd ka search keyword\", "
+           "\"igBio\": \"max 140 akshar, 3 line: kya milta hai (top videos ke topic se) / kitni baar / follow kyun + 👇\", "
+           "\"ytDesc\": \"300-500 akshar: kya milta hai, kitni baar, kyun subscribe; search shabd natural tareeke se\", \"ytKw\": \"6-10 comma-separated search phrases\", "
+           "\"why\": \"1 line: kis top video/topic ki wajah se ye likha\"}, \"interview\": {...}, \"kahani\": {...}}. Jis channel ka data nahi, use chhod do.")
+    PROFAI.write_text(json.dumps({**old, "tried": int(time.time())}, ensure_ascii=False), encoding="utf-8")
+    try:
+        r = requests.post(f"{HQ_URL}/api/chat", json={"messages": [{"role": "system", "content": sysm}, {"role": "user", "content": ask}], "max_tokens": 1400, "temperature": 0.3},
+                          headers={"x-laptop-key": igapi_key()}, timeout=150)
+        j = r.json(); m = re.search(r"\{.*\}", j.get("text") or "", re.S); d = json.loads(m.group(0)) if m else {}
+        out = {}
+        for c, x in d.items():
+            if c not in CHANNELS or not isinstance(x, dict): continue
+            o = {"kw": _clean_pub(x.get("kw"), 30), "igBio": _clean_pub(x.get("igBio"), 150), "ytDesc": _clean_pub(x.get("ytDesc"), 900), "ytKw": _clean_pub(x.get("ytKw"), 400), "why": str(x.get("why", ""))[:200]}
+            if len(o["ytDesc"]) >= 100 and o["igBio"]: out[c] = o
+        if not out: log(f"profile AI: jawab samajh nahi aaya ({r.status_code})"); return
+        PROFAI.write_text(json.dumps({"ts": int(time.time()), "at": datetime.now().strftime("%Y-%m-%d"), "by": j.get("provider", ""), "ch": out, "tried": int(time.time())}, ensure_ascii=False), encoding="utf-8")
+        FORCE_DATA.set(); log("🪪 profile AI taaza")
+    except Exception as e: log(f"profile AI error: {str(e)[:100]}")
+
 def stats_loop():
     """real YouTube numbers every 15 min (read-only, ~1 quota unit per call, ~1k/din of 10k); also on /stats. Studio ka odometer isi se ghoomta hai."""
     time.sleep(90); last = 0.0
@@ -747,7 +786,7 @@ def stats_loop():
                 last = time.time()
                 subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                 FORCE_DATA.set()
-            if datetime.now().hour >= 8: ai_plan_run()   # subah 8 ke baad, din mein 1 baar (fail ho to 3 ghante baad dobara)
+            if datetime.now().hour >= 8: ai_plan_run(); prof_ai_run()   # subah 8 ke baad, din mein 1 baar (fail ho to 3 ghante baad dobara)
             nj = jload(HERE / "niche.json"); today = datetime.now().strftime("%Y-%m-%d")   # niche scan: roz 1 channel (100 quota units), 21:00 ke baad = din ke uploads ho chuke
             if datetime.now().hour >= 21 and (HERE / "tokens").exists() and not any(str((v or {}).get("at", "")).startswith(today) for v in nj.values()):
                 subprocess.run([sys.executable, str(HERE / "yt_niche.py")], cwd=HERE, capture_output=True, timeout=300, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
@@ -1492,6 +1531,7 @@ def _handle(text):
         ans, _, rid = arg.partition(" "); rid = rid.strip()
         if ans in ("yes", "no") and rid: review_set(ans, rid)
         else: send("🙋 Review baaki:\n" + ("\n".join(f"• {r['id'].strip()}: {clean_title(r)[:60]}" for r in review_rows()) or "(kuch nahi)"))
+    elif cmd == "profai": threading.Thread(target=prof_ai_run, args=(True,), daemon=True).start(); send("🪪 Profile ka naya text ban raha hai (1-2 min), Studio mein dikhega.")
     elif cmd == "ytprof":    # Studio Profile doctor: /ytprof cricket desc  ya  /ytprof cricket kw
         a = arg.split()
         if len(a) == 2 and a[0] in YT_PROF and a[1] in ("desc", "kw"): threading.Thread(target=yt_prof_set, args=(a[0], a[1]), daemon=True).start()
