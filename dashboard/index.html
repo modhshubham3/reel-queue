@@ -964,6 +964,7 @@ function renderHome(el){
     <button class="gage${SA && SA.old ? " old" : ""}" onclick="if(confirm('Laptop se naye numbers mangaun? (1-2 min)')) sendCmd('stats','Naye numbers')">🕒 Numbers ${SA ? `<b>${SA.ago}</b> update hue · ${esc(SA.t)}` : "abhi nahi aaye"}${SA && SA.old ? " · purane hain" : ""} <span>↻ abhi lao</span></button>
   </div>
   ${reviewCard(D)}
+  ${goalCard(D)}
   ${aiPlan(D)}
   <div class="cine">${todayUploads(D)}</div>
   ${channelCity(D)}
@@ -1467,6 +1468,25 @@ Kaam: is experiment ke saath 2 video banao, reel-queue/inbox/queue.csv mein daal
 async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }
   catch(e){ const d = document.createElement("dialog"); d.innerHTML = `<p><b>Copy karo</b> (lamba dabao → Select all → Copy)</p><textarea style="width:100%;height:60vh">${esc(t)}</textarea><button class="btn" onclick="this.closest('dialog').close()">Band</button>`; document.body.appendChild(d); d.showModal(); } }
 function copyExp(c){ copyTxt(expPrompt(DATA, c), `📋 ${LABEL[c]} ka prompt copy ✅ Dusre Claude mein paste karo`); }
+/* ================= GOAL: paise tak ka raasta. Jab tak poora na ho, har din dikhega ki peeche ho ya aage ================= */
+const GOAL = {ch: "cricket", by: "2027-06-30", subs: 500, v90: 3000000, mid: {by: "2027-03-31", subs: 200, v90: 1000000, igf: 2000},
+  why: "YouTube paise (fan funding / Super Thanks wala level): EK channel pe 500 subs + 90 din mein 3M Shorts views. Cricket hi sabse tez chal raha hai, isliye wahi."};
+function goalCard(D){
+  const c = GOAL.ch, cs = (D.channel_stats||{})[c] || {}, g = (D.ig_stats||{})[c] || {}, now = Date.now(), day = 864e5;
+  const subs = cs.subs || 0, v90 = (D.videos||[]).filter(v => v.ch === c && v.published && now - pubT(v) < 90*day).reduce((a,v)=>a+(v.views||0),0);
+  const v7 = (D.videos||[]).filter(v => v.ch === c).reduce((a,v)=>a+(v.d7||0),0), igf = g.followers ?? null;
+  const left = Math.max(1, Math.ceil((Date.parse(GOAL.by) - now)/day)), leftM = Math.max(1, Math.ceil((Date.parse(GOAL.mid.by) - now)/day));
+  const bar = (lbl, cur, tgt, note) => { const p = Math.min(1, cur/tgt); return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${lbl}</b><span>${odo(nf(cur), "goal-"+lbl)} / ${nf(tgt)}</span></div>
+    <div style="height:9px;border-radius:9px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(2,p*100)}%;background:${p >= 1 ? "#3ddc84" : "#f5c542"};border-radius:9px"></i></div>${note ? `<div class="xp-w" style="margin-top:3px">${note}</div>` : ""}</div>`; };
+  const needV = Math.max(0, Math.round(GOAL.v90/90)), haveV = Math.round(v7/7), needS = Math.max(0, (GOAL.mid.subs - subs)/leftM);
+  const behind = haveV < needV, done = subs >= GOAL.subs && v90 >= GOAL.v90;
+  return `<div class="aiplan cine" style="border-color:${done ? "#3ddc84" : behind ? "#ff4d5e" : "#3ddc84"}"><div class="ap-h" style="color:${done ? "#3ddc84" : behind ? "#ff4d5e" : "#3ddc84"}"><span>🎯 GOAL · ${LABEL[c]} se paise</span><small>${left} din baaki</small></div>
+    <div class="xp-w">${esc(GOAL.why)}</div>
+    ${bar("YouTube subs", subs, GOAL.subs, `Pehla padaav ${fdate ? fdate(GOAL.mid.by) : GOAL.mid.by}: ${GOAL.mid.subs} subs · roz ~${needS.toFixed(1)} naye chahiye`)}
+    ${bar("Shorts views · 90 din (≈)", v90, GOAL.v90, `Roz chahiye ~${nf(needV)} · abhi roz ~${nf(haveV)} ${behind ? `<b style="color:#ff4d5e">(${haveV ? Math.round(needV/haveV) + "x peeche" : "is hafte naye views nahi"})</b>` : "✅"}`)}
+    ${igf != null ? bar("Insta followers", igf, GOAL.mid.igf, "Brand deal ki baat ~2K+ followers se shuru hoti hai") : ""}
+    <div class="ap-tip" style="margin:8px 0 0">${done ? "✅ Goal poora! Ab YouTube Studio → Earn mein apply karo (ye tumhe khud karna hai: bank/tax details)." : behind ? "🔥 Peeche ho. Factory roz cricket pe focus karti rahegi, AI plan isi gap ko dekh ke idea deta hai. Jo experiment ✅ ho, usi ko roz dohraao." : "👍 Raftaar sahi hai. Isi ko pakde raho."}</div></div>`;
+}
 let SCORES = store("studio_scores") || {};   // factory ka script score (inbox/scores.csv): id -> {score, ch, hook}
 async function scoresLoad(){ try{ const r = await fetch("https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/scores.csv?t=" + Date.now()); if (!r.ok) return;
   const L = (await r.text()).replace(/^\uFEFF/, "").trim().split(/\r?\n/).slice(1), o = {};

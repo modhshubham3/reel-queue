@@ -705,7 +705,7 @@ def ai_plan_run(force=False):
     sysm = ("Tum YouTube Shorts + Instagram Reels growth analyst ho. Channels: cricket (English, cricket rules/news), interview (job interview tips, Hinglish), "
             "kahani (sachchi kahaniyan, Hindi), gta (GTA gaming; owner band karne ka soch raha). Sirf diye gaye numbers se baat karo, kuch ghado mat. "
             "Paid ads, fake accounts, doosron ka content copy: kabhi nahi. Sirf JSON do, koi aur text nahi.")
-    ask = ("DATA:\n" + "\n".join(lines) + "\n\nJSON do is shape mein: {\"tip\": \"Hinglish 2-3 line: aaj sabse zaroori 1 kaam aur kyu (numbers ke saath), har line pe [Pakka]/[Lagta hai]/[Andaza]\", "
+    ask = ("GOAL (owner ka, isi ke liye kaam karo): cricket YouTube pe 30 Jun 2027 tak 500 subs + 90 din mein 3M Shorts views (YouTube paise ka level), pehla padaav 31 Mar 2027: 200 subs, 1M views/90 din, Insta 2K followers. Har tip is goal ka gap kam karne wali ho.\n\nDATA:\n" + "\n".join(lines) + "\n\nJSON do is shape mein: {\"tip\": \"Hinglish 2-3 line: aaj sabse zaroori 1 kaam aur kyu (numbers ke saath), har line pe [Pakka]/[Lagta hai]/[Andaza]\", "
            "\"ch\": {\"cricket\": {\"t\": \"experiment ka naam (max 8 shabd)\", \"why\": \"kyu, data se (1 line)\", \"make\": \"video kaise banana (1-2 line)\"}, \"interview\": {...}, \"kahani\": {...}}}")
     st2 = {**old, "tried": int(time.time())}; AIPLAN.write_text(json.dumps(st2, ensure_ascii=False), encoding="utf-8")
     try:
