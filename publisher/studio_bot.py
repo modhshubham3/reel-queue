@@ -668,11 +668,11 @@ def report_loop():
         except Exception as e: log(f"report loop error: {str(e)[:100]}"); time.sleep(600)
 
 def stats_loop():
-    """real YouTube numbers every 3 hours (read-only, ~a few quota units); also on /stats"""
+    """real YouTube numbers every 15 min (read-only, ~1 quota unit per call, ~1k/din of 10k); also on /stats. Studio ka odometer isi se ghoomta hai."""
     time.sleep(90); last = 0.0
     while True:      # wall clock se: laptop so ke utha to turant naye numbers (sleep(3h) laptop ki neend mein ruk jaata tha)
         try:
-            if time.time() - last > 3 * 3600 and (HERE / "tokens").exists():
+            if time.time() - last > 15 * 60 and (HERE / "tokens").exists():
                 last = time.time()
                 subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                 FORCE_DATA.set()
@@ -681,7 +681,7 @@ def stats_loop():
                 subprocess.run([sys.executable, str(HERE / "yt_niche.py")], cwd=HERE, capture_output=True, timeout=300, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                 FORCE_DATA.set()
         except Exception as e: log(f"stats error: {str(e)[:100]}")
-        time.sleep(600)
+        time.sleep(120)
 
 # ---------------------------------------------------------------- status
 def week_progress(n):

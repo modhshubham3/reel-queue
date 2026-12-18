@@ -277,6 +277,12 @@ section.tab.anim .dcol:nth-child(2) .dstack{animation-delay:.05s} section.tab.an
 section.tab.anim .dcol:nth-child(5) .dstack{animation-delay:.2s} section.tab.anim .dcol:nth-child(6) .dstack{animation-delay:.25s} section.tab.anim .dcol:nth-child(7) .dstack{animation-delay:.3s}
 .msrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ms{display:grid;justify-items:center;text-align:center;gap:3px}.ms b{font-size:14px}.ms span{font-size:11px;color:var(--text-2)}
+.aiplan{border-radius:22px;padding:16px;margin-bottom:12px;border:2px solid #f5c542;background:linear-gradient(160deg,rgba(245,197,66,.14),var(--surface-1) 55%);box-shadow:0 0 0 4px rgba(245,197,66,.10),0 10px 30px rgba(245,197,66,.12)}
+.aiplan .ap-h{display:flex;justify-content:space-between;align-items:center;font-weight:800;letter-spacing:.5px;color:#f5c542;margin-bottom:10px}.aiplan .ap-h small{font-weight:600;opacity:.75;color:var(--ink,inherit)}
+.aiplan .ap-tip{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.5}
+.xp{border-top:1px solid var(--line);padding:11px 0 4px}.xp-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.xp-h b{font-size:15px}
+.xp-st{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(63,169,245,.16);color:#3fa9f5}.xp-st.wait{background:rgba(245,197,66,.16);color:#f5c542}.xp-st.good{background:rgba(61,220,132,.16);color:#3ddc84}.xp-st.bad{background:rgba(255,77,94,.16);color:#ff4d5e}
+.xp-t{font-weight:750;font-size:15px;margin:6px 0 2px}.xp-w{font-size:12.5px;opacity:.78;line-height:1.45}.xp-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.xp-d{font-size:11.5px;opacity:.7;margin-top:6px}
 .fgrid{display:grid;gap:10px}
 .appc summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}.appc summary::-webkit-details-marker{display:none}
 .aico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:20px;flex:none}
@@ -358,7 +364,7 @@ nav{-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px)
 .ghero .gsub{font-size:13px;opacity:.8;margin:0}
 .ghero .gst{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
 .ghero .gst div+div{border-left:1px solid rgba(255,255,255,.14);padding-left:12px}
-.ghero .gst b{display:block;font-size:22px;letter-spacing:-.3px}.ghero .gst>div>span{font-size:12px;opacity:.75}
+.ghero .gst b{display:block;font-size:clamp(15px,4.6vw,22px);letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}.ghero .gst>div>span{font-size:12px;opacity:.75}
 .gring{position:relative;width:104px;height:104px}.gring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .gring .lbl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.05}.gring .lbl b{font-size:24px;display:block}.gring .lbl>div>span{font-size:11px;opacity:.8}
 .gring .arc{transition:stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1) .35s}
@@ -369,7 +375,7 @@ nav{-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px)
 .gk .gki i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--glass-2);border:1px solid var(--glass-b);font-style:normal;font-size:14px}
 .dchip{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(10,172,35,.16);color:#5fe07a}
 .dchip.dn{background:rgba(220,60,61,.16);color:#ff8a8a}.dchip.na{background:var(--glass-2);color:var(--text-2)}
-.gk .gv{font-size:28px;font-weight:750;letter-spacing:-.6px;margin:10px 0 0;font-variant-numeric:tabular-nums;line-height:1.1}
+.gk .gv{font-size:clamp(20px,6vw,28px);white-space:nowrap;font-weight:750;letter-spacing:-.6px;margin:10px 0 0;font-variant-numeric:tabular-nums;line-height:1.1}
 .gk .gl{font-size:12.5px;font-weight:600;margin-top:2px}.gk .gs{font-size:11.5px;color:var(--text-2)}.gk.hot .gs{color:rgba(255,255,255,.75)}
 .gk svg.spark{position:absolute;right:8px;bottom:10px;width:64px;height:24px}
 .gage{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%;margin-top:12px;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:12.5px;text-align:left}
@@ -383,6 +389,8 @@ nav{-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px)
 .odo{display:inline-flex;align-items:flex-start;overflow:hidden;line-height:1.4;height:1.4em;margin:-.2em 0;vertical-align:-.28em}
 .odo .dg{display:inline-flex;flex-direction:column;transition:transform 1.3s cubic-bezier(.2,.75,.15,1)}
 .odo .dg span{height:1.4em;line-height:1.4;display:block;text-align:center}
+.odup{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:#3ddc84;background:rgba(61,220,132,.16);padding:2px 7px;border-radius:99px;vertical-align:middle;animation:odup 4.2s ease forwards}
+@keyframes odup{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 /* cinematic intro: blur + upar uthna, ek ke baad ek */
 section.tab.anim .cine{animation:cine .8s cubic-bezier(.2,.7,.2,1) both}
 @keyframes cine{from{opacity:0;transform:translateY(18px) scale(.98);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
@@ -886,14 +894,22 @@ function renderLearn(el){
   el.innerHTML = `<div class="chips">${tabs.map(([k,l]) => `<button class="chip ${k===SF?"on":""}" onclick="SF='${k}';store('studio_learn',SF);render()">${l}</button>`).join("")}</div><div id="lrn"></div>`;
   ({d3:render3D, coach:renderCoach, charts:renderAnalysis, more:renderHomeOld, line:renderPost, log:renderLog})[SF]($("#lrn"));
 }
-function odo(txt){ return `<span class="odo" data-odo="${esc(txt)}" aria-label="${esc(txt)}">${esc(txt)}</span>`; }
-function odoRoll(root, anim){   // har digit 0 se apni jagah tak ghoomta hai (odometer); sirf tab khulne pe, data refresh pe nahi
-  const rm = !anim || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  root.querySelectorAll(".odo[data-odo]").forEach((e, k) => { const t = e.dataset.odo;
+const ODOP = store("studio_odo") || {};   // har number ka pichhla dikha value (key -> text)
+function odo(txt, key){ return `<span class="odo" data-odo="${esc(txt)}"${key ? ` data-k="${esc(key)}"` : ""} aria-label="${esc(txt)}">${esc(txt)}</span>`; }
+function odoRoll(root, anim){   // odometer: naya number aaye to har digit pichhle value se naye tak ghoomta hai (120633 -> 120634), +N chip ke saath
+  const rm = matchMedia("(prefers-reduced-motion: reduce)").matches, dig = t => [...t].filter(c => /\d/.test(c));
+  root.querySelectorAll(".odo[data-odo]").forEach((e, k) => { const t = e.dataset.odo, key = e.dataset.k, prev = key ? ODOP[key] : null;
     e.innerHTML = [...t].map(ch => /\d/.test(ch) ? `<span class="dg" aria-hidden="true">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<span>${d}</span>`).join("")}</span>` : `<span aria-hidden="true">${esc(ch)}</span>`).join("");
-    const D = [...e.querySelectorAll(".dg")], ds = [...t].filter(c => /\d/.test(c));
-    const go = () => D.forEach((g, i) => { g.style.transitionDelay = (k*.08 + i*.06) + "s"; g.style.transform = `translateY(-${+ds[i]*1.4}em)`; });
-    if (rm) { D.forEach(g => g.style.transition = "none"); go(); } else requestAnimationFrame(() => requestAnimationFrame(go)); });
+    const G = [...e.querySelectorAll(".dg")], ds = dig(t), changed = prev != null && prev !== t, ps = changed && prev.length === t.length ? dig(prev) : null;
+    const at = (v, tr) => G.forEach((g, i) => { g.style.transition = tr ? "" : "none"; g.style.transitionDelay = tr ? ((G.length - 1 - i) * .07) + "s" : "0s"; g.style.transform = `translateY(-${+v[i]*1.4}em)`; });
+    if (key) ODOP[key] = t;
+    if (rm || (!anim && !changed)) { at(ds, false); return; }
+    if (ps){ at(ps, false); void e.offsetWidth; requestAnimationFrame(() => at(ds, true)); }      // pichhle number se naye tak
+    else { at(ds.map(() => 0), false); void e.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => G.forEach((g, i) => { g.style.transition = ""; g.style.transitionDelay = (k*.08 + i*.06) + "s"; g.style.transform = `translateY(-${+ds[i]*1.4}em)`; }))); }
+    const n0 = +(prev||"").replace(/\D/g,""), n1 = +t.replace(/\D/g,"");
+    if (changed && /^[\d,]+$/.test(t) && n1 > n0 && e.parentElement){ const u = document.createElement("span"); u.className = "odup"; u.textContent = "+" + nf(n1 - n0); e.parentElement.style.position ||= "relative"; e.after(u); setTimeout(() => u.remove(), 4200); }
+  });
+  store("studio_odo", ODOP);
 }
 function statsAge(D){   // "2026-12-11 10:12" -> {t:"10:12", ago:"3 ghante pehle", old:true/false}
   const m = /(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(D.stats_at || ""); if (!m) return null;
@@ -927,13 +943,14 @@ function renderHome(el){
       <p class="gsub">${T.vids} video${T.vids===1?"":"s"} aaj gayi · ${T.ran}/${T.tot} slot ho gaye${off ? " · laptop on karo warna aage ke slot chhootenge" : ""}</p></div>
       <div class="gring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8"/><circle class="arc" cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-off="${(C*(1-pct)).toFixed(1)}"/></svg>
         <div class="lbl"><div><b>${odo(Math.round(pct*100)+"%")}</b><span>slot hue</span></div></div></div></div>
-    <div class="gst"><div><b>${odo(kfmt(yt+ig))}</b><span>kul views</span></div><div><b>${odo(kfmt(yt))}</b><span>YouTube</span></div><div><b>${odo(kfmt(ig))}</b><span>Insta 30d</span></div></div>
+    <div class="gst"><div><b>${odo(nf(yt+ig),"tot")}</b><span>kul views</span></div><div><b>${odo(nf(yt),"yt")}</b><span>YouTube</span></div><div><b>${odo(nf(ig),"ig")}</b><span>Insta 30d</span></div></div>
     <button class="gage${SA && SA.old ? " old" : ""}" onclick="if(confirm('Laptop se naye numbers mangaun? (1-2 min)')) sendCmd('stats','Naye numbers')">🕒 Numbers ${SA ? `<b>${SA.ago}</b> update hue · ${esc(SA.t)}` : "abhi nahi aaye"}${SA && SA.old ? " · purane hain" : ""} <span>↻ abhi lao</span></button>
   </div>
+  ${aiPlan(D)}
   <div class="gkpis">
-    <div class="gk cine"><div class="gki"><i>▶</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(kfmt(v7))}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
-    <div class="gk cine"><div class="gki"><i>👥</i>${chip(s7, subs - s7)}</div><div class="gv">${odo(kfmt(subs))}</div><div class="gl">Subscribers</div><div class="gs">${s7 >= 0 ? "+" : ""}${s7} is hafte</div></div>
-    <div class="gk hot cine"><div class="gki"><i>📸</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(kfmt(ig))}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
+    <div class="gk cine"><div class="gki"><i>▶</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(nf(v7),"v7")}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
+    <div class="gk cine"><div class="gki"><i>👥</i>${chip(s7, subs - s7)}</div><div class="gv">${odo(nf(subs),"subs")}</div><div class="gl">Subscribers</div><div class="gs">${s7 >= 0 ? "+" : ""}${s7} is hafte</div></div>
+    <div class="gk hot cine"><div class="gki"><i>📸</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(nf(ig),"ig2")}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
     <div class="gk cine" style="cursor:pointer" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><div class="gki"><i>📦</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} bachi · sab dekho ↓` : "–"}</div></div>
   </div>
   ${prioCard(D)}
@@ -950,7 +967,7 @@ function renderHome(el){
   ${off ? healthLine(D) : ""}
   <div class="cine">${viewsTable(D)}</div><div class="cine">${todayUploads(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
   const anim = render.last !== "home" || !render.done;
-  odoRoll(el, anim);
+  odoRoll(el, anim); setTimeout(aiTipLoad, 800);
   const arcs = () => el.querySelectorAll(".gring .arc").forEach(a => a.style.strokeDashoffset = a.dataset.off);
   if (anim) requestAnimationFrame(() => requestAnimationFrame(arcs)); else { el.querySelectorAll(".gring .arc").forEach(a => a.style.transition = "none"); arcs(); }
 }
@@ -1377,6 +1394,79 @@ async function hubAsk(q){
   return {text:j.text, provider:j.provider};
 }
 
+
+/* ================= AI PLAN (Home pe sabse upar): har channel ka 1 experiment -> ready prompt -> 3 din baad result -> na chale to agla ================= */
+const EXP = {
+  cricket:[
+    {id:"field", t:"Field simulation format", why:"Bade cricket pages ground ka top-view animation dikhate hain (fielders, ball ka raasta). Hum slides banate hain. Views ka sabse bada fark yahi hai.", make:"Top-down cricket field animation: fielders ke dots, ball ka path, batter ka run. Pehle scenario chalao, phir sawaal, phir jawaab. Slides nahi."},
+    {id:"send", t:"End line: 'Send this to a friend who…'", why:"Instagram pe shares (DM sends) sabse bada reach signal hai. Abhi hum sirf comment maangte hain.", make:"Aakhri 2 sec mein bada text + voice: 'Send this to the friend who says this is OUT.'"},
+    {id:"news6h", t:"News 6 ghante ke andar", why:"News reel ke zyada views pehle 24 ghante mein aate hain. Late news = kam views.", make:"Aaj ki sabse badi cricket news, 30-40 sec. Pehle frame pe player ka naam + shock line. Sirf pakki baatein."},
+    {id:"short25", t:"20-25 sec ki video", why:"Chhoti video poori dekhi jaati hai, isse YouTube/Insta zyada logon ko dikhata hai.", make:"Ek sawaal, ek jawaab, 20-25 sec. Koi intro nahi, pehle second se sawaal."}],
+  interview:[
+    {id:"q1", t:"Pehle frame pe sawaal, bade text mein", why:"Log 1 second mein scroll karte hain. Sawaal dikhte hi ruk jaate hain.", make:"Pehla frame: interview ka sawaal 3-5 shabd mein, bada text. Phir galat jawaab vs sahi jawaab."},
+    {id:"fail", t:"'90% log ye galat bolte hain' hook", why:"Galti ka darr curiosity se zyada rokta hai.", make:"Hook: '90% freshers ye galat bolte hain'. Galat jawaab dikhao, phir sahi 1 line."},
+    {id:"series", t:"Series: 'Interview Day N'", why:"Series se log follow karte hain taaki agla part na chhoote.", make:"Har video pe 'Day N/30' likho, ek sawaal per din, end mein 'Day N+1 kal'."}],
+  kahani:[
+    {id:"real", t:"Sachchi kahani, pehle 2 sec mein number", why:"Punch format (Silkyara, Payeng) purane slow format se tez hai. Sach + number = ruk ke dekhte hain.", make:"Asli kahani (Wikipedia se verify). Pehle 2 sec mein sabse bada number/shock. 40-50 sec."},
+    {id:"ask", t:"End mein 'tum hote to kya karte?'", why:"Comments badhte hain to video aur logon tak jaati hai.", make:"Kahani ke end mein 2 option ka sawaal: 'Tum hote to A ya B?'"}],
+  gta:[{id:"decide", t:"GTA: band karein ya naya plan? (decision tumhara)", why:"~2 views per Short. Jo mehnat yahan jaati hai, cricket pe lagao to zyada milega.", make:null}]};
+const median = a => { const x = [...a].sort((p,q)=>p-q), m = x.length >> 1; return x.length ? (x.length % 2 ? x[m] : (x[m-1]+x[m])/2) : 0; };
+const pubT = v => Date.parse(String(v.published||"")+"Z");
+function expState(c){ const S = store("studio_exp") || {}; return S[c] || {i:0, start:null, base:null, hist:[]}; }
+function expSave(c, st){ const S = store("studio_exp") || {}; S[c] = st; store("studio_exp", S); }
+function expEval(D, c){   // -> {st, e, test, got, ratio, res}
+  const st = expState(c), L = EXP[c] || [], V = (D.videos||[]).filter(v => v.ch === c && v.privacy === "public" && v.published);
+  if (st.i >= L.length) st.i = 0;
+  const e = L[st.i]; if (!e || !st.start) return {st, e};
+  const test = V.filter(v => pubT(v) > st.start && matured(v)), got = median(test.map(v=>v.views)), ratio = st.base ? got/st.base : null;
+  const res = test.length < 2 ? "wait" : ratio != null && ratio >= 1.3 ? "won" : "lost";
+  return {st, e, test, got, ratio, res, newer: V.filter(v => pubT(v) > st.start).length};
+}
+function expStart(c){ const D = DATA, st = expState(c), V = (D.videos||[]).filter(v => v.ch === c && matured(v)).sort((a,b)=>pubT(b)-pubT(a)).slice(0,6);
+  st.start = Date.now(); st.base = Math.round(median(V.map(v=>v.views))); expSave(c, st); toast(`✅ Track shuru: ${LABEL[c]} ka base ${nf(st.base)} views/video. 3 din baad result.`, 5000); render(); }
+function expNext(c, res){ const r = expEval(DATA, c), st = r.st; st.hist = [...(st.hist||[]), {id:r.e.id, res: res || r.res, ratio: r.ratio, at: Date.now()}].slice(-20);
+  st.i = (st.i + 1) % (EXP[c]||[1]).length; st.start = null; st.base = null; expSave(c, st); render(); }
+function expPrompt(D, c){ const {e, st} = expEval(D, c), top = (D.videos||[]).filter(v => v.ch === c && v.privacy === "public").sort((a,b)=>b.views-a.views)[0];
+  const lang = c === "cricket" ? "English (voice: Kokoro bm_george, HANDOFF_MASTER.md ka VOICE RULE)" : "Hinglish/Hindi";
+  return `Tum CLAUDE ho, mere studio ke video banane wale. Repos: modhshubham3/kahani-reels + modhshubham3/reel-queue, branch ccr-cb619668-8pcm8x. Pehle HANDOFF_MASTER.md padho aur uske saare rules follow karo (facts verify, inbox, voice, git).
+
+Channel: ${LABEL[c]}
+EXPERIMENT: ${e.t}
+Kyu: ${e.why}
+Kaise banana: ${e.make}
+Topic idea: ${ideasFor(D, c)[0]}
+Abhi ka data: last 6 videos ka median ${nf(st.base ?? Math.round(median((D.videos||[]).filter(v=>v.ch===c&&matured(v)).slice(-6).map(v=>v.views))))} views/video. Best: "${top ? top.title : "-"}" (${top ? nf(top.views) : 0} views).
+Language: ${lang}
+
+Kaam: is experiment ke saath 2 video banao, reel-queue/inbox/queue.csv mein daalo, dono repos push karo. Har fact ka source description mein. Ant mein mujhe 1 line mein batao kya banaya.`; }
+async function copyTxt(t, msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }
+  catch(e){ const d = document.createElement("dialog"); d.innerHTML = `<p><b>Copy karo</b> (lamba dabao → Select all → Copy)</p><textarea style="width:100%;height:60vh">${esc(t)}</textarea><button class="btn" onclick="this.closest('dialog').close()">Band</button>`; document.body.appendChild(d); d.showModal(); } }
+function copyExp(c){ copyTxt(expPrompt(DATA, c), `📋 ${LABEL[c]} ka prompt copy ✅ Dusre Claude mein paste karo`); }
+async function aiTipLoad(force){   // AI Hub (free models, token ho to) se din mein 1 baar: data dekh ke ek naya idea
+  if (!store("studio_hub") || !DATA) return; const day = new Date().toLocaleDateString("en-CA"), old = store("studio_aitip");
+  if (!force && old && old.day === day) return;
+  if (aiTipLoad.busy) return; aiTipLoad.busy = 1;
+  try{ const rows = CH.map(c => { const r = expEval(DATA, c); return `${LABEL[c]}: experiment "${r.e ? r.e.t : "-"}" ${r.res ? "(" + r.res + (r.ratio ? ", " + r.ratio.toFixed(2) + "x" : "") + ")" : "(shuru nahi)"}`; }).join("\n");
+    const a = await hubAsk(`Mere har channel ka experiment status:\n${rows}\n\nSirf 3 line do: (1) aaj sabse zaroori 1 kaam kis channel pe aur kyu, (2) ek naya experiment idea jo upar list mein nahi hai, (3) kya band karna chahiye. Har line pe [Pakka]/[Lagta hai]/[Andaza].`);
+    if (a && a.text){ store("studio_aitip", {day, text:a.text, by:a.provider}); render(); } }
+  catch(e){} finally{ aiTipLoad.busy = 0; }
+}
+function aiPlan(D){
+  const tip = store("studio_aitip"), hub = !!store("studio_hub");
+  const row = c => { const r = expEval(D, c), e = r.e; if (!e) return "";
+    const done = (r.st.hist||[]).slice(-3).map(h => `${h.res === "won" ? "✅" : "❌"} ${esc(((EXP[c]||[]).find(x=>x.id===h.id)||{}).t || h.id)}${h.ratio ? " · " + h.ratio.toFixed(1) + "x" : ""}`).join("<br>");
+    let st, btn;
+    if (!e.make){ st = `<span class="xp-st bad">Decision pending</span>`; btn = `<button class="btn sm" onclick="go('channels')">📺 Channel dekho</button>`; }
+    else if (!r.st.start){ st = `<span class="xp-st">Naya · try karo</span>`; btn = `<button class="btn sm primary" onclick="copyExp('${c}')">📋 Ready prompt copy</button><button class="btn sm" onclick="expStart('${c}')">✅ Video bani · track karo</button>`; }
+    else if (r.res === "wait"){ st = `<span class="xp-st wait">⏳ Test chal raha · ${r.test.length}/2 videos 3 din purane (${r.newer} nayi aayi)</span>`; btn = `<button class="btn sm" onclick="copyExp('${c}')">📋 Prompt dobara</button><button class="btn sm" onclick="if(confirm('Ye experiment chhod ke agla try karun?')) expNext('${c}','skip')">⏭ Agla</button>`; }
+    else if (r.res === "won"){ st = `<span class="xp-st good">✅ Kaam kiya: ${r.ratio.toFixed(1)}x views (${nf(Math.round(r.got))} vs ${nf(r.st.base)}) · isi ko roz karo</span>`; btn = `<button class="btn sm primary" onclick="copyExp('${c}')">📋 Aur banwao (prompt)</button><button class="btn sm" onclick="expNext('${c}','won')">➕ Agla bhi try</button>`; }
+    else { st = `<span class="xp-st bad">❌ Nahi chala: ${r.ratio != null ? r.ratio.toFixed(1) + "x" : "?"} (${nf(Math.round(r.got))} vs ${nf(r.st.base)}) · kuch aur try karo</span>`; btn = `<button class="btn sm primary" onclick="expNext('${c}','lost')">🔁 Agla experiment</button>`; }
+    return `<div class="xp"><div class="xp-h"><b>${LABEL[c]}</b>${st}</div><div class="xp-t">${esc(e.t)}</div><div class="xp-w">${esc(e.why)}</div><div class="xp-b">${btn}</div>${done ? `<div class="xp-d">${done}</div>` : ""}</div>`; };
+  return `<div class="aiplan cine"><div class="ap-h"><span>🧠 AI PLAN · aaj kya karo</span><small>${hub ? "AI + rules" : "rules (free)"}</small></div>
+    ${tip && tip.text ? `<div class="ap-tip">${esc(tip.text).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}<div class="muted" style="font-size:11px;margin-top:4px">AI · ${esc(tip.by||"")} · ${esc(tip.day)} <button class="btn sm" onclick="aiTipLoad(true)">↻</button></div></div>` : hub ? `<div class="ap-tip muted">🧠 AI soch raha hai…</div>` : `<div class="ap-tip muted">Asli AI tip ke liye ⚙ Seekho → Coach → 🔑 AI token. Tab tak rules se plan neeche.</div>`}
+    ${["cricket","interview","kahani","gta"].map(row).join("")}
+    <div class="muted" style="font-size:11px;margin-top:8px">Kaise: prompt copy → dusre Claude ko do → video bane to "track karo". 3+ din purani 2 nayi videos ka median views, pichhli 6 ke median se 1.3x+ = ✅, warna ❌ aur agla experiment.</div></div>`;
+}
 /* ---------- Home v9 blocks ---------- */
 function runwayInfo(D){
   const W = D.weeks || {}, ks = Object.keys(W), today = new Date().toISOString().slice(0,10);
