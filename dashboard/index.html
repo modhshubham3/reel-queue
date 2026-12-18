@@ -965,6 +965,7 @@ function renderHome(el){
   </div>
   ${reviewCard(D)}
   ${aiPlan(D)}
+  <div class="cine">${todayUploads(D)}</div>
   ${channelCity(D)}
   <div class="gkpis">
     <div class="gk kt cine"><div class="gki"><i>▶</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(nf(v7),"v7")}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
@@ -984,7 +985,7 @@ function renderHome(el){
     <button class="qa" onclick="copyPrompt()"><i>📋</i><div><b>Prompt copy</b><span>Claude ko do</span></div></button>
   </div>
   ${off ? healthLine(D) : ""}
-  <div class="cine">${viewsTable(D)}</div><div class="cine">${todayUploads(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
+  <div class="cine">${viewsTable(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
   const anim = render.last !== "home" || !render.done;
   odoRoll(el, anim); mountCity(D);
   const arcs = () => el.querySelectorAll(".gring .arc").forEach(a => a.style.strokeDashoffset = a.dataset.off);
