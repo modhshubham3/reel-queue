@@ -1555,10 +1555,10 @@ function reviewCard(D){   // 🙋 factory ko doubt tha: owner sirf Haan/Nahi dab
   const R = D.review || []; if (!R.length) return "";
   const RAWV = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/";
   return `<div class="aiplan cine" style="border-color:#3fa9f5;box-shadow:0 0 0 4px rgba(63,169,245,.12)"><div class="ap-h" style="color:#3fa9f5"><span>🙋 Tumhara Haan/Nahi chahiye · ${R.length}</span></div>
-    ${R.map(r => `<div class="xp"><div class="xp-h"><b>${esc(LABEL[r.ch] || r.ch)}</b></div><div class="xp-t">${esc(r.title)}</div>${r.why ? `<div class="xp-w">Doubt: ${esc(r.why)}</div>` : ""}
+    ${R.map(r => `<div class="xp"><div class="xp-h"><b>${esc(LABEL[r.ch] || r.ch)}</b></div><div class="xp-t">${esc(r.title)}</div>${r.why ? `<div class="xp-w">Doubt: ${esc(r.why)}</div>` : ""}${r.auto_at ? `<div class="xp-w" style="color:#22c55e">⏰ ${r.auto_at*1000 > Date.now() ? "Kuch na dabao to " + new Date(r.auto_at*1000).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}) + " pe khud post ho jayegi (sirf naya format, facts pakke)" : "Ab khud post ho rahi hai"}</div>` : (r.kind === "fact" ? `<div class="xp-w" style="color:#f59e0b">Facts wala shak: ye bina tumhare Haan ke kabhi post nahi hogi</div>` : "")}
       <video src="${RAWV}${esc(r.file)}" controls preload="none" playsinline style="width:100%;max-height:60vh;border-radius:14px;margin-top:8px;background:#000"></video>
       <div class="xp-b"><button class="btn sm primary" onclick="sendCmd('review yes ${esc(r.id)}','Haan: ${esc(r.title.slice(0,30)).replace(/'/g,"")}')">✅ Haan, post karo</button><button class="btn sm" onclick="if(confirm('Ye video kabhi post nahi hogi. Pakka?')) sendCmd('review no ${esc(r.id)}','Nahi')">❌ Nahi</button></div></div>`).join("")}
-    <div class="muted" style="font-size:11px;margin-top:8px">Baaki sab videos bina pooche apne slot pe jaati hain. Yahan sirf wo aati hain jinpe factory ko doubt tha (naya format, kachchi news).</div></div>`;
+    <div class="muted" style="font-size:11px;margin-top:8px">Baaki sab videos bina pooche apne slot pe jaati hain. Naye format wali: 3 ghante mein khud. Sirf facts wale shak pe tumhara Haan zaroori.</div></div>`;
 }
 function aiPlan(D){
   const P = D.ai_plan || {}, tip = P.tip ? P : null;

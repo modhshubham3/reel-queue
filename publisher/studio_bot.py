@@ -273,6 +273,25 @@ def review_set(ans, rid):
     r = next((x for x in qrows(INBOX_DIR / "queue.csv") if x["id"].strip() == rid), None)
     send(("✅ Haan: " if ans == "yes" else "❌ Nahi: ") + (clean_title(r)[:70] if r else rid) + ("\nApne slot pe post ho jayegi." if ans == "yes" else "\nYe video kahin post nahi hogi."))
 
+REVIEW_AUTO_H = 3   # owner (19 Dec): "Auto post karo, intervention kam ho". Sirf naye-format wale review: 3 ghante jawab nahi = khud Haan.
+def review_kind(r):
+    """'format' = shak sirf naye format ka (facts pakke) -> 3 ghante baad khud post. 'fact' = facts/controversy/asli insaan -> kabhi khud nahi."""
+    w = ((r.get("description") or "").strip().splitlines() or [""])[0]
+    if re.match(r"^REVIEW\[format\]", w, re.I): return "format"
+    if re.match(r"^REVIEW\[", w, re.I): return "fact"
+    if re.search(r"source|fact|wikipedia|controvers|aarop|maut|insaan|person|claim|pakka nahi|unconfirm", w, re.I): return "fact"
+    return "format" if re.search(r"format|pehli|first|naya|experiment", w, re.I) else "fact"
+def review_auto():
+    rv = jload(REVIEW); seen = rv.setdefault("seen", {}); now = int(time.time()); ch = False
+    for r in review_rows():
+        rid = r["id"].strip()
+        if rid not in seen: seen[rid] = now; ch = True
+    if ch: REVIEW.write_text(json.dumps(rv), encoding="utf-8")
+    for r in review_rows():
+        rid = r["id"].strip()
+        if review_kind(r) == "format" and now - seen.get(rid, now) > REVIEW_AUTO_H * 3600:
+            review_set("yes", rid); send(f"⏰ {REVIEW_AUTO_H} ghante koi jawab nahi aaya. Shak sirf naye format ka tha (facts pakke), isliye khud Haan kar diya. Rokna ho to: /review no {rid}")
+
 def prio_rows():
     """Inbox ki priority=yes videos jo abhi kahin baaki hain -> [(row, yt_baaki, ig_baaki)]"""
     y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; out = []
@@ -572,7 +591,7 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
-            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip()} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip(), "kind": review_kind(r), "auto_at": (jload(REVIEW).get("seen", {}).get(r["id"].strip(), 0) + REVIEW_AUTO_H * 3600) if review_kind(r) == "format" else 0} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
     """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
@@ -786,6 +805,7 @@ def stats_loop():
                 last = time.time()
                 subprocess.run([sys.executable, str(HERE / "yt_stats.py")], cwd=HERE, capture_output=True, timeout=600, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
                 FORCE_DATA.set()
+            review_auto()
             if datetime.now().hour >= 8: ai_plan_run(); prof_ai_run()   # subah 8 ke baad, din mein 1 baar (fail ho to 3 ghante baad dobara)
             nj = jload(HERE / "niche.json"); today = datetime.now().strftime("%Y-%m-%d")   # niche scan: roz 1 channel (100 quota units), 21:00 ke baad = din ke uploads ho chuke
             if datetime.now().hour >= 21 and (HERE / "tokens").exists() and not any(str((v or {}).get("at", "")).startswith(today) for v in nj.values()):
