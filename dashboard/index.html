@@ -965,6 +965,7 @@ function renderHome(el){
   </div>
   ${botNews(D)}
   ${reviewCard(D)}
+  ${inboxCard(D)}
   ${goalCard(D)}
   ${aiPlan(D)}
   <div class="cine">${todayUploads(D)}</div>
@@ -1557,6 +1558,22 @@ function botNews(D){   // Telegram kholna na pade: laptop ke taaza sandesh (✅/
   const tf = t => new Date(t*1000).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
   return `<div class="aiplan cine" style="border-color:#00a888"><div class="ap-h" style="color:#00a888"><span>📬 Laptop ne abhi kaha</span><button class="btn sm" onclick="go('log')">Sab dekho</button></div>
     ${L.map(x => `<div class="xp-w" style="white-space:pre-line;margin:6px 0"><b>${tf(x.t)}</b> · ${esc(x.m.slice(0,260))}</div>`).join("")}</div>`;
+}
+let INBF = store("studio_inbf") || "baaki";
+function inboxCard(D){   // 📥 Inbox: kaunsi videos padi hain, dekho, abhi post karo / roko
+  const L = (D.inbox_list || []).slice().reverse(); if (!L.length) return "";
+  const RAWV = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/";
+  const done = v => v.yt && (v.ig || !v.ig_need), left = L.filter(v => !done(v));
+  const show = INBF === "baaki" ? left : L;
+  const chip = (ok, t) => `<span class="xp-st ${ok ? "" : "wait"}">${t} ${ok ? "✅" : "baaki"}</span>`;
+  return `<div class="aiplan cine" style="border-color:#8b5cf6"><div class="ap-h" style="color:#8b5cf6"><span>📥 Inbox · ${left.length} baaki</span>
+      <span><button class="btn sm ${INBF==="baaki"?"primary":""}" onclick="INBF='baaki';store('studio_inbf','baaki');render()">Baaki</button><button class="btn sm ${INBF==="sab"?"primary":""}" onclick="INBF='sab';store('studio_inbf','sab');render()">Sab</button></span></div>
+    ${show.length ? show.slice(0, 25).map(v => `<details class="xp"><summary style="cursor:pointer"><b>${esc(LABEL[v.ch] || v.ch)}</b> · ${esc(v.title)}<div style="margin-top:4px">${chip(v.yt,"YouTube")} ${v.ig_need ? chip(v.ig,"Insta") : ""} ${v.held ? `<span class="xp-st bad">ruki</span>` : ""}</div></summary>
+      <video src="${RAWV}${esc(v.file)}" controls preload="none" playsinline style="width:100%;max-height:60vh;border-radius:14px;margin-top:8px;background:#000"></video>
+      <div class="xp-b">${!done(v) ? `<button class="btn sm primary" onclick="if(confirm('Ye video ABHI YouTube (public) + Insta pe jayegi. Pakka?'))sendCmd('postnow ${esc(v.id)}','⚡ Abhi post: ${esc(v.title.slice(0,24)).replace(/'/g,"")}')">⚡ Abhi post karo</button>` : ""}
+        ${!done(v) && !v.held ? `<button class="btn sm" onclick="if(confirm('Ye video kahin post nahi hogi (baad mein wapas chalu kar sakte ho). Pakka?'))sendCmd('review no ${esc(v.id)}','⛔ Roko')">⛔ Mat bhejo</button>` : ""}
+        ${!done(v) && v.held && v.pr !== "review" ? `<button class="btn sm" onclick="sendCmd('review yes ${esc(v.id)}','↩ Wapas chalu')">↩ Wapas chalu</button>` : ""}</div></details>`).join("") : `<div class="xp-w">Sab videos ja chuki hain ✅ Nayi factory se aayengi.</div>`}
+    <div class="muted" style="font-size:11px;margin-top:8px">Kuch na dabao to videos apne slot pe khud jaati hain. ⚡ = abhi turant.</div></div>`;
 }
 function reviewCard(D){   // 🙋 factory ko doubt tha: owner sirf Haan/Nahi dabaye. Haan = apne slot pe post, Nahi = kabhi nahi
   const R = D.review || []; if (!R.length) return "";

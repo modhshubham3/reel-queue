@@ -292,12 +292,29 @@ def review_auto():
         if review_kind(r) == "format" and now - seen.get(rid, now) > REVIEW_AUTO_H * 3600:
             review_set("yes", rid); send(f"⏰ {REVIEW_AUTO_H} ghante koi jawab nahi aaya. Shak sirf naye format ka tha (facts pakke), isliye khud Haan kar diya. Rokna ho to: /review no {rid}")
 
+POSTNOW = HERE / "postnow.json"   # Studio 📥 Inbox ka "⚡ Abhi post karo": {"ids": [...]} — queue.csv chhue bina priority jaisa
+def post_now(rid):
+    r = next((x for x in qrows(INBOX_DIR / "queue.csv") if x["id"].strip() == rid), None)
+    if not r: send(f"❌ Inbox mein '{rid}' nahi mili (laptop pe abhi aayi nahi?)."); return
+    rv = jload(REVIEW)
+    if rid in rv.get("no", []) or (r.get("priority") or "").strip().lower() == "review": review_set("yes", rid)   # tumne khud dabaya = Haan
+    d = jload(POSTNOW); ids = d.get("ids", [])
+    if rid not in ids: ids.append(rid)
+    POSTNOW.write_text(json.dumps({"ids": ids[-200:]}), encoding="utf-8"); priority_now()
+def inbox_list():
+    """Studio 📥 Inbox: har video ka haal (YouTube/Insta gayi ya nahi, ruki hai ya nahi)"""
+    y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; hold = held_ids(); out = []
+    for r in qrows(INBOX_DIR / "queue.csv"):
+        rid = r["id"].strip(); ch = r["channel"].strip()
+        out.append({"id": rid, "ch": ch, "title": clean_title(r)[:90], "file": r["file"].strip(), "yt": rid in y, "ig": rid in igd, "ig_need": ch in CH_HANDLE,
+                    "held": rid in hold, "pr": (r.get("priority") or "").strip().lower(), "here": (INBOX_DIR / r["file"].strip()).exists()})
+    return out[-60:]
 def prio_rows():
     """Inbox ki priority=yes videos jo abhi kahin baaki hain -> [(row, yt_baaki, ig_baaki)]"""
     y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; out = []
     hold = held_ids()
     for r in qrows(INBOX_DIR / "queue.csv"):
-        if (r.get("priority") or "").strip().lower() != "yes": continue
+        if (r.get("priority") or "").strip().lower() != "yes" and r["id"].strip() not in set(jload(POSTNOW).get("ids", [])): continue
         if r["id"].strip() in hold: continue
         rid = r["id"].strip(); yt_left = rid not in y; ig_left = rid not in igd and r["channel"].strip() in CH_HANDLE
         if (yt_left or ig_left) and (INBOX_DIR / r["file"].strip()).exists(): out.append((r, yt_left, ig_left))
@@ -491,7 +508,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60})$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -591,7 +608,7 @@ def dash_data():
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks,
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
-            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip(), "kind": review_kind(r), "auto_at": (jload(REVIEW).get("seen", {}).get(r["id"].strip(), 0) + REVIEW_AUTO_H * 3600) if review_kind(r) == "format" else 0} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
+            "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "inbox_list": inbox_list(), "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip(), "kind": review_kind(r), "auto_at": (jload(REVIEW).get("seen", {}).get(r["id"].strip(), 0) + REVIEW_AUTO_H * 3600) if review_kind(r) == "format" else 0} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
     """status/data/ack -> pehle My HQ (laptop key se; ghar ka IP ntfy ke 250 msg/din quota mein nahi phansta), na chale to seedha ntfy.
@@ -1551,6 +1568,9 @@ def _handle(text):
         ans, _, rid = arg.partition(" "); rid = rid.strip()
         if ans in ("yes", "no") and rid: review_set(ans, rid)
         else: send("🙋 Review baaki:\n" + ("\n".join(f"• {r['id'].strip()}: {clean_title(r)[:60]}" for r in review_rows()) or "(kuch nahi)"))
+    elif cmd == "postnow":   # Studio 📥 Inbox: /postnow <id> = ye video abhi YouTube + Insta
+        if re.fullmatch(r"[\w-]{1,60}", arg.strip()): threading.Thread(target=post_now, args=(arg.strip(),), daemon=True).start()
+        else: send("Use: /postnow <video id>")
     elif cmd == "profai": threading.Thread(target=prof_ai_run, args=(True,), daemon=True).start(); send("🪪 Profile ka naya text ban raha hai (1-2 min), Studio mein dikhega.")
     elif cmd == "ytprof":    # Studio Profile doctor: /ytprof cricket desc  ya  /ytprof cricket kw
         a = arg.split()
