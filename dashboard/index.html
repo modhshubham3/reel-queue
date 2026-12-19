@@ -963,6 +963,7 @@ function renderHome(el){
     <div class="gst"><div><b>${odo(nf(yt+ig),"tot")}</b><span>kul views</span></div><div><b>${odo(nf(yt),"yt")}</b><span>YouTube</span></div><div><b>${odo(nf(ig),"ig")}</b><span>Insta 30d</span></div></div>
     <button class="gage${SA && SA.old ? " old" : ""}" onclick="if(confirm('Laptop se naye numbers mangaun? (1-2 min)')) sendCmd('stats','Naye numbers')">🕒 Numbers ${SA ? `<b>${SA.ago}</b> update hue · ${esc(SA.t)}` : "abhi nahi aaye"}${SA && SA.old ? " · purane hain" : ""} <span>↻ abhi lao</span></button>
   </div>
+  ${botNews(D)}
   ${reviewCard(D)}
   ${goalCard(D)}
   ${aiPlan(D)}
@@ -1532,7 +1533,7 @@ function profileCard(D){
     return `<div class="xp"><div class="xp-h"><span class="xp-st ${i.info ? "" : "wait"}">${i.p}</span><b style="font-size:14px">${esc(i.t)}</b></div><div class="xp-w">${esc(i.why)}</div>
       <div class="xp-b">${i.cmd ? `<button class="btn sm primary" onclick="if(confirm('YouTube channel pe ye text abhi laga dun? (public dikhega)'))sendCmd('${i.cmd}','🪪 YouTube profile update')">✅ YouTube pe laga do</button>` : ""}${i.copy ? `<button class="btn sm ${i.cmd ? "" : "primary"}" onclick="copyTxt(PDOC[${k}],'📋 Copy ✅ Ab app mein paste karo')">📋 ${/igp/.test(i.k) ? "Links copy" : "Naya text copy"}</button>` : ""}${i.open ? `<a class="btn sm" href="${esc(i.open)}" target="_blank" rel="noopener">Kholo ↗</a>` : ""}<button class="btn sm" onclick="pNo('${i.k}')">🙅 Rehne do</button></div>
       ${i.copy && !i.info ? `<div class="xp-d" style="white-space:pre-line">${i.src ? `<b>${i.src === "ai" ? "🧠 Tumhari top videos dekh ke likha" : "📋 Template (data wala text hafte ke andar)"}:</b> ` : ""}${esc(i.copy)}</div>` : ""}</div>`; };
-  return `<div class="aiplan cine" style="border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.12)"><div class="ap-h" style="color:#a78bfa"><span>🪪 Profile doctor · ${n} sudhaar</span><small>zaroori pehle</small></div>
+  return `<div class="aiplan cine" style="border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.12)"><div class="ap-h" style="color:#a78bfa"><span>🪪 Profile doctor · ${n} sudhaar</span><button class="btn sm" onclick="sendCmd('profai','🪪 Naya profile text')">🧠 Naya text banao</button></div>
     ${all.map(([c, I]) => `<details ${c === "cricket" ? "open" : ""}><summary style="cursor:pointer;font-weight:750;padding:6px 0">${esc(LABEL[c])} · ${I.length}</summary>${I.map(it).join("")}</details>`).join("")}
     <div class="muted" style="font-size:11px;margin-top:8px">YouTube description + keywords: ek button, laptop khud laga deta hai. Insta ka naam/bio aur YouTube ka naam API se nahi badalte: copy → Kholo → paste (1 min). Theek hote hi yahan se gayab.</div></div>`;
 }
@@ -1550,6 +1551,12 @@ function predictorLine(D){   // predictor sach bolta hai? score vs asli views (s
   const cov = rs.reduce((a,x,i)=>a+(x-mr)*(rv[i]-mr),0), sd = Math.sqrt(rs.reduce((a,x)=>a+(x-mr)**2,0)*rv.reduce((a,x)=>a+(x-mr)**2,0)), r = sd ? cov/sd : 0;
   const verdict = n < 10 ? "data abhi kam, pakka mat maano" : r > 0.4 ? "score kaam ka hai ✅" : r > 0.15 ? "thoda sa kaam ka" : "score se views ka andaza NAHI lagta ❌ (rubric badalni padegi)";
   return `🎯 Predictor ki sachai (${n} videos): score 8+ = median ${nf(Math.round(median(hi.map(x=>x.v))))} views, 8 se kam = ${nf(Math.round(median(lo.map(x=>x.v))))} · rank match ${r.toFixed(2)} · ${verdict}`;
+}
+function botNews(D){   // Telegram kholna na pade: laptop ke taaza sandesh (✅/❌/⏰) yahin
+  const now = Date.now()/1000, L = (D.log || []).filter(x => now - x.t < 12*3600 && /✅|❌|⚠|⏰|🪪|fail|ruka/i.test(x.m)).slice(-3).reverse(); if (!L.length) return "";
+  const tf = t => new Date(t*1000).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+  return `<div class="aiplan cine" style="border-color:#00a888"><div class="ap-h" style="color:#00a888"><span>📬 Laptop ne abhi kaha</span><button class="btn sm" onclick="go('log')">Sab dekho</button></div>
+    ${L.map(x => `<div class="xp-w" style="white-space:pre-line;margin:6px 0"><b>${tf(x.t)}</b> · ${esc(x.m.slice(0,260))}</div>`).join("")}</div>`;
 }
 function reviewCard(D){   // 🙋 factory ko doubt tha: owner sirf Haan/Nahi dabaye. Haan = apne slot pe post, Nahi = kabhi nahi
   const R = D.review || []; if (!R.length) return "";
