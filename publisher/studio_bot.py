@@ -508,7 +508,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60})$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60}|iggo [\w-]{1,60})$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -1267,6 +1267,17 @@ def igapi_finish_pending():
             elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
         except Exception as e: log(f"igapi finish {rid}: {str(e)[:100]}")
     if changed: st["pending"] = pend; igapi_save(st)
+def ig_go(rid):
+    """Studio 📥 Inbox '📲 Insta pe abhi': sirf ye ek video abhi Instagram pe (YouTube apne slot pe hi)"""
+    _tls.chat = CHAT
+    try:
+        r = next((x for c in CH_HANDLE for x in ig_pending(c) if x["id"].strip() == rid), None)
+        if not r: send(f"📲 {rid}: Insta pe bhejne layak nahi (pehle se gayi, ruki hui, ya laptop pe file nahi)."); return
+        if not r["_path"].exists(): send(f"📲 {rid}: laptop pe file abhi nahi aayi, 5 min baad dabao."); return
+        ch = r["channel"].strip(); state, info = igapi_post_one(ch, r)
+        send({"posted": f"✅ Insta {CH_LABEL[ch]}: {rid} post ho gaya {info}", "skipped": f"↩ Insta {CH_LABEL[ch]}: {rid} pehle se tha", "pending": f"⏳ Insta {CH_LABEL[ch]}: {rid} process ho raha hai, 5-10 min", "error": f"⚠ Insta {CH_LABEL[ch]}: {rid} {info}"}.get(state, f"Insta: {state} {info}"))
+    except PermissionError as e: send(f"🔑 Laptop My HQ se juda nahi ({e}).")
+    except Exception as e: send(f"⚠ Insta {rid}: {str(e)[:200]}")
 def igapi_run(slot, manual=False, only=None):
     """har juda account: agla baaki video (file laptop pe ho) -> Instagram. Returns lines for Telegram."""
     _tls.chat = CHAT; lines = []
@@ -1568,6 +1579,9 @@ def _handle(text):
         ans, _, rid = arg.partition(" "); rid = rid.strip()
         if ans in ("yes", "no") and rid: review_set(ans, rid)
         else: send("🙋 Review baaki:\n" + ("\n".join(f"• {r['id'].strip()}: {clean_title(r)[:60]}" for r in review_rows()) or "(kuch nahi)"))
+    elif cmd == "iggo":   # Studio 📥 Inbox: /iggo <id> = sirf Insta, abhi
+        if re.fullmatch(r"[\w-]{1,60}", arg.strip()): threading.Thread(target=ig_go, args=(arg.strip(),), daemon=True).start()
+        else: send("Use: /iggo <video id>")
     elif cmd == "postnow":   # Studio 📥 Inbox: /postnow <id> = ye video abhi YouTube + Insta
         if re.fullmatch(r"[\w-]{1,60}", arg.strip()): threading.Thread(target=post_now, args=(arg.strip(),), daemon=True).start()
         else: send("Use: /postnow <video id>")
