@@ -304,9 +304,10 @@ def post_now(rid):
 def inbox_list():
     """Studio 📥 Inbox: har video ka haal (YouTube/Insta gayi ya nahi, ruki hai ya nahi)"""
     y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; hold = held_ids(); out = []
+    igp = set((igapi_state().get("pending") or {}).keys())
     for r in qrows(INBOX_DIR / "queue.csv"):
         rid = r["id"].strip(); ch = r["channel"].strip()
-        out.append({"id": rid, "ch": ch, "title": clean_title(r)[:90], "file": r["file"].strip(), "yt": rid in y, "ig": rid in igd, "ig_need": ch in CH_HANDLE,
+        out.append({"id": rid, "ch": ch, "title": clean_title(r)[:90], "file": r["file"].strip(), "yt": rid in y, "ig": rid in igd, "ig_wait": rid in igp and rid not in igd, "ig_need": ch in CH_HANDLE,
                     "held": rid in hold, "pr": (r.get("priority") or "").strip().lower(), "here": (INBOX_DIR / r["file"].strip()).exists()})
     return out[-60:]
 def prio_rows():
@@ -1266,7 +1267,7 @@ def igapi_finish_pending():
                 _tls.chat = CHAT; send(f"📸 {CH_LABEL[p['ch']]}: reel post ho gayi ✅ ({rid})\n{j.get('permalink') or ''}")
             elif j.get("status") in ("ERROR", "EXPIRED") or time.time() - p["t"] > 6 * 3600: pend.pop(rid); changed = True; _tls.chat = CHAT; send(f"⚠ {CH_LABEL[p['ch']]}: {rid} Instagram ne process nahi kiya ({j.get('status')}). Agle slot mein agla video jayega.")
         except Exception as e: log(f"igapi finish {rid}: {str(e)[:100]}")
-    if changed: st["pending"] = pend; igapi_save(st)
+    if changed: st["pending"] = pend; igapi_save(st); FORCE_DATA.set()
 def ig_go(rid):
     """Studio 📥 Inbox '📲 Insta pe abhi': sirf ye ek video abhi Instagram pe (YouTube apne slot pe hi)"""
     _tls.chat = CHAT
@@ -1275,6 +1276,7 @@ def ig_go(rid):
         if not r: send(f"📲 {rid}: Insta pe bhejne layak nahi (pehle se gayi, ruki hui, ya laptop pe file nahi)."); return
         if not r["_path"].exists(): send(f"📲 {rid}: laptop pe file abhi nahi aayi, 5 min baad dabao."); return
         ch = r["channel"].strip(); state, info = igapi_post_one(ch, r)
+        FORCE_DATA.set()   # Studio ka 📥 Inbox turant 'Insta ✅ / ⏳' dikhaye
         send({"posted": f"✅ Insta {CH_LABEL[ch]}: {rid} post ho gaya {info}", "skipped": f"↩ Insta {CH_LABEL[ch]}: {rid} pehle se tha", "pending": f"⏳ Insta {CH_LABEL[ch]}: {rid} process ho raha hai, 5-10 min", "error": f"⚠ Insta {CH_LABEL[ch]}: {rid} {info}"}.get(state, f"Insta: {state} {info}"))
     except PermissionError as e: send(f"🔑 Laptop My HQ se juda nahi ({e}).")
     except Exception as e: send(f"⚠ Insta {rid}: {str(e)[:200]}")
