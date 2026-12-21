@@ -32,6 +32,31 @@ def clean(t):
     """YouTube rejects < and > in titles, descriptions and tags."""
     return t.replace("<", " less than ").replace(">", " greater than ").replace("  ", " ")
 
+def public_desc(d):
+    """queue.csv ki pehli line 'REVIEW[...]: ...' sirf andar ka note hai (Studio review ke liye): public description mein kabhi nahi."""
+    import re
+    return re.sub(r"(?im)^REVIEW(\[\w+\])?:.*(\n\s*)*", "", d or "").strip()
+
+def fix_review_desc():
+    """Ek baar: pehle upload hui videos ke description se REVIEW line hatao (videos.update = 50 quota/video)."""
+    import re
+    rows = []
+    for q in sorted(HERE.parent.glob("*/queue.csv")):
+        try: rows += list(csv.DictReader(open(q, encoding="utf-8-sig")))
+        except Exception: pass
+    n = 0
+    for r in rows:
+        rid = (r.get("id") or "").strip(); vid = done.get(rid)
+        if not vid or not re.search(r"(?im)^REVIEW(\[\w+\])?:", r.get("description") or ""): continue
+        try:
+            yt = service(r["channel"].strip()); it = (yt.videos().list(part="snippet", id=vid).execute().get("items") or [None])[0]
+            if not it or not re.search(r"(?im)^REVIEW(\[\w+\])?:", it["snippet"].get("description", "")): continue
+            sn = it["snippet"]; body = {"title": sn["title"], "description": public_desc(sn.get("description", "")), "categoryId": sn.get("categoryId", "22")}
+            if sn.get("tags"): body["tags"] = sn["tags"]
+            yt.videos().update(part="snippet", body={"id": vid, "snippet": body}).execute(); n += 1; print(f"FIXED {rid}")
+        except Exception as e: print(f"fail {rid}: {str(e)[:100]}")
+    print(f"TOTAL {n}")
+
 def with_hashtags(desc, tags, title=""):
     """Put 3-5 hashtags on the last line of the description (YouTube shows the first 3 above the title). Max 15 allowed."""
     import re
@@ -49,7 +74,7 @@ def body_for(r, now=False):
     when = datetime.strptime(r["publish_at"].strip(), "%Y-%m-%d %H:%M").replace(tzinfo=IST)
     tags = [t.strip() for t in (r.get("tags") or "").split(",") if t.strip()]
     return {
-        "snippet": {"title": clean(r["title"].strip())[:100], "description": clean(with_hashtags(r["description"].strip(), tags, r["title"]))[:5000], "tags": [clean(t) for t in tags], "categoryId": CATEGORY.get(r["channel"].strip(), "22")},
+        "snippet": {"title": clean(r["title"].strip())[:100], "description": clean(with_hashtags(public_desc(r["description"]), tags, r["title"]))[:5000], "tags": [clean(t) for t in tags], "categoryId": CATEGORY.get(r["channel"].strip(), "22")},
         "status": {**({"privacyStatus": "public"} if now else {"privacyStatus": "private", "publishAt": when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")}),
                    "selfDeclaredMadeForKids": yes(r.get("made_for_kids"), False), "containsSyntheticMedia": yes(r.get("synthetic"), True)},
     }, when
@@ -76,6 +101,7 @@ def new_slot(rid, ch, now):
     REDATED.write_text(json.dumps(m, indent=1), encoding="utf-8"); return at
 
 def main():
+    if "--fix-review" in sys.argv: return fix_review_desc()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv; only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     if not args: raise SystemExit(__doc__)

@@ -410,7 +410,7 @@ def ig_text(r):
     try: meta = {m["id"]: m for m in json.loads((WEEK / "meta.json").read_text(encoding="utf-8-sig"))}
     except Exception: meta = {}
     if rid in meta and meta[rid].get("ig") and meta[rid].get("comment"): return meta[rid]["ig"].strip(), meta[rid]["comment"].strip()
-    desc = (r.get("description") or "").strip()
+    desc = re.sub(r"(?im)^REVIEW(\[\w+\])?:.*(\n\s*)*", "", r.get("description") or "").strip()   # andar ka review note caption mein nahi
     paras = [x.strip() for x in re.split(r"\n\s*\n", desc) if x.strip()]
     body = [x for x in paras if not x.startswith("#") and not re.match(r"(?i)(subscribe|follow|roz ek)", x)]
     last = paras[-1] if paras and paras[-1].startswith("#") else (r.get("title") or "")
@@ -1802,6 +1802,37 @@ def replies_loop():
         except Exception as e: log(f"replies error: {str(e)[:120]}")
         time.sleep(3600)
 
+def prompt_loop():
+    """'PROMPT comment karo' wali reels: har 10 min sirf PROMPT comments ka fixed reply (sasta, AI nahi). Baaki comments replies_loop (har ghante)."""
+    time.sleep(120)
+    while True:
+        try:
+            st = jload(REPLIES) if REPLIES.exists() else {}; h = time.localtime().tm_hour
+            if not st.get("off") and 8 <= h < 24 and time.time() > max(st.get("block_until", 0), REPLIES_QUIET_UNTIL):
+                r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ig_prompt_replies"}, headers={"x-laptop-key": igapi_key()}, timeout=110).json()
+                st = jload(REPLIES) if REPLIES.exists() else {}; got = []
+                for x in r.get("results") or []:
+                    for it in x.get("replied") or []:
+                        log_reply(st, {"p": "ig", "handle": x["handle"], "cid": it.get("cid"), "rid": it["rid"], "user": it.get("user"), "c": it["c"], "r": it["r"], "kind": "prompt"}); got.append(f"@{it.get('user')} ({x['handle']})")
+                    if "access blocked" in (x.get("error") or "").lower(): st["block_until"] = time.time() + 6 * 3600
+                if got:
+                    REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8"); FORCE_DATA.set()
+                    send("✅ PROMPT comment ka reply gaya: " + ", ".join(got[:8]))
+        except Exception as e: log(f"prompt replies error: {str(e)[:120]}")
+        time.sleep(600)
+
+def review_desc_fix_once():
+    """Ek baar: YouTube pe jo videos 'REVIEW[...]' line ke saath gayi, unka description saaf karo."""
+    st = jload(REPLIES) if REPLIES.exists() else {}
+    if st.get("desc_fixed"): return
+    time.sleep(240)
+    try:
+        p = subprocess.run([sys.executable, str(HERE / "yt_publish.py"), "--fix-review"], cwd=HERE, capture_output=True, text=True, timeout=900, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        fixed = [l[6:] for l in p.stdout.splitlines() if l.startswith("FIXED ")]
+        st = jload(REPLIES) if REPLIES.exists() else {}; st["desc_fixed"] = time.strftime("%Y-%m-%d"); REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+        if fixed: send("✅ YouTube description se andar ka 'REVIEW' note hata diya: " + ", ".join(fixed[:10]))
+    except Exception as e: log(f"desc fix error: {str(e)[:120]}")
+
 def main():
     if not TOKEN or not CHAT: raise SystemExit("bot.env mein BOT_TOKEN aur CHAT_ID chahiye (bot.env.example dekho).")
     threading.Thread(target=autopilot, daemon=True).start()
@@ -1815,6 +1846,8 @@ def main():
     threading.Thread(target=igapi_loop, daemon=True).start()
     threading.Thread(target=inbox_loop, daemon=True).start()
     threading.Thread(target=replies_loop, daemon=True).start()
+    threading.Thread(target=prompt_loop, daemon=True).start()
+    threading.Thread(target=review_desc_fix_once, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None
