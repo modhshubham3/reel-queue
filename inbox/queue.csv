@@ -416,3 +416,13 @@ Sources: MCC Laws of Cricket (lawsofcricket.lords.org, Laws 24.1.2 and 33.1); Wi
 Visuals made in code (stick-figure style), no footage. Voice: Kokoro.
 OUT or NOT OUT? Comment A or B.
 #Shorts #Cricket #CricketRules #LawsOfCricket #Substitute","cricket rules,laws of cricket,substitute fielder,can a substitute bowl,Law 24,MCC laws,cricket explained,Shorts",,false,true,review
+a-interview-toon-round,interview,videos/a-interview-toon-round.mp4,Math.Round(2.5) in C#: 2 or 3? #CSharp #Shorts,"REVIEW[format]: naya style trial type
+
+Math.Round(2.5) prints 2, not 3. Math.Round(3.5) prints 4 and Math.Round(0.5) prints 0.
+Why: when a value is exactly halfway, Math.Round goes to the nearest even number by default. For school rounding pass MidpointRounding.AwayFromZero: Math.Round(2.5, MidpointRounding.AwayFromZero) = 3. decimal follows the same rule: Math.Round(2.5m) = 2.
+Every output was compiled and run on .NET 8 (dotnet run).
+
+Sources: Microsoft Learn, Math.Round (""rounds midpoint values to the nearest even number""); our own dotnet run output.
+Visuals made in code (kinetic type), voice: Kokoro.
+Did you know this before? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,Math.Round,MidpointRounding,.NET 8,C# interview,dotnet,programming,Shorts",,false,true,review
