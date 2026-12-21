@@ -437,3 +437,13 @@ Sources: Microsoft Learn, List<T>.Enumerator.MoveNext (InvalidOperationException
 Visuals made in code (ASCII terminal style), voice: Kokoro.
 Ever hit this bug? Comment 1 for yes, 2 for no.
 #Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,foreach,InvalidOperationException,Collection was modified,RemoveAll,.NET 8,C# interview,dotnet,Shorts",,false,true,review
+a-interview-toon-listcap,interview,videos/a-interview-toon-listcap.mp4,Add ONE item and C# copies the whole List? #CSharp #Shorts,"REVIEW[format]: naya style trial xray
+
+Inside List<int> is a plain array. Count = items you have, Capacity = slots in that array.
+On .NET 8 the first Add gives Capacity 4. The 5th Add finds the array full, so a new array of 8 is made and the old items are copied over. Then 16, then 32 (we printed every step with dotnet run).
+Know the size? new List<int>(100) starts with Capacity 100, so no reallocation until you pass 100.
+
+Sources: Microsoft Learn, List<T>.Capacity (""the capacity is increased by automatically reallocating the internal array before copying the old elements""); our own dotnet run output on .NET 8.
+Visuals made in code (x-ray scan style), voice: Kokoro.
+Did you know this? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,List<T>,Capacity,dynamic array,.NET 8,C# interview,dotnet,performance,Shorts",,false,true,review
