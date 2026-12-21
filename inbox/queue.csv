@@ -591,3 +591,15 @@ Sources: Microsoft Learn, ""Addition operators - + and +="" (if one or both oper
 Visuals made in code (kinetic type style), voice: Kokoro.
 Did you know this? Comment 1 for yes, 2 for no.
 #Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,string concatenation,1 + 2 + ""3"",3345,operator precedence,left to right,.NET 8,C# interview,Shorts",,false,true,review
+a-interview-toon-charint,interview,videos/a-interview-toon-charint.mp4,'A' + 1 in C#: B or 66? #CSharp #Shorts,"REVIEW[format]: naya style trial ascii (round 4)
+
+char c = 'A'; Console.WriteLine(c + 1); prints 66, not B.
+A char is a number underneath: 'A' is 65. For char operands, C# does the arithmetic on the character codes and the result is an int, so 65 + 1 = 66.
+Want the letter? Cast back: (char)(c + 1) gives B. c++ on the char also gives B.
+The traps: ""A"" + 1 is a string, so it gives A1. 'A' + 'B' is 65 + 66 = 131. (int)'a' is 97.
+Every output was compiled and run on .NET 8.
+
+Sources: Microsoft Learn, ""char (C# reference)"" (arithmetic on char operands works on the code points and gives an int) and ""Arithmetic operators"" (char is converted to int; ++ and -- are defined for char); our own dotnet run output.
+Visuals made in code (ASCII terminal style), voice: Kokoro.
+Did you know this? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,char,char plus int,'A' + 1,ASCII code,type casting,string concatenation,.NET 8,C# interview,Shorts",,false,true,review
