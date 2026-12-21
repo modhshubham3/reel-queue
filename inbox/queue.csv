@@ -426,3 +426,14 @@ Sources: Microsoft Learn, Math.Round (""rounds midpoint values to the nearest ev
 Visuals made in code (kinetic type), voice: Kokoro.
 Did you know this before? Comment 1 for yes, 2 for no.
 #Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,Math.Round,MidpointRounding,.NET 8,C# interview,dotnet,programming,Shorts",,false,true,review
+a-interview-toon-foreach,interview,videos/a-interview-toon-foreach.mp4,Remove inside foreach and C# crashes. Why? #CSharp #Shorts,"REVIEW[format]: naya style trial ascii
+
+foreach over a List<int> 1..6 and call nums.Remove(n) for the even ones: System.InvalidOperationException: Collection was modified; enumeration operation may not execute.
+Why: an enumerator stays valid only while the collection is unchanged; after a change the next MoveNext throws. And the 2 is already removed when it throws: the list is 1,3,4,5,6.
+Fix: nums.RemoveAll(n => n % 2 == 0), or a for loop that runs backwards. Both give 1,3,5.
+Every output was compiled and run on .NET 8 (dotnet run).
+
+Sources: Microsoft Learn, List<T>.Enumerator.MoveNext (InvalidOperationException: the collection was modified after the enumerator was created); our own dotnet run output.
+Visuals made in code (ASCII terminal style), voice: Kokoro.
+Ever hit this bug? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,foreach,InvalidOperationException,Collection was modified,RemoveAll,.NET 8,C# interview,dotnet,Shorts",,false,true,review
