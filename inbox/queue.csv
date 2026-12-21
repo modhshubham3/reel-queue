@@ -519,3 +519,14 @@ Sources: MCC Laws of Cricket, Law 32 Bowled (lawsofcricket.lords.org); Wikipedia
 Visuals made in code (miniature toy-town style), no footage, no real players. Voice: Kokoro.
 Did you know this rule? Yes or No.
 #Shorts #Cricket #CricketRules #LawsOfCricket #Bowled","cricket rules,laws of cricket,bowled,caught,Law 32,bowled takes precedence,MCC laws,cricket quiz,Shorts",,false,true,review
+a-interview-toon-intdiv,interview,videos/a-interview-toon-intdiv.mp4,7 / 2 in C# = 3.5? Not quite #CSharp #Shorts,"REVIEW[format]: naya style trial cel
+
+int a = 7 / 2; gives 3, not 3.5: when both operands are integers, C# does integer division and the result is rounded toward zero.
+7 / 2.0 gives 3.5. The trap: double d = 7 / 2; is still 3, because the division happens in int first. Cast before you divide: (double)7 / 2 gives 3.5.
+Negatives: -7 / 2 is -3 (toward zero, not -4), and -7 % 2 is -1 (the remainder takes the sign of the left number).
+Every output was compiled and run on .NET 8.
+
+Sources: Microsoft Learn, ""Arithmetic operators (C# reference)"" (integer division rounded toward zero; remainder sign follows the left operand); our own dotnet run output.
+Visuals made in code (cel anime style), voice: Kokoro.
+Did you know this? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,integer division,7 / 2,double,cast,remainder,modulo,.NET 8,C# interview,Shorts",,false,true,review
