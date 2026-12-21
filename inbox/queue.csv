@@ -488,3 +488,14 @@ Us dost ko bhejo jo har baat maan leta hai.
 Source: Panchatantra (Wikipedia: List of Panchatantra stories, ""The Brahmin, the goat and the three crooks""); alag-alag versions mein thug jaanwar ko alag naam dete hain, humne ek simple retelling ki hai.
 Visuals code se bane (old ink cartoon style). Voice: Kokoro.
 #Shorts #Panchatantra #Kahani #LokKatha #MoralStory","Panchatantra,brahmin aur teen thug,bakri aur thug,lok katha,moral story,hindi kahani,kids story,Shorts",,false,true,review
+a-interview-toon-overflow,interview,videos/a-interview-toon-overflow.mp4,int.MaxValue + 1 in C# = a huge negative? #CSharp #Shorts,"REVIEW[format]: naya style trial pencil
+
+int.MaxValue is 2,147,483,647. Add 1 (from a variable) and you get -2,147,483,648: by default C# integer arithmetic runs unchecked, so overflow just wraps.
+checked(max + 1) throws System.OverflowException instead. Need more room? (long)max + 1 = 2,147,483,648.
+As a constant, int.MaxValue + 1 does not even compile: error CS0220 (the operation overflows at compile time in checked mode).
+Every output was compiled and run on .NET 8.
+
+Sources: Microsoft Learn, ""checked and unchecked statements"" (default context is unchecked; constant expressions are checked at compile time); our own dotnet run / dotnet build output.
+Visuals made in code (pencil sketch style), voice: Kokoro.
+Did you know this? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,int overflow,int.MaxValue,checked,OverflowException,unchecked,.NET 8,C# interview,Shorts",,false,true,review
