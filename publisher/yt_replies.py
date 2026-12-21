@@ -13,6 +13,10 @@ import yt_publish as y
 HERE = Path(__file__).resolve().parent
 HQ_URL = os.environ.get("HQ_URL", "https://my-hq-kappa.vercel.app").rstrip("/")
 AUTO = ("vote", "praise")
+# "PROMPT" comment (AI se kaise bana videos): AI ke bina seedha free prompt ka link, har baar alag line (spam jaisa na lage)
+PROMPT_RE = __import__("re").compile(r"\bprompts?\b", __import__("re").I)
+PROMPT_URL = {c: f"https://github.com/modhshubham3/reel-queue/blob/ccr-cb619668-8pcm8x/prompts/{c}.md" for c in ("cricket", "interview", "kahani")}
+PROMPT_LINES = ("Ye lo free prompt 🙌 {u}", "Prompt yahan hai, free 👉 {u} Kaam aaye to share karna!", "Mil gaya? 👉 {u} Script + scenes + caption sab isme hai 🙌", "Free prompt 👇 {u} Banao to batana kaisi bani!")
 args = sys.argv[1:]
 
 def insert(yt, parent, text):
@@ -55,6 +59,13 @@ for ch in chans:
             if age_days(top.get("publishedAt", "")) > 21: continue
             todo.append({"id": t["id"], "text": top.get("textDisplay", "")[:300], "post": ""})
             if len(todo) >= MAX: break
+        for c in [c for c in todo if (len(c["text"]) <= 60 and PROMPT_RE.search(c["text"])) and ch in PROMPT_URL]:
+            todo.remove(c)
+            msg = PROMPT_LINES[(total + len(c["id"])) % len(PROMPT_LINES)].format(u=PROMPT_URL[ch])
+            try:
+                rid = insert(yt, c["id"], msg); total += 1
+                print("DONE " + json.dumps({"ch": ch, "id": c["id"], "rid": rid, "kind": "prompt", "text": c["text"], "reply": msg}, ensure_ascii=False))
+            except Exception as e: print(f"{ch}: prompt reply fail ({str(e)[:80]})")
         if not todo: print(f"{ch}: koi naya comment nahi"); continue
         r = requests.post(f"{HQ_URL}/api/ig", json={"action": "ai_replies", "channel": ch, "items": todo}, headers={"x-laptop-key": key}, timeout=90).json()
         for x in r.get("replies") or []:
