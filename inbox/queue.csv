@@ -579,3 +579,15 @@ Sources: MCC Laws of Cricket, Law 21 No ball (lawsofcricket.lords.org); Wikipedi
 Visuals made in code (stick-figure style), no footage, no real players. Voice: Kokoro.
 Did you know this rule? Yes or No.
 #Shorts #Cricket #CricketRules #LawsOfCricket #NoBall","cricket rules,laws of cricket,no ball,dead ball,Law 21.8,ball stops,MCC laws,cricket quiz,Shorts",,false,true,review
+a-interview-toon-concat,interview,videos/a-interview-toon-concat.mp4,"1 + 2 + ""3"" + 4 + 5 in C# = 15? Not quite #CSharp #Shorts","REVIEW[format]: naya style trial type (round 4)
+
+Console.WriteLine(1 + 2 + ""3"" + 4 + 5); prints 3345, not 15.
+The + operator runs left to right. 1 + 2 is 3 (both numbers). 3 + ""3"" has a string on one side, so + now joins text: ""33"". From there it is all text: ""334"", then ""3345"".
+Want the math first? Use brackets: 1 + 2 + ""3"" + (4 + 5) prints 339.
+Bonus: a null string + ""!"" prints just ! (null counts as an empty string).
+Every output was compiled and run on .NET 8.
+
+Sources: Microsoft Learn, ""Addition operators - + and +="" (if one or both operands are string, + concatenates; null is an empty string) and ""Arithmetic operators"" (binary arithmetic operators are left-associative); our own dotnet run output.
+Visuals made in code (kinetic type style), voice: Kokoro.
+Did you know this? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,string concatenation,1 + 2 + ""3"",3345,operator precedence,left to right,.NET 8,C# interview,Shorts",,false,true,review
