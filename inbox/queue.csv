@@ -549,3 +549,14 @@ Us dost ko bhejo jo abhi se hawai kile bana raha hai.
 Source: Panchatantra, Arthur W. Ryder translation 1925 (""The Brahman's Dream""); Wikipedia (""The milkmaid and her pail""). Asli kahani mein sapne ki laat patni ki taraf hai; humne bachchon ke liye simple version rakha (laat hawa mein).
 Visuals code se bane (3D roundfolk style). Voice: Kokoro.
 #Shorts #Panchatantra #Kahani #LokKatha #MoralStory","Panchatantra,sattu ka ghada,hawai kile,brahman ka sapna,lok katha,moral story,hindi kahani,kids story,Shorts",,false,true,review
+a-interview-toon-dict,interview,videos/a-interview-toon-dict.mp4,Same key twice in a C# Dictionary: which one crashes? #CSharp #Shorts,"REVIEW[format]: naya style trial clay
+
+stock[""apple""] = 9 just overwrites the old value: no error. The same indexer with a new key (stock[""mango""] = 3) adds it.
+But stock.Add(""apple"", 1) with a key that is already there throws ArgumentException. And reading a missing key, stock[""kiwi""], throws KeyNotFoundException.
+The safe way: TryGetValue(""kiwi"", out k) returns false and k is 0; TryAdd(""apple"", 1) returns false and apple stays 9.
+Every output was compiled and run on .NET 8.
+
+Sources: Microsoft Learn, Dictionary<TKey,TValue>.Item[] (get throws KeyNotFoundException, set creates a new element) and Dictionary<TKey,TValue>.Add (ArgumentException for an existing key); our own dotnet run output.
+Visuals made in code (claymation style), voice: Kokoro.
+Did you know this? Comment 1 for yes, 2 for no.
+#Shorts #CSharp #dotnet #Programming #InterviewPrep","C#,Dictionary,KeyNotFoundException,ArgumentException,TryGetValue,TryAdd,.NET 8,C# interview,Shorts",,false,true,review
