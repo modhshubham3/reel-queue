@@ -1568,9 +1568,11 @@ async function loginSend(ch){
   if (v.length > 1100) return toast("Address bahut lamba hai, dobara copy karo");
   sendCmd("logincode " + ch + " " + await loginEnc(v.trim()), "🔑 " + LABEL[ch] + " login pura");
 }
+function loginSkip(c){ const k = store("studio_lskip") || []; if (!k.includes(c)) k.push(c); store("studio_lskip", k); toast(LABEL[c] + ": login card se hata diya"); render(); }
 function loginCard(D){
   const tk = D.tokens || {}, bad = new Set(D.yt_bad || []), L = D.yt_login;
-  const need = CH.filter(c => bad.has(c) || tk[c] == null || tk[c] > 6.5);
+  const skip = store("studio_lskip") || [];
+  const need = CH.filter(c => (bad.has(c) || tk[c] == null || tk[c] > 6.5) && !skip.includes(c));
   if (!need.length && !(L && L.until*1000 > Date.now())) return "";
   const prod = D.gcp ? `<details style="margin-top:10px"><summary class="muted">Har hafte login kyun? (pakka ilaaj, ek baar)</summary><div class="muted" style="margin-top:6px;line-height:1.5">Google app abhi <b>"Testing"</b> mein hai, isliye login 7 din mein khatam hota hai. Laptop/desktop pe ye page kholo → <b>Publish app</b> → Confirm. Uske baad login baar-baar nahi.<div style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience?project=${encodeURIComponent(D.gcp)}">Google Cloud kholo</a></div></div></details>` : "";
   if (L && L.until*1000 > Date.now()){
@@ -1585,13 +1587,13 @@ function loginCard(D){
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" onclick="loginSend('${L.ch}')">✅ Login pura karo</button><button class="btn sm" onclick="sendCmd('login ${L.ch}','🔑 Naya link')">↻ Naya link</button></div>${prod}</div>`;
   }
   return `<div class="card"><h3>🔑 YouTube login chahiye</h3><div class="muted">In channels ka login khatam: YouTube upload ruke hain. Ek-ek karke dabao (2 min har ek).</div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${need.map(c=>`<button class="btn" onclick="sendCmd('login ${c}','🔑 ${LABEL[c]} login')">🔑 ${esc(LABEL[c])}</button>`).join("")}</div>${prod}</div>`;
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${need.map(c=>`<span style="display:inline-flex;gap:4px"><button class="btn" onclick="sendCmd('login ${c}','🔑 ${LABEL[c]} login')">🔑 ${esc(LABEL[c])}</button><button class="btn sm" title="Is channel ka login abhi nahi" onclick="loginSkip('${c}')">🙅</button></span>`).join("")}</div><div class="muted" style="margin-top:6px">🙅 = ye channel abhi nahi chahiye (card se hat jayega).</div>${prod}</div>`;
 }
 function botNews(D){   // Telegram kholna na pade: laptop ke taaza sandesh (✅/❌/⏰) yahin
   const now = Date.now()/1000, L = (D.log || []).filter(x => now - x.t < 12*3600 && /✅|❌|⚠|⏰|🪪|fail|ruka/i.test(x.m)).slice(-3).reverse(); if (!L.length) return "";
   const tf = t => new Date(t*1000).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
   return `<div class="aiplan cine" style="border-color:#00a888"><div class="ap-h" style="color:#00a888"><span>📬 Laptop ne abhi kaha</span><button class="btn sm" onclick="go('log')">Sab dekho</button></div>
-    ${L.map(x => `<div class="xp-w" style="white-space:pre-line;margin:6px 0"><b>${tf(x.t)}</b> · ${esc(x.m.slice(0,260))}</div>`).join("")}</div>`;
+    ${L.map(x => `<div class="xp-w" style="white-space:pre-line;margin:6px 0"><b>${tf(x.t)}</b> · ${esc(x.m.replace(/https?:\/\/\S+/g, "🔗").slice(0,260))}</div>`).join("")}</div>`;
 }
 let INBF = store("studio_inbf") || "baaki";
 function inboxCard(D){   // 📥 Inbox: kaunsi videos padi hain, dekho, abhi post karo / roko

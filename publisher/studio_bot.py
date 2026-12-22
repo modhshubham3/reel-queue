@@ -606,7 +606,7 @@ def dash_data():
         toks[n] = round((now - f.stat().st_mtime) / 86400, 1) if f.exists() else None
     return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB), "auto_ig": auto_on(),
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
-            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks, "yt_bad": sorted(YT_BAD), "yt_login": ({"ch": LOGIN["ch"], "url": LOGIN["url"], "until": int(LOGIN["until"])} if LOGIN.get("url") and time.time() < LOGIN.get("until", 0) else None), "gcp": gcp_project(),
+            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks, "yt_bad": yt_bad_now(), "yt_login": ({"ch": LOGIN["ch"], "url": LOGIN["url"], "until": int(LOGIN["until"])} if LOGIN.get("url") and time.time() < LOGIN.get("until", 0) else None), "gcp": gcp_project(),
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
             "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "inbox_list": inbox_list(), "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip(), "kind": review_kind(r), "auto_at": (jload(REVIEW).get("seen", {}).get(r["id"].strip(), 0) + REVIEW_AUTO_H * 3600) if review_kind(r) == "format" else 0} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
@@ -1146,7 +1146,7 @@ def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2, hm=None):
                 ok += 1; m = re.match(r"\s+PUBLIC (\S+)\s+\[(\w+)\] (.*)", l)
                 lines.append(f"✅ {CH_LABEL.get(m.group(2), m.group(2))}: {m.group(3)[:60]}\n{m.group(1)}" if m else l.strip()[:150])
                 JOB.update({"n": ok, "ok": ok, "last": l.strip()[:120]})
-            elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs); YT_BAD.update(re.findall(r"\[(\w+)\]", l)[:1] if "TOKEN" in l else [])
+            elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs); YT_BAD.update({c: time.time() for c in (re.findall(r"\[(\w+)\]", l)[:1] if "TOKEN" in l else [])})
             elif l.startswith(("public", "upload")): JOB["last"] = l.strip()[:120]
             elif l.startswith("skip"): why.append("• " + l[4:].strip()[:150])
             elif l.strip(): tail.append(l.strip()[:200]); del tail[:-4]
@@ -1485,7 +1485,7 @@ def process_update(u):
     if not msg.get("text"): return
     log(f"cmd ({cid}): {msg['text'][:40]}"); handle(msg["text"])
 
-YT_BAD = set()   # jin channels pe upload ne invalid_grant dekha (token expire): Studio 🔑 card dikhata hai
+YT_BAD = {}   # {channel: kab} jin channels pe upload ne invalid_grant dekha; naya token file (login ke baad) is time se naya ho to bad nahi. Studio 🔑 card dikhata hai. jin channels pe upload ne invalid_grant dekha (token expire): Studio 🔑 card dikhata hai
 LOGIN = {}   # YouTube sign-in from the phone: /login <channel> -> link; the pasted localhost address comes back here
 def login_start(ch):
     if ch not in CHANNELS: return send("Kaunsa channel?", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in CHANNELS]])
@@ -1500,6 +1500,13 @@ def login_start(ch):
          "3. 'Google hasn't verified this app' aaye: Advanced → Go to ... (unsafe). Ye aapka hi app hai.\n4. Continue / Allow dabao.\n"
          "5. Aakhri page 'site can't be reached' dikhayega: theek hai. Address bar ka POORA address (localhost:8080/?state=...&code=...) copy karke yahin bhej do."
          + app_fix_hint())
+def yt_bad_now():
+    """Expire hue channels, par sirf wo jinka token file us failure ke BAAD naya nahi hua"""
+    out = []
+    for c, t in YT_BAD.items():
+        f = HERE / "tokens" / f"yt_{c}.json"
+        if not f.exists() or f.stat().st_mtime < t: out.append(c)
+    return sorted(out)
 def gcp_project():
     """Google Cloud project id (secret nahi): Studio 'Publish app' link ke liye"""
     try: c = json.loads((HERE / "client_secret.json").read_text(encoding="utf-8")); return (c.get("installed") or c.get("web") or {}).get("project_id")
@@ -1526,7 +1533,7 @@ def login_finish(text):
     try:
         os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
         LOGIN["flow"].fetch_token(authorization_response=text.strip()); creds = LOGIN["flow"].credentials
-        YT_BAD.discard(ch)
+        YT_BAD.pop(ch, None)
         (HERE / "tokens").mkdir(exist_ok=True); (HERE / "tokens" / f"yt_{ch}.json").write_text(creds.to_json())
     except Exception as e:
         return send(f"❌ Login fail: {str(e)[:200]}\nDobara: /login {ch}", [b_menu()])
