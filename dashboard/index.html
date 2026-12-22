@@ -440,6 +440,45 @@ button:active,.btn:active,.qa:active,[onclick]:active{transform:scale(.95);filte
 .toast.show{display:block!important;animation:toastin .28s cubic-bezier(.2,.9,.3,1.2)}@keyframes toastin{from{opacity:0;transform:translate(-50%,14px)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 </style>
+<style id="premium">
+/* ===== premium skin: ek surface, ek accent, hawa, halki roshni upar se ===== */
+:root{--bg:#0a0b0f;--surface-1:#13151c;--surface-2:#1b1e27;--line:rgba(255,255,255,.075);--grid:rgba(255,255,255,.06);--text:#f3f4f7;--text-2:#9aa0af;--text-3:#6b7180;--accent:#7c6cff;--hdr:rgba(10,11,15,.78);--r:20px;--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 18px 40px -28px rgba(0,0,0,.9)}
+:root[data-theme="light"]{--bg:#f4f4f7;--surface-1:#fff;--surface-2:#f0f0f4;--line:rgba(16,18,32,.08);--text:#12131a;--text-2:#575c6b;--text-3:#8a8f9d;--accent:#5b4bf0;--hdr:rgba(244,244,247,.8);--shadow:0 1px 2px rgba(16,18,32,.05),0 16px 36px -26px rgba(16,18,32,.28)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f4f7;--surface-1:#fff;--surface-2:#f0f0f4;--line:rgba(16,18,32,.08);--text:#12131a;--text-2:#575c6b;--text-3:#8a8f9d;--accent:#5b4bf0;--hdr:rgba(244,244,247,.8);--shadow:0 1px 2px rgba(16,18,32,.05),0 16px 36px -26px rgba(16,18,32,.28)}}
+html,body{background:var(--bg)!important;font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+body::before,body::after{opacity:.28!important}
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+main{padding:8px 18px 24px;max-width:720px}
+header{border-bottom:0;padding-left:18px;padding-right:18px;background:var(--hdr);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
+header h1{font-size:18px;font-weight:750;letter-spacing:-.02em}
+.icon-btn{width:40px;height:40px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line)}
+.pill{background:var(--surface-1);border:1px solid var(--line);padding:6px 11px}
+h2{font-size:12px;letter-spacing:.09em;color:var(--text-3);margin:28px 4px 12px;font-weight:650}
+.card,.gk,.qa,.gkpis .gk,#t-home .card,#t-grow .card{background:var(--surface-1)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important}
+.card{padding:18px;margin-bottom:14px}
+.card h3{font-size:16px;letter-spacing:-.015em;margin-top:0}
+.btn{border-radius:14px;padding:11px 16px;min-height:44px;transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .15s,background .15s}
+.btn:active,.qa:active,.chip:active,nav button:active{transform:scale(.96)}
+.btn.primary{background:var(--accent)!important;border-color:transparent!important;box-shadow:0 10px 24px -12px var(--accent)}
+.chip{padding:9px 15px;background:var(--surface-1)}
+.hello h1{font-size:30px;letter-spacing:-.035em;font-weight:750}
+.ghero{border-radius:26px!important;padding:22px!important;background:radial-gradient(120% 140% at 100% 0%,#4c3fd1 0%,#231c5c 45%,#12122a 100%)!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 30px 60px -34px rgba(76,63,209,.75)!important;color:#fff}
+.gkpis{gap:12px}.gkpis .gk{padding:16px}.gk.hot{background:var(--surface-1)!important;color:var(--text)!important}.gk.hot *{color:inherit!important}
+.gk .gv{font-size:30px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.gki i,.qa i{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,transparent)!important;color:var(--accent)!important;font-style:normal}
+.gki i svg,.qa i svg{width:20px;height:20px}
+.qas{gap:12px}.qa{padding:14px!important}
+nav{left:14px!important;right:14px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;max-width:520px;margin:0 auto;border-radius:24px!important;border:1px solid var(--line)!important;background:var(--hdr)!important;backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 20px 44px -18px rgba(0,0,0,.55);padding:7px!important;width:auto!important}
+nav::before,nav::after{display:none!important}
+nav button{border-radius:18px;padding:8px 0!important;font-size:11px!important;font-weight:600;background:transparent;transition:background .25s,color .25s,transform .14s}
+nav button b{display:grid;place-items:center;height:24px;margin-bottom:2px}nav button b svg{width:22px;height:22px}
+nav button.on{background:color-mix(in srgb,var(--accent) 17%,transparent)!important;color:var(--text)!important}nav button.on b{color:var(--accent)}
+.phead{margin:6px 4px 18px}.phead h1{font-size:30px;letter-spacing:-.035em;margin:0}.phead p{color:var(--text-2);margin:4px 0 0}
+#t-home .card[style],#t-grow .card[style]{border-color:var(--line)!important;background-image:none!important}
+nav i,nav .ind,nav button::before,nav button::after{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <header>
@@ -453,6 +492,7 @@ button:active,.btn:active,.qa:active,[onclick]:active{transform:scale(.95);filte
 
 <main>
   <section class="tab on" id="t-home"></section>
+  <section class="tab" id="t-grow"></section>
   <section class="tab" id="t-coach"></section>
   <section class="tab" id="t-videos"></section>
   <section class="tab" id="t-analysis"></section>
@@ -463,9 +503,10 @@ button:active,.btn:active,.qa:active,[onclick]:active{transform:scale(.95);filte
 </main>
 
 <nav>
-  <button data-t="home" class="on"><b>⌂</b>Aaj</button>
-  <button data-t="channels"><b>▶</b>Channels</button>
-  <button data-t="learn"><b>🧠</b>Seekho</button>
+  <button data-t="home" class="on"><b data-ic="home"></b>Aaj</button>
+  <button data-t="grow"><b data-ic="grow"></b>Badhao</button>
+  <button data-t="channels"><b data-ic="tv"></b>Channels</button>
+  <button data-t="learn"><b data-ic="learn"></b>Seekho</button>
 </nav>
 
 <div class="toast" id="toast"></div><div id="topload"><i></i></div><div id="acts" aria-live="polite"></div>
@@ -755,7 +796,7 @@ function render(){
         <li>Telegram <b>/friday</b> wali line dobara ⚙ mein paste karo (purani line galat ho sakti hai).</li>
         <li>"Error" mein <i>Failed to fetch</i> ho to ad-blocker / Brave shield is site ke liye band karo.</li></ol>
       <div class="row"><button class="btn primary" onclick="load()">Dobara try</button><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Raw status kholo</a></div></div>`; return; }
-  ({home:renderHome, channels:renderChannels, learn:renderLearn})[TAB](el);
+  ({home:renderHome, grow:renderGrow, channels:renderChannels, learn:renderLearn})[TAB](el);
   const fresh2 = render.last !== TAB || !render.done; render.last = TAB; render.done = true;
   if (fresh2){ el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(render.h); render.h = setTimeout(()=>el.classList.remove("anim"), 1600); }
   countUp(el, fresh2);
@@ -862,6 +903,7 @@ function renderChannels(el){
     ${yt && (!ig || CHV==="yt") ? `<h2>▶ YouTube videos</h2><div id="chv"></div>` : ""}${ig && (!yt || CHV==="ig") || (!ig && !yt) ? `<h2>📸 Insta reels</h2><div id="chig"></div>` : ""}`;
   if ($("#chv")){ VF.ch = CF; renderVideos($("#chv"), true); }
   const gi = $("#chig"); if (gi) gi.innerHTML = igReelsHTML(CF, nf7);
+  el.insertAdjacentHTML("beforeend", `<div class="cine">${viewsTable(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>${channelCity(D)}`); mountCity(D);
 }
 /* ---- Insta reels: reach, shares, saves, comments + rates; naye followers phone pe roz ki snapshot se ---- */
 let IGSORT = store("studio_igsort") || "views";
@@ -940,6 +982,19 @@ function todayCount(D){   // aaj kitne slot hue / kul, aur kitni videos gayi
   for (const k of ["yt","ig"]){ const x = P[k]; if (!x) continue; tot += (x.slots||[]).length; if (today){ ran += (k==="yt" ? (x.done||[]) : (x.ran||[])).length; vids += (x.log||[]).length; } }
   return {tot, ran, vids};
 }
+/* premium line icons (ek hi stroke, har jagah) */
+const svgI = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = { home:svgI('<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>'), grow:svgI('<path d="M4 17l5.5-5.5 4 4L20 9"/><path d="M14.5 9H20v5.5"/>'),
+  tv:svgI('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="m10.5 10 4 2.5-4 2.5z"/>'), learn:svgI('<path d="M5 5.5h9a4 4 0 0 1 4 4V19H9a4 4 0 0 1-4-4z"/><path d="M9 10h5M9 13.5h5"/>'),
+  play:svgI('<path d="M8 5.5 18.5 12 8 18.5z"/>'), users:svgI('<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.500 5.5 4.5M16 6.5a3 3 0 0 1 0 5.5M17.500 14.8c1.700.6 2.700 2 3 4.2"/>'),
+  cam:svgI('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.6 7.500h.01"/>'), box:svgI('<path d="M12 3.500 20 8v8l-8 4.500L4 16V8z"/><path d="M4 8l8 4.500L20 8M12 12.500v8"/>'),
+  bolt:svgI('<path d="M13 3 5.500 13.500H11L10 21l8.500-11H13z"/>'), up:svgI('<path d="M12 19V6M6.500 11 12 5.500 17.500 11M5 20.500h14"/>') };
+function goUpload(){ go("channels"); setTimeout(()=>{ const e=document.getElementById("upnow"); if (e) e.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); }
+function renderGrow(el){
+  const D = DATA;
+  el.innerHTML = `<div class="phead cine"><h1>Badhao</h1><p>Goal, aaj ka experiment aur profile. Yahan se views badhte hain.</p></div>
+  ${goalCard(D)}${aiPlan(D)}${profileCard(D)}${repliesCard(D)}`;
+}
 function renderHome(el){
   const D = DATA, R = ALLCH(D).map(c => chRow(D, c));
   const yt = R.reduce((a,r)=>a+(r.ytv||0),0), ig = R.reduce((a,r)=>a+(r.igv||0),0), subs = R.reduce((a,r)=>a+(r.subs||0),0);
@@ -967,32 +1022,22 @@ function renderHome(el){
   ${botNews(D)}
   ${reviewCard(D)}
   ${inboxCard(D)}
-  ${goalCard(D)}
-  ${aiPlan(D)}
   <div class="cine">${todayUploads(D)}</div>
-  ${profileCard(D)}
-  ${channelCity(D)}
   <div class="gkpis">
-    <div class="gk kt cine"><div class="gki"><i>▶</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(nf(v7),"v7")}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
-    <div class="gk kt cine"><div class="gki"><i>👥</i>${chip(s7, subs - s7)}</div><div class="gv">${odo(nf(subs),"subs")}</div><div class="gl">Subscribers</div><div class="gs">${s7 >= 0 ? "+" : ""}${s7} is hafte</div></div>
-    <div class="gk kt hot cine"><div class="gki"><i>📸</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(nf(ig),"ig2")}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
-    <div class="gk kt cine" style="cursor:pointer" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><div class="gki"><i>📦</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} bachi · sab dekho ↓` : "–"}</div></div>
+    <div class="gk kt cine"><div class="gki"><i>${IC.play}</i>${chip(v7, yt - v7)}</div><div class="gv">${odo(nf(v7),"v7")}</div><div class="gl">YouTube views · 7 din</div><div class="gs">naye views is hafte</div>${spark(dv.map((v,i)=>[i,v]), "var(--serious)", 64, 24)}</div>
+    <div class="gk kt cine"><div class="gki"><i>${IC.users}</i>${chip(s7, subs - s7)}</div><div class="gv">${odo(nf(subs),"subs")}</div><div class="gl">Subscribers</div><div class="gs">${s7 >= 0 ? "+" : ""}${s7} is hafte</div></div>
+    <div class="gk kt hot cine"><div class="gki"><i>${IC.cam}</i><span class="dchip na" style="color:#fff">30 din</span></div><div class="gv">${odo(nf(ig),"ig2")}</div><div class="gl">Insta views</div><div class="gs">${R.filter(r=>r.igapi).length} account jude</div></div>
+    <div class="gk kt cine" style="cursor:pointer" onclick="goUpload()"><div class="gki"><i>${IC.box}</i>${low.length ? `<span class="dchip dn">${low.length} kam</span>` : `<span class="dchip">theek</span>`}</div><div class="gv">${stock.length ? odo(Math.ceil(stock[0][1]/2)+"d") : "–"}</div><div class="gl">Sabse kam stock</div><div class="gs">${stock.length ? `${LABEL[stock[0][0]]}: ${stock[0][1]} bachi · sab dekho ↓` : "–"}</div></div>
   </div>
   ${prioCard(D)}
-  ${repliesCard(D)}
   <div class="qas cine">
-    <button class="qa" onclick="sendCmd('stats','Naye numbers')"><i>↻</i><div><b>Naye numbers</b><span>${SA ? esc(SA.ago) : "–"}</span></div></button>
-    <button class="qa" style="border-color:#f5c542" onclick="if(confirm('Inbox ki priority videos ABHI YouTube + Insta pe post karun?')) sendCmd('priority now','Priority post')"><i>⚡</i><div><b>Priority post</b><span>${D.priority ? (D.priority.length ? D.priority.length+" baaki" : "kuch baaki nahi") : "abhi bhejo"}</span></div></button>
-    <button class="qa" onclick="document.getElementById('upnow').scrollIntoView({behavior:'smooth'})"><i>⬆</i><div><b>Abhi upload</b><span>channel chuno</span></div></button>
-    <button class="qa" onclick="go('channels')"><i>📺</i><div><b>Channels</b><span>har channel ka haal</span></div></button>
-    <button class="qa" onclick="SF='d3';store('studio_learn',SF);go('learn')"><i>🧊</i><div><b>3D views</b><span>ghuma ke dekho</span></div></button>
-    <button class="qa" onclick="SF='coach';store('studio_learn',SF);go('learn')"><i>🤖</i><div><b>AI salaah</b><span>kya chal raha, kyu</span></div></button>
-    <button class="qa" onclick="copyPrompt()"><i>📋</i><div><b>Prompt copy</b><span>Claude ko do</span></div></button>
+    <button class="qa" onclick="if(confirm('Inbox ki priority videos ABHI YouTube + Insta pe post karun?')) sendCmd('priority now','Priority post')"><i>${IC.bolt}</i><div><b>Priority post</b><span>${D.priority ? (D.priority.length ? D.priority.length+" baaki" : "kuch baaki nahi") : "abhi bhejo"}</span></div></button>
+    <button class="qa" onclick="goUpload()"><i>${IC.up}</i><div><b>Abhi upload</b><span>${stock.length ? "sabse kam: "+LABEL[stock[0][0]]+" "+stock[0][1] : "channel chuno"}</span></div></button>
   </div>
   ${off ? healthLine(D) : ""}
-  <div class="cine">${viewsTable(D)}</div><div class="cine" id="upnow">${uploadNow(D)}</div>`;
+`;
   const anim = render.last !== "home" || !render.done;
-  odoRoll(el, anim); mountCity(D);
+  odoRoll(el, anim);
   const arcs = () => el.querySelectorAll(".gring .arc").forEach(a => a.style.strokeDashoffset = a.dataset.off);
   if (anim) requestAnimationFrame(() => requestAnimationFrame(arcs)); else { el.querySelectorAll(".gring .arc").forEach(a => a.style.transition = "none"); arcs(); }
 }
@@ -2273,7 +2318,8 @@ function applyTheme(t){ t = THEMES.includes(t) ? t : "auto"; const R = document.
   const light = t === "light" || (t === "auto" && MQL.matches), m = document.querySelector('meta[name="theme-color"]');
   if (m) m.content = light ? "#f5f6f8" : "#121212"; const b = document.getElementById("themeBtn"); if (b) b.textContent = t === "auto" ? "◐" : light ? "☀" : "☾"; }
 function cycleTheme(){ const n = THEMES[(THEMES.indexOf(store("theme") || "auto") + 1) % 3]; store("theme", n); applyTheme(n); toast(n === "auto" ? "◐ Theme: phone jaisa (auto)" : n === "light" ? "☀ Light mode" : "☾ Dark mode", 1800); }
-applyTheme(store("theme")); try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
+applyTheme(store("theme"));
+for (const b of document.querySelectorAll("nav b[data-ic]")) b.innerHTML = IC[b.dataset.ic]; try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
 (() => {   // har chart/number pe ungli ya mouse = chhota popup (title attribute se). Touch: pehla tap = popup, doosra = link khule
   const tip = document.createElement("div"); tip.className = "gtip"; tip.setAttribute("role","tooltip"); document.body.appendChild(tip);
   let tmr = 0, armed = null;
