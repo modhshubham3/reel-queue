@@ -386,6 +386,7 @@ section.tab.anim .dstack{animation:growY .7s var(--ease) both}
 section.tab.anim .chart svg,section.tab.anim svg.spark{animation:reveal .9s var(--ease) .1s both}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:380px){:root{--f6:30px;--f5:20px}.today{gap:var(--s3)}.gring{width:92px;height:92px}.msrow{grid-template-columns:repeat(2,minmax(0,1fr))}.views-top svg.spark{width:72px}}
+body{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -474,6 +475,7 @@ const IC = Object.fromEntries(Object.entries({
   chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>', eye:'<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>'
 }).map(([k,d]) => [k, svgI(d)]));
 const EMO_ALL = /(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]|\uFE0F|\u200D|\u20E3|[\u{1F3FB}-\u{1F3FF}])+[ \t]*/gu;
+const jsq = s => esc(String(s ?? "").replace(/['\\\r\n]/g, ""));   // onclick ke '...' ke andar: quote pehle hatao, phir esc
 const clean = s => String(s ?? "").replace(EMO_ALL, "").trim();                       // bot ke text se emoji hatao (sirf dikhane mein)
 const chev = `<span class="chev">${IC.chev}</span>`.replace('class="i"', 'class="i"');
 const info = (k, title, html) => `<details class="info" data-k="${k}"><summary>${IC.info}${title}</summary><div>${html}</div></details>`;
@@ -1550,7 +1552,7 @@ function loginCard(D){
 function botNews(D){
   const now = Date.now()/1000, L = (D.log || []).filter(x => now - x.t < 12*3600 && /✅|❌|⚠|⏰|🪪|fail|ruka/i.test(x.m)).slice(-3).reverse(); if (!L.length) return "";
   const tf = t => new Date(t*1000).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
-  return fold("botnews", `<span class="row" style="flex-wrap:nowrap;gap:12px"><span class="tile">${IC.chat}</span>Laptop ke sandesh</span>`, `${L.map(x => `<p class="muted" style="white-space:pre-line;margin-bottom:8px"><b>${tf(x.t)}</b> · ${esc(clean(x.m.replace(/https?:\/\/\S+/g, "(link)")).slice(0,260))}</p>`).join("")}<button class="btn sm" onclick="go('log')">Poora log</button>`, `${L.length}`);
+  return fold("botnews", `<span class="row" style="flex-wrap:nowrap;gap:12px"><span class="tile">${IC.chat}</span>Laptop ke sandesh</span>`, `${L.map(x => `<p class="muted" style="white-space:pre-line;margin-bottom:8px"><b>${tf(x.t)}</b> ${/❌|ERROR|fail|galti/i.test(x.m) ? `<span style="color:var(--critical)">Fail</span>` : /⚠|ruka|LIMIT/i.test(x.m) ? `<span class="warn-t">Dhyan do</span>` : /✅|ho gaya/i.test(x.m) ? `<span class="up">Ho gaya</span>` : ""} · ${esc(clean(x.m.replace(/https?:\/\/\S+/g, "(link)")).slice(0,260))}</p>`).join("")}<button class="btn sm" onclick="go('log')">Poora log</button>`, `${L.length}`);
 }
 let INBF = store("studio_inbf") || "baaki";
 function inboxCard(D){
@@ -1562,8 +1564,8 @@ function inboxCard(D){
   const body = `${seg([["baaki","Baaki"],["sab","Sab"]], INBF, k => `INBF='${k}';store('studio_inbf','${k}');render()`)}
     ${show.length ? show.slice(0, 25).map(v => `<details data-k="inb-${esc(v.id)}"><summary class="li" style="padding-left:0;padding-right:0"><div class="bd"><b style="font-size:13px">${esc(v.title)}</b><span class="fine">${dot(COLOR[v.ch]||"var(--text-3)")} ${esc(LABEL[v.ch] || v.ch)} · ${st(v)}</span></div>${chev}</summary>
       <video src="${RAWV}${esc(v.file)}" controls preload="none" playsinline></video>
-      <div class="actions" style="margin-bottom:12px">${!done(v) ? `<button class="btn sm primary" onclick="if(confirm('Ye video ABHI YouTube (public) + Insta pe jayegi. Pakka?'))sendCmd('postnow ${esc(v.id)}','Abhi post: ${esc(v.title.slice(0,24)).replace(/'/g,"")}')">Abhi post karo</button>` : ""}
-        ${v.ig_need && !v.ig && !v.ig_wait && !v.held ? `<button class="btn sm" onclick="sendCmd('iggo ${esc(v.id)}','Insta: ${esc(v.title.slice(0,24)).replace(/'/g,"")}')">Sirf Insta abhi</button>` : ""}
+      <div class="actions" style="margin-bottom:12px">${!done(v) ? `<button class="btn sm primary" onclick="if(confirm('Ye video ABHI YouTube (public) + Insta pe jayegi. Pakka?'))sendCmd('postnow ${esc(v.id)}','Abhi post: ${jsq(v.title.slice(0,24))}')">Abhi post karo</button>` : ""}
+        ${v.ig_need && !v.ig && !v.ig_wait && !v.held ? `<button class="btn sm" onclick="sendCmd('iggo ${esc(v.id)}','Insta: ${jsq(v.title.slice(0,24))}')">Sirf Insta abhi</button>` : ""}
         ${!done(v) && !v.held ? `<button class="btn sm danger" onclick="if(confirm('Ye video kahin post nahi hogi (baad mein wapas chalu kar sakte ho). Pakka?'))sendCmd('review no ${esc(v.id)}','Roko')">Mat bhejo</button>` : ""}
         ${!done(v) && v.held && v.pr !== "review" ? `<button class="btn sm" onclick="sendCmd('review yes ${esc(v.id)}','Wapas chalu')">Wapas chalu</button>` : ""}</div></details>`).join("") : `<p class="muted">Sab videos ja chuki hain. Nayi factory se aayengi.</p>`}
     ${info("inb-i", "Kuch na dabao to?", "Khud jaati hain: Insta har account pe roz 2 (1 PM, 7:30 PM), YouTube apne slot pe.")}`;
@@ -1575,7 +1577,7 @@ function reviewCard(D){
   return R.map(r => `<div class="card"><div class="mrow" style="align-items:center;margin-bottom:8px"><span class="badge acc">Haan ya Nahi?</span><span class="fine">${dot(COLOR[r.ch]||"var(--text-3)")} ${esc(LABEL[r.ch] || r.ch)}</span></div>
       <h3>${esc(r.title)}</h3>${r.why ? `<p class="muted">Doubt: ${esc(clean(r.why))}</p>` : ""}${r.auto_at ? `<p class="fine up">${r.auto_at*1000 > Date.now() ? "Kuch na dabao to " + new Date(r.auto_at*1000).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}) + " pe khud post hogi (sirf naya format, facts pakke)" : "Ab khud post ho rahi hai"}</p>` : (r.kind === "fact" ? `<p class="fine warn-t">Facts wala shak: bina tumhare Haan ke kabhi post nahi hogi</p>` : "")}
       <video src="${RAWV}${esc(r.file)}" controls preload="none" playsinline></video>
-      <div class="actions"><button class="btn primary" onclick="sendCmd('review yes ${esc(r.id)}','Haan: ${esc(r.title.slice(0,30)).replace(/'/g,"")}')">Haan, post karo</button><button class="btn" onclick="if(confirm('Ye video kabhi post nahi hogi. Pakka?')) sendCmd('review no ${esc(r.id)}','Nahi')">Nahi</button></div></div>`).join("");
+      <div class="actions"><button class="btn primary" onclick="sendCmd('review yes ${esc(r.id)}','Haan: ${jsq(r.title.slice(0,30))}')">Haan, post karo</button><button class="btn" onclick="if(confirm('Ye video kabhi post nahi hogi. Pakka?')) sendCmd('review no ${esc(r.id)}','Nahi')">Nahi</button></div></div>`).join("");
 }
 function aiPlan(D){
   const P = D.ai_plan || {}, tip = P.tip ? P : null;
@@ -2090,7 +2092,7 @@ function renderPost(el){
     return fold("wk-"+k, esc(w.name), `<p class="fine">${w.done}/${w.total} upload</p>
       ${pbar(nPub, w.total, "var(--good)", "Public ho gaye")}
       <div class="per">${Object.entries(w.per||{}).map(([c,[a,b]])=>`<span>${dot(COLOR[c]||"var(--text-3)")}${LABEL[c]||c} ${a}/${b}</span>`).join("")}</div>
-      ${w.done < w.total ? `<div class="actions"><button class="btn sm" onclick="sendCmd('${w.check}','${esc(w.name)} check')">Sirf check</button><button class="btn sm primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">Abhi public (2/channel)</button></div>` : ""}
+      ${w.done < w.total ? `<div class="actions"><button class="btn sm" onclick="sendCmd('${w.check}','${jsq(w.name)} check')">Sirf check</button><button class="btn sm primary" ${isBusy()?"disabled":""} onclick="confirmUpload('${k}')">Abhi public (2/channel)</button></div>` : ""}
       ${allLive ? "" : laptopOff() ? `<p class="fine warn-t" style="margin-top:8px">Laptop ${ago(STATUS && STATUS.ts)} se band hai: public wale button tabhi chalenge jab laptop on ho. Abhi chahiye to Telegram mein karo.</p>` : `<div class="actions"><button class="btn sm" ${isBusy()?"disabled":""} onclick="goPublic('${k}')">1 aur public (har channel)</button><button class="btn sm" ${isBusy()?"disabled":""} onclick="goPublicAll('${k}')">Saare public</button></div>`}
       ${YTLIVE._at && wv.length ? `<p class="fine" style="margin-top:8px">YouTube se seedha check: ${ago(YTLIVE._at/1000)}</p>` : ""}`, allLive ? `<span class="up">Sab public</span>` : `${Math.max(0, w.total - nPub)} baaki`); };
   const isLive = k => { const w = W[k], wv = VV.filter(v => String(v.week).replace(/\D/g,"") === String(k)), nPub = wv.filter(v => v.privacy === "public").length; return w.done >= w.total && nPub >= w.total && wv.length === nPub; };
