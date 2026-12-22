@@ -131,7 +131,7 @@ def main():
             elif "insufficientPermissions" in s or getattr(e.resp, "status", 0) == 403: print(f"   FAILED [{ch}]: permission nahi. yt_auth.py {ch} se dobara login. {s[:150]}")
             else: print(f"   FAILED [{ch}]: {s[:250]}")
         except Exception as e:
-            if "invalid_grant" in str(e): print(f"   TOKEN: [{ch}] ka YouTube login expire. Laptop pe: python yt_auth.py {ch}")
+            if "invalid_grant" in str(e): print(f"   TOKEN: [{ch}] ka YouTube login expire. Studio → 🔑 YouTube login card se login karo")
             else: print(f"   FAILED [{ch}]: {str(e)[:250]}")
     print(f"finished: {made} public" + (" (dry run)" if dry else ""))
 

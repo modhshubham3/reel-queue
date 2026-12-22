@@ -509,7 +509,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60}|iggo [\w-]{1,60})$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60}|iggo [\w-]{1,60}|login (cricket|interview|kahani|gta)|logincode (cricket|interview|kahani|gta) [0-9a-f]{16} [0-9a-f]{40,2400})$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -606,7 +606,7 @@ def dash_data():
         toks[n] = round((now - f.stat().st_mtime) / 86400, 1) if f.exists() else None
     return {"v": 2, "ts": int(now), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "stats_at": st.get("at"), "busy": busy.locked(), "job": dict(JOB), "last_job": dict(LASTJOB), "auto_ig": auto_on(),
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
-            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks,
+            "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks, "yt_bad": sorted(YT_BAD), "yt_login": ({"ch": LOGIN["ch"], "url": LOGIN["url"], "until": int(LOGIN["until"])} if LOGIN.get("url") and time.time() < LOGIN.get("until", 0) else None), "gcp": gcp_project(),
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
             "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
             "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "inbox_list": inbox_list(), "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip(), "kind": review_kind(r), "auto_at": (jload(REVIEW).get("seen", {}).get(r["id"].strip(), 0) + REVIEW_AUTO_H * 3600) if review_kind(r) == "format" else 0} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
@@ -1146,7 +1146,7 @@ def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2, hm=None):
                 ok += 1; m = re.match(r"\s+PUBLIC (\S+)\s+\[(\w+)\] (.*)", l)
                 lines.append(f"✅ {CH_LABEL.get(m.group(2), m.group(2))}: {m.group(3)[:60]}\n{m.group(1)}" if m else l.strip()[:150])
                 JOB.update({"n": ok, "ok": ok, "last": l.strip()[:120]})
-            elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs)
+            elif l.startswith(("   FAILED", "   LIMIT", "   STOP", "   TOKEN")): probs.append(("🔑 " if "TOKEN" in l else "⚠ ") + l.strip()[:170]); JOB["fail"] = len(probs); YT_BAD.update(re.findall(r"\[(\w+)\]", l)[:1] if "TOKEN" in l else [])
             elif l.startswith(("public", "upload")): JOB["last"] = l.strip()[:120]
             elif l.startswith("skip"): why.append("• " + l[4:].strip()[:150])
             elif l.strip(): tail.append(l.strip()[:200]); del tail[:-4]
@@ -1485,6 +1485,7 @@ def process_update(u):
     if not msg.get("text"): return
     log(f"cmd ({cid}): {msg['text'][:40]}"); handle(msg["text"])
 
+YT_BAD = set()   # jin channels pe upload ne invalid_grant dekha (token expire): Studio 🔑 card dikhata hai
 LOGIN = {}   # YouTube sign-in from the phone: /login <channel> -> link; the pasted localhost address comes back here
 def login_start(ch):
     if ch not in CHANNELS: return send("Kaunsa channel?", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in CHANNELS]])
@@ -1493,12 +1494,16 @@ def login_start(ch):
     flow = InstalledAppFlow.from_client_secrets_file(str(HERE / "client_secret.json"), ["https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.force-ssl"])
     flow.redirect_uri = "http://localhost:8080/"
     url, _ = flow.authorization_url(prompt="consent select_account", access_type="offline")
-    LOGIN.clear(); LOGIN.update(ch=ch, flow=flow, until=time.time() + 900)
+    LOGIN.clear(); LOGIN.update(ch=ch, flow=flow, until=time.time() + 900, url=url); FORCE_DATA.set()
     send(f"🔑 {CH_LABEL[ch]} channel ka YouTube login (15 minute ke andar):\n\n1. Ye link kholo:\n{url}\n\n"
          f"2. Wo Google account chuno jisme {CH_LABEL[ch]} channel hai.\n"
          "3. 'Google hasn't verified this app' aaye: Advanced → Go to ... (unsafe). Ye aapka hi app hai.\n4. Continue / Allow dabao.\n"
          "5. Aakhri page 'site can't be reached' dikhayega: theek hai. Address bar ka POORA address (localhost:8080/?state=...&code=...) copy karke yahin bhej do."
          + app_fix_hint())
+def gcp_project():
+    """Google Cloud project id (secret nahi): Studio 'Publish app' link ke liye"""
+    try: c = json.loads((HERE / "client_secret.json").read_text(encoding="utf-8")); return (c.get("installed") or c.get("web") or {}).get("project_id")
+    except Exception: return None
 def app_fix_hint():
     """'Access blocked ... not completed the Google verification' aaye to: is account ko Test users mein daalne ka seedha link (project_id secret nahi hai)"""
     try:
@@ -1509,26 +1514,38 @@ def app_fix_hint():
             f"a) Laptop pe ye link kholo: https://console.cloud.google.com/auth/audience?project={pid}\n"
             "b) 'Permission nahi hai' aaye to upar photo pe tap karke dusra Gmail chuno (jisse ye app bana tha).\n"
             "c) Test users → + Add users → naya Gmail likho → Save. Phir dobara /login.")
+def login_decrypt(nonce, hexs):
+    """Studio se aaya login address: ntfy public hai, isliye Studio ise pairing secret se XOR-encrypt karta hai (HMAC-SHA256 keystream + har baar naya nonce)."""
+    _, k = bridge_conf(); c = bytes.fromhex(hexs); ks = b""; i = 0
+    while len(ks) < len(c): ks += hmac.new(k.encode(), f"login|{nonce}|{i}".encode(), hashlib.sha256).digest(); i += 1
+    return bytes(a ^ b for a, b in zip(c, ks)).decode("utf-8", "replace")
+
 def login_finish(text):
     if not LOGIN or time.time() > LOGIN.get("until", 0): LOGIN.clear(); return send("Login ka time nikal gaya. Dobara: /login <channel>", [b_menu()])
     ch = LOGIN["ch"]
     try:
         os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
         LOGIN["flow"].fetch_token(authorization_response=text.strip()); creds = LOGIN["flow"].credentials
+        YT_BAD.discard(ch)
         (HERE / "tokens").mkdir(exist_ok=True); (HERE / "tokens" / f"yt_{ch}.json").write_text(creds.to_json())
     except Exception as e:
         return send(f"❌ Login fail: {str(e)[:200]}\nDobara: /login {ch}", [b_menu()])
-    finally: LOGIN.clear()
+    finally: LOGIN.clear(); FORCE_DATA.set()
     title = "?"
     try:
         from googleapiclient.discovery import build
         title = build("youtube", "v3", credentials=creds).channels().list(part="snippet", mine=True).execute()["items"][0]["snippet"]["title"]
     except Exception as e: log(f"login title: {str(e)[:80]}")
-    send(f"✅ {CH_LABEL[ch]} login ho gaya: YouTube channel '{title}'. Token agle 7 din chalega.\n(Galat channel? Dobara /login {ch} aur dusra account chuno.)", [[("🔑 Agla login", "/login"), b_menu()[0]]])
+    send(f"✅ {CH_LABEL[ch]} login ho gaya: YouTube channel '{title}'. Galat channel ho to Studio mein dobara 🔑 {CH_LABEL[ch]} dabao aur dusra account chuno.")
 
 def _handle(text):
     t = text.strip(); cmd, _, arg = t.partition(" "); cmd = cmd.lower().split("@")[0].lstrip("/"); arg = arg.strip()
     if "code=" in t and "localhost" in t: return login_finish(t)
+    if cmd == "logincode":
+        ch, _, rest = arg.partition(" "); nonce, _, hx = rest.partition(" ")
+        if not LOGIN or LOGIN.get("ch") != ch: return send(f"🔑 {CH_LABEL.get(ch, ch)}: login ka time nikal gaya. Studio mein dobara 🔑 dabao.")
+        try: return login_finish(login_decrypt(nonce, hx))
+        except Exception as e: return send(f"❌ Login fail: {str(e)[:120]}. Studio mein dobara 🔑 dabao.")
     if cmd == "login": return login_start(arg.lower() or next((c for c in CHANNELS if not (HERE / "tokens" / f"yt_{c}.json").exists() or time.time() - (HERE / "tokens" / f"yt_{c}.json").stat().st_mtime > 5 * 86400), ""))
     if cmd in ("start", "menu"): show_menu()
     elif cmd == "help": send(HELP, [b_menu()])

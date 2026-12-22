@@ -152,7 +152,7 @@ def main():
                 print(f"   FAILED {rid}: {e}"); failed = True; break
             except Exception as e:
                 if "invalid_grant" in str(e):   # the sign-in token expired (Google app in Testing mode: 7 days) or was revoked: retrying cannot help
-                    blocked.add(ch); print(f"   TOKEN: [{ch}] ka YouTube sign-in expire ho gaya. Laptop par chalao:  python yt_auth.py {ch}   (browser mein sahi channel chuno), phir ye dobara chalao. Is channel ke baaki rows skip."); print(f"   FAILED {rid}: invalid_grant"); failed = True; break
+                    blocked.add(ch); print(f"   TOKEN: [{ch}] ka YouTube sign-in expire ho gaya. Studio → 🔑 YouTube login card → {ch} dabao. Is channel ke baaki rows skip."); print(f"   FAILED {rid}: invalid_grant"); failed = True; break
                 if tries < 5: tries += 1; print(f"   network error, retry {tries}/5: {e}"); time.sleep(5); continue
                 print(f"   FAILED {rid}: {e}"); failed = True; break
         if failed: continue
