@@ -1,0 +1,99 @@
+{
+ "at": "2026-12-22",
+ "ideas": [
+  {
+   "id": "law-35-2",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Bat chhoota, keeper se laga, phir stumps",
+   "hook": "Bat slips, hits the keeper, then the stumps. OUT?",
+   "score": 9,
+   "status": "approved",
+   "date": "2026-12-24",
+   "why": "2026 ka naya Law (35.2), kam log jaante hain",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "law-12-5",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Aakhri over mein wicket: khel rukega?",
+   "hook": "Wicket in the last over of the day. Do they stop?",
+   "score": 9,
+   "status": "approved",
+   "date": "2026-12-25",
+   "why": "2026 ka naya Law (12.5.2), kam log jaante hain",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "law-a2-7",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Glove se ball bas chhoo rahi thi",
+   "hook": "Ball only touching the glove. Run out?",
+   "score": 8,
+   "status": "approved",
+   "date": "2026-12-28",
+   "why": "2026 ka naya Law (App. A2.7), kam log jaante hain",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "law-27-3",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Keeper ke gloves stumps ke aage",
+   "hook": "Gloves in front of the stumps. No ball?",
+   "score": 8,
+   "status": "approved",
+   "date": "2026-12-29",
+   "why": "2026 ka naya Law (27.3.1), kam log jaante hain",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "law-20-1",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Ball dead kab hoti hai",
+   "hook": "Nobody is holding it. Is the ball dead?",
+   "score": 8,
+   "status": "approved",
+   "date": "2026-12-31",
+   "why": "2026 ka naya Law (20.1.1.1), kam log jaante hain",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "story-2023",
+   "ch": "cricket",
+   "kind": "story",
+   "title": "2023 ka dard, 2024 ki jeet",
+   "hook": "19 November 2023. Did you cry that night?",
+   "score": 8,
+   "status": "check",
+   "date": "2026-12-23",
+   "why": "Emotional formula (aapki 91 likes wali video). Facts abhi 2 source se jaanchne baaki",
+   "sources": []
+  },
+  {
+   "id": "story-sa",
+   "ch": "cricket",
+   "kind": "story",
+   "title": "South Africa ka intezaar aur 2025 WTC",
+   "hook": "They lost the big ones for years. Then came 2025.",
+   "score": 8,
+   "status": "check",
+   "date": "2026-12-27",
+   "why": "Emotional formula (aapki 91 likes wali video). Facts abhi 2 source se jaanchne baaki",
+   "sources": []
+  }
+ ]
+}

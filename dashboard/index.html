@@ -478,6 +478,12 @@ nav button.on{background:color-mix(in srgb,var(--accent) 17%,transparent)!import
 nav i,nav .ind,nav button::before,nav button::after{display:none!important}
 #t-grow .card,#t-home .card{border:1px solid var(--line)!important;background:var(--surface-1)!important;animation-name:none}
 .aiplan{border:1px solid var(--line)!important;background:var(--surface-1)!important;box-shadow:var(--shadow)!important;border-radius:var(--r)!important}
+.idl{padding:4px 16px!important}.idr{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.idr:last-child{border-bottom:0}
+.ids{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:750;font-size:17px;background:var(--surface-2);color:var(--text-2)}.ids.hi{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.idm b{display:block;font-size:15px;letter-spacing:-.01em}.idm p{margin:3px 0;font-size:14px}.idm small{color:var(--text-2);font-size:12px;display:block}
+.idf{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:12px}.idt{padding:3px 9px;border-radius:99px;font-weight:650;background:var(--surface-2)}.idt.ok{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}.idt.mid{color:var(--warning);background:color-mix(in srgb,var(--warning) 14%,transparent)}.idt.no{color:var(--critical)}
+.idb{margin-left:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 11px;font-weight:600;font-size:12px}
+.aiplan h3,.aiplan b{color:var(--text)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -802,6 +808,7 @@ function render(){
   const fresh2 = render.last !== TAB || !render.done; render.last = TAB; render.done = true;
   if (fresh2){ el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(render.h); render.h = setTimeout(()=>el.classList.remove("anim"), 1600); }
   countUp(el, fresh2);
+  deEmoji(el);
 }
 /* numbers roll up from 0 when a tab opens: <b data-n="1234" data-f="k" data-p="+"> */
 function countUp(root, animate){
@@ -992,10 +999,31 @@ const IC = { home:svgI('<path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/>'), gro
   cam:svgI('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.6 7.500h.01"/>'), box:svgI('<path d="M12 3.500 20 8v8l-8 4.500L4 16V8z"/><path d="M4 8l8 4.500L20 8M12 12.500v8"/>'),
   bolt:svgI('<path d="M13 3 5.500 13.500H11L10 21l8.500-11H13z"/>'), up:svgI('<path d="M12 19V6M6.500 11 12 5.500 17.500 11M5 20.500h14"/>') };
 function goUpload(){ go("channels"); setTimeout(()=>{ const e=document.getElementById("upnow"); if (e) e.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); }
+/* ---------------- Ideas: cloud factory roz topic chunti hai (ideas.json, public repo); yahan sirf dikhta hai ---------------- */
+const TOPICS_URL = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/ideas.json";
+let TOPICS = store("studio_ideas"), IDF = "next";
+async function ideasLoad(){ try{ const r = await fetch(TOPICS_URL + "?h=" + Math.floor(Date.now()/36e5), {cache:"no-store"}); if (!r.ok) return;
+  const d = await r.json(); if (!Array.isArray(d.ideas)) return; const changed = JSON.stringify(d) !== JSON.stringify(TOPICS); TOPICS = d; store("studio_ideas", d); if (changed && TAB === "grow") render(); }catch(e){} }
+function ideaCopy(id){ const x = ((TOPICS||{}).ideas||[]).find(i => i.id === id); if (!x) return;
+  copyTxt(`Ye video banao (${x.ch}): ${x.title}\nHook: ${x.hook}\nPehle facts 2 bharosemand source se jaancho, phir plans/AUTO_FACTORY.md ke niyam se banao.\n${(x.sources||[]).join("\n")}`); toast("Prompt copy ho gaya"); }
+function ideasCard(){
+  const all = (TOPICS && TOPICS.ideas) || [];
+  const G = [["next","Banne wali",["approved","check"]],["made","Ban gayi",["made"]],["no","Reject",["rejected"]]];
+  const cur = G.find(g => g[0] === IDF) || G[0], L = all.filter(x => cur[2].includes(x.status)).sort((a,b) => String(a.date||"").localeCompare(String(b.date||"")));
+  const tag = {approved:["ok","Approved"], check:["mid","Facts jaanch baaki"], made:["ok","Ban gayi"], rejected:["no","Reject"]};
+  return `<h2>Ideas <span class="h2-sub">factory khud chunti hai${TOPICS && TOPICS.at ? " · " + esc(TOPICS.at) : ""}</span></h2>
+  <div class="chips">${G.map(g => `<button class="chip ${g===cur?"on":""}" onclick="IDF='${g[0]}';render()">${g[1]} ${all.filter(x => g[2].includes(x.status)).length}</button>`).join("")}</div>
+  <div class="card idl">${L.map(x => `<div class="idr"><div class="ids ${x.score>=8?"hi":""}">${esc(x.score)}</div><div class="idm"><b>${esc(x.title)}</b><p>“${esc(x.hook)}”</p><small>${esc(x.why||"")}</small>
+    <div class="idf"><span class="idt ${(tag[x.status]||["mid"])[0]}">${(tag[x.status]||["",x.status])[1]}</span>${x.date ? `<span class="muted">${esc(x.date.slice(5))}</span>` : ""}${x.status==="approved"||x.status==="check" ? `<button class="idb" onclick="ideaCopy('${esc(x.id).replace(/[^\w-]/g,"")}')">Prompt copy</button>` : ""}</div></div></div>`).join("") || `<div class="empty">Yahan abhi kuch nahi.</div>`}</div>`;
+}
+/* headings aur buttons se emoji hatao (akela emoji wala button waise hi rahe) */
+const EMO = /^[\s]*(?:\p{Extended_Pictographic}|[\u2190-\u2BFF])\uFE0F?[\s]*(?=\S)/u;
+function deEmoji(root){ for (const e of root.querySelectorAll("h1,h2,h3,h4,button,.btn,.aiplan b")){ const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())){ if (!n.nodeValue.trim()) continue; if (EMO.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(EMO, ""); break; } } }
 function renderGrow(el){
   const D = DATA;
-  el.innerHTML = `<div class="phead cine"><h1>Badhao</h1><p>Goal, aaj ka experiment aur profile. Yahan se views badhte hain.</p></div>
-  ${goalCard(D)}${aiPlan(D)}${profileCard(D)}${repliesCard(D)}`;
+  el.innerHTML = `<div class="phead cine"><h1>Badhao</h1><p>Aaj kya banega, aur goal kitna door hai.</p></div>
+  ${ideasCard()}${goalCard(D)}${aiPlan(D)}${profileCard(D)}${repliesCard(D)}`;
 }
 function renderHome(el){
   const D = DATA, R = ALLCH(D).map(c => chRow(D, c));
@@ -2321,7 +2349,8 @@ function applyTheme(t){ t = THEMES.includes(t) ? t : "auto"; const R = document.
   if (m) m.content = light ? "#f5f6f8" : "#121212"; const b = document.getElementById("themeBtn"); if (b) b.textContent = t === "auto" ? "◐" : light ? "☀" : "☾"; }
 function cycleTheme(){ const n = THEMES[(THEMES.indexOf(store("theme") || "auto") + 1) % 3]; store("theme", n); applyTheme(n); toast(n === "auto" ? "◐ Theme: phone jaisa (auto)" : n === "light" ? "☀ Light mode" : "☾ Dark mode", 1800); }
 applyTheme(store("theme"));
-for (const b of document.querySelectorAll("nav b[data-ic]")) b.innerHTML = IC[b.dataset.ic]; try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
+for (const b of document.querySelectorAll("nav b[data-ic]")) b.innerHTML = IC[b.dataset.ic];
+setTimeout(ideasLoad, 400); setInterval(ideasLoad, 30*60e3); try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
 (() => {   // har chart/number pe ungli ya mouse = chhota popup (title attribute se). Touch: pehla tap = popup, doosra = link khule
   const tip = document.createElement("div"); tip.className = "gtip"; tip.setAttribute("role","tooltip"); document.body.appendChild(tip);
   let tmr = 0, armed = null;
