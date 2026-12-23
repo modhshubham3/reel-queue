@@ -1,31 +1,46 @@
 {
  "at": "2026-12-23",
- "note": "Web search se; har khabar ki pakki tareekh nahi mili",
+ "note": "Cloud ne 23 Dec subah web search se likha; har khabar ka article link (2+ outlets mein mili)",
  "items": [
   {
-   "t": "England ne South Africa ko pehle Test mein haraya, Atkinson 4-51",
-   "src": "https://www.skysports.com/cricket",
-   "idea": "Gendbaaz ka ek spell"
+   "t": "India ne 1st T20I mein Sri Lanka ko 5 wicket se haraya (Rajkot, 22 Dec), 21 ball baaki",
+   "src": "https://telanganatoday.com/india-beat-sri-lanka-by-five-wickets",
+   "idea": "21 ball pehle chase: T20 mein ye kitna bada hai"
   },
   {
-   "t": "Boxing Day Test: New Zealand ne ek all-rounder joda",
-   "src": "https://www.icc-cricket.com/news",
-   "idea": "Boxing Day ka itihaas"
+   "t": "Axar Patel 4/26, Player of the Match; Sri Lanka 168/8",
+   "src": "https://www.vavel.com/en/cricket/2026/12/22/1284877-india-vs-sri-lanka-1st-t20-cricket-live-latest-score-wickets-and-updates.html",
+   "idea": "Spinner ke 4 wicket: ek over ka plan"
   },
   {
-   "t": "Australia par New Zealand ki itihaasik jeet ki charcha",
-   "src": "https://www.icc-cricket.com/news",
-   "idea": "NZ emotional formula dobara"
+   "t": "Abhishek Sharma 48 (19 ball), Ishan Kishan 41; India 169/5 in 16.3 overs",
+   "src": "https://www.cricketnews.com/en/cricket/news/ind-vs-sl-1st-t20i-2026-scorecard-result-highlights-rajkot/d47fe5e5711d0eefb6a8ec8b",
+   "idea": "19 ball, 48 run: strike rate ka maths"
   },
   {
-   "t": "Ben Stokes IPL 2027 mein KKR ke captain",
-   "src": "https://www.icc-cricket.com/news",
-   "idea": "Stokes comeback kahani (ban chuki, abhi chalao)"
+   "t": "New Zealand ne Adelaide Test 77 run se jeeta (21 Dec): Australia mein 15 saal baad pehli Test jeet",
+   "src": "https://www.aljazeera.com/sports/2026/12/21/new-zealand-australia-second-test-adelaide-fisher-ravindra-rae-cricket",
+   "idea": "15 saal, Australia mein sirf 4 jeet: record card"
   },
   {
-   "t": "BBL mein Fraser-McGurk ki sabse tez century",
-   "src": "https://www.icc-cricket.com/news",
-   "idea": "Sabse tez century sawaal"
+   "t": "351 chase karte Australia ne tea ke baad 50 run mein 7 wicket gawaye; aakhri wicket 29 ball pehle",
+   "src": "https://www.cricinfo.com/series/new-zealand-in-australia-2026-27-1528680/australia-vs-new-zealand-2nd-test-1528712/match-report",
+   "idea": "Collapse: 7 wicket 50 run mein"
+  },
+  {
+   "t": "England ne Wanderers Test 218 run se jeeta (20 Dec); Atkinson 4/51, Bavuma 81",
+   "src": "https://www.aljazeera.com/sports/2026/12/20/england-south-africa-first-test-win-218-runs-gus-atkinson-ollie-robinson",
+   "idea": "551 ka target: Test mein sabse bade chase kitne?"
+  },
+  {
+   "t": "SA v ENG 2nd Test Centurion mein 26-30 Dec (Boxing Day)",
+   "src": "https://www.icc-cricket.com/tournaments/world-test-championship/news/england-breach-south-africa-resistance-to-win-wanderers-test",
+   "idea": "Boxing Day Test kyun kehte hain"
+  },
+  {
+   "t": "KKR ne Ben Stokes ko 14 crore mein liya; captain abhi tay nahi (ten Doeschate: 'option')",
+   "src": "https://theprint.in/sport/stokes-definitely-a-captaincy-option-for-kkr-committed-to-whole-of-ipl/3128304/",
+   "idea": "Overseas captain IPL mein kitne jeete"
   }
  ]
 }

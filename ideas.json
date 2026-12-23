@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22",
+ "at": "2026-12-23",
  "ideas": [
   {
    "id": "law-35-2",
@@ -10,8 +10,9 @@
    "score": 9,
    "status": "approved",
    "date": "2026-12-24",
-   "why": "2026 ka naya Law (35.2), kam log jaante hain",
+   "why": "2026 Law 35.2 (lords.org par padha, 23 Dec): bat haath se chhoot ke kisi aur insaan ko lage phir stumps = NOT OUT",
    "sources": [
+    "https://lawsofcricket.lords.org/laws-of-cricket/appeals-dismissals/hit-wicket",
     "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
    ]
   },
@@ -78,9 +79,9 @@
    "title": "2023 ka dard, 2024 ki jeet",
    "hook": "19 November 2023. Did you cry that night?",
    "score": 8,
-   "status": "check",
+   "status": "made",
    "date": "2026-12-23",
-   "why": "Emotional formula (aapki 91 likes wali video). Facts abhi 2 source se jaanchne baaki",
+   "why": "Laptop ne 23 Dec banaya: a-cricket-st-dard",
    "sources": []
   },
   {
@@ -94,6 +95,91 @@
    "date": "2026-12-27",
    "why": "Emotional formula (aapki 91 likes wali video). Facts abhi 2 source se jaanchne baaki",
    "sources": []
+  },
+  {
+   "id": "law-35-1-1-2",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Shot ke baad ladkhada ke stumps pe gira",
+   "hook": "He stumbles onto his stumps after the shot. OUT?",
+   "score": 9,
+   "status": "made",
+   "date": "2026-12-22",
+   "why": "Cloud ne 22 Dec banaya: a-cricket-20261222 (Law 35.1.1.2)",
+   "sources": [
+    "https://lawsofcricket.lords.org/laws-of-cricket/appeals-dismissals/hit-wicket"
+   ]
+  },
+  {
+   "id": "nz-15yr",
+   "ch": "cricket",
+   "kind": "record",
+   "title": "Australia mein NZ ki 15 saal baad Test jeet",
+   "hook": "15 years. Only 4 wins ever. Then Adelaide.",
+   "score": 7,
+   "status": "approved",
+   "date": "2026-12-24",
+   "why": "Taaza record (21 Dec), 2 source. Par Indian fans ko kam chhoota hai (3 mein 1), isliye 7 = review",
+   "sources": [
+    "https://www.aljazeera.com/sports/2026/12/21/new-zealand-australia-second-test-adelaide-fisher-ravindra-rae-cricket",
+    "https://www.cricinfo.com/series/new-zealand-in-australia-2026-27-1528680/australia-vs-new-zealand-2nd-test-1528712/match-report"
+   ]
+  },
+  {
+   "id": "law-2-13",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Ek hi ball pe dono team ne Law toda",
+   "hook": "Same ball, BOTH teams break a law. Who gets punished?",
+   "score": 8,
+   "status": "check",
+   "date": "2026-12-30",
+   "why": "Research list #7 (Law 2.13.2.2); lords.org text abhi padhna baaki",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "law-37-5",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Obstruct karke out: agla striker kaun chunega",
+   "hook": "He's out obstructing a catch. Who picks the next striker?",
+   "score": 7,
+   "status": "check",
+   "date": "2027-01-02",
+   "why": "Research list #8 (Law 37.5.2); lords.org text abhi padhna baaki",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "law-5-8",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Jode hue (laminated) bat ab legal?",
+   "hook": "Laminated bats are now LEGAL?",
+   "score": 8,
+   "status": "check",
+   "date": "2027-01-01",
+   "why": "Research list #9 (Law 5.8, Type D); kis level pe allowed, ye lords.org se pakka karna hai",
+   "sources": [
+    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+   ]
+  },
+  {
+   "id": "news-axar",
+   "ch": "cricket",
+   "kind": "news",
+   "title": "Axar 4/26, India 1-0",
+   "hook": "4 wickets for 26.",
+   "score": 5,
+   "status": "rejected",
+   "date": "2026-12-23",
+   "why": "Sirf-news (2c rule 4), koi chaunkane wala rule/number nahi",
+   "sources": [
+    "https://telanganatoday.com/india-beat-sri-lanka-by-five-wickets"
+   ]
   }
  ]
 }
