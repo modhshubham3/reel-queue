@@ -10,15 +10,17 @@ CATS = ("ask", "review", "post", "fail", "report", "views")
 TITLE = {"ask": "Claude ka sawaal", "review": "Haan ya Nahi?", "post": "Post ho gaya", "fail": "Kuch ruk gaya", "report": "Aaj ki report", "views": "Views badh rahe"}
 HOSTS = re.compile(r"(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$")
 _tried = [False]
+ERR = [""]
 
 def lib():
     try: import pywebpush
     except ImportError:
         if _tried[0]: return None
         _tried[0] = True
-        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pywebpush"], timeout=600)
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pywebpush"], timeout=600, capture_output=True, text=True, errors="ignore")
         try: import pywebpush
-        except ImportError: return None
+        except ImportError as e:
+            ERR[0] = ((r.stderr or "").strip().splitlines() or [str(e)])[-1][:160]; return None
     return pywebpush
 
 def b64(b): return base64.urlsafe_b64encode(b).decode().rstrip("=")
@@ -75,7 +77,7 @@ def pending():
 
 def info():
     k = read(KEYS, None)
-    return {"key": (k or {}).get("public"), "subs": len(read(SUBS, [])), "cats": cats()}
+    return {"key": (k or {}).get("public"), "subs": len(read(SUBS, [])), "cats": cats(), "err": ERR[0]}
 
 def watch(reviews, outlog, bad, stats):
     """har ~20 sec: kya naya hua? Pehli baar sirf yaad rakhta hai (purani cheezon ka shor nahi). -> True agar Studio ko turant data chahiye"""
