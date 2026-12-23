@@ -1,5 +1,5 @@
 """Studio ke phone notifications (standard Web Push, free). Keys aur subscription sirf is laptop pe (vapid.json, push_subs.json)."""
-import base64, json, re, subprocess, sys, time
+import base64, json, re, secrets, subprocess, sys, time
 from pathlib import Path
 from urllib.parse import urlparse
 from ask import ASKS, ANS, NOTES, read, write
@@ -58,7 +58,12 @@ def command(cmd):
     a = cmd.lstrip("/").split()
     if a[0] == "ans" and len(a) == 3:
         q = next((x for x in read(ASKS, []) if x["id"] == a[1]), None)
-        if q and int(a[2]) < len(q["opts"]): write(ANS, {**read(ANS, {}), a[1]: int(a[2])})
+        if q and int(a[2]) < len(q["opts"]):
+            write(ANS, {**read(ANS, {}), a[1]: int(a[2])})
+            if q.get("test"): push("ask", "Jawab laptop tak pahunch gaya: " + q["opts"][int(a[2])])
+    elif a[0] == "asktest":
+        q = {"id": secrets.token_hex(4), "q": "Test: ye sawaal phone pe aaya?", "opts": ["Haan", "Nahi"], "test": True, "at": int(time.time()), "until": int(time.time() + 2700)}
+        write(ASKS, (read(ASKS, []) + [q])[-10:])
     elif a[0] == "pushsub" and len(a) == 2:
         s = json.loads(base64.urlsafe_b64decode(a[1] + "=" * (-len(a[1]) % 4)))
         u = urlparse(s.get("endpoint", ""))
