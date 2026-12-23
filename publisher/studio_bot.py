@@ -273,6 +273,14 @@ def review_set(ans, rid):
     r = next((x for x in qrows(INBOX_DIR / "queue.csv") if x["id"].strip() == rid), None)
     send(("✅ Haan: " if ans == "yes" else "❌ Nahi: ") + (clean_title(r)[:70] if r else rid) + ("\nApne slot pe post ho jayegi." if ans == "yes" else "\nYe video kahin post nahi hogi."))
 
+def review_bulk(ans, ids):
+    """Studio 'Jaldi chhaanto': ek saath kai Haan/Nahi, ek hi message"""
+    have = {r["id"].strip() for r in qrows(INBOX_DIR / "queue.csv")}; ids = [i for i in ids if i in have]
+    rv = jload(REVIEW); rv.setdefault("yes", []); rv.setdefault("no", [])
+    for k in ("yes", "no"): rv[k] = [i for i in rv[k] if i not in ids]
+    rv[ans] += ids; REVIEW.write_text(json.dumps(rv), encoding="utf-8"); FORCE_DATA.set()
+    send(f"{'✅' if ans == 'yes' else '❌'} Chhaant: {len(ids)} video {'Haan' if ans == 'yes' else 'Nahi'}")
+
 REVIEW_AUTO_H = 3   # owner (19 Dec): "Auto post karo, intervention kam ho". Sirf naye-format wale review: 3 ghante jawab nahi = khud Haan.
 def review_kind(r):
     """'format' = shak sirf naye format ka (facts pakke) -> 3 ghante baad khud post. 'fact' = facts/controversy/asli insaan -> kabhi khud nahi."""
@@ -303,13 +311,14 @@ def post_now(rid):
     POSTNOW.write_text(json.dumps({"ids": ids[-200:]}), encoding="utf-8"); priority_now()
 def inbox_list():
     """Studio 📥 Inbox: har video ka haal (YouTube/Insta gayi ya nahi, ruki hai ya nahi)"""
-    y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; hold = held_ids(); out = []
+    y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; hold = held_ids(); out = []; rv = jload(REVIEW)
     igp = set((igapi_state().get("pending") or {}).keys())
     for r in qrows(INBOX_DIR / "queue.csv"):
         rid = r["id"].strip(); ch = r["channel"].strip()
         out.append({"id": rid, "ch": ch, "title": clean_title(r)[:90], "file": r["file"].strip(), "yt": rid in y, "ig": rid in igd, "ig_wait": rid in igp and rid not in igd, "ig_need": ch in CH_HANDLE,
-                    "held": rid in hold, "pr": (r.get("priority") or "").strip().lower(), "here": (INBOX_DIR / r["file"].strip()).exists()})
-    return out[-60:]
+                    "held": rid in hold, "pr": (r.get("priority") or "").strip().lower(), "here": (INBOX_DIR / r["file"].strip()).exists(), "ok": rid in rv.get("yes", []), "no": rid in rv.get("no", []),
+                    "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:120] if (r.get("priority") or "").strip().lower() == "review" else ""})
+    return out[-120:]
 def prio_rows():
     """Inbox ki priority=yes videos jo abhi kahin baaki hain -> [(row, yt_baaki, ig_baaki)]"""
     y = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); igd = pub | man; out = []
@@ -509,7 +518,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60}|iggo [\w-]{1,60}|login (cricket|interview|kahani|gta)|logincode (cricket|interview|kahani|gta) [0-9a-f]{16} [0-9a-f]{40,2400}|ans [0-9a-f]{8} [0-3]|pushsub [A-Za-z0-9_-]{100,1400}|pushcat( [a-z,]{1,60})?|pushtest|asktest)$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|rvbulk (yes|no) [\w-]{1,60}(,[\w-]{1,60}){0,59}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60}|iggo [\w-]{1,60}|login (cricket|interview|kahani|gta)|logincode (cricket|interview|kahani|gta) [0-9a-f]{16} [0-9a-f]{40,2400}|ans [0-9a-f]{8} [0-3]|pushsub [A-Za-z0-9_-]{100,1400}|pushcat( [a-z,]{1,60})?|pushtest|asktest)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -1620,6 +1629,9 @@ def _handle(text):
     elif cmd == "igskip":
         if arg: IGSKIP.write_text(json.dumps({"weeks": [] if arg.lower() == "none" else [w for w in re.split(r"[\s,]+", arg) if w.isdigit()]})); 
         send("Instagram par in weeks ke video NAHI jayenge: " + (", ".join(sorted(ig_skip(), key=int)) or "(koi nahi)") + "\nBadalne ke liye: /igskip 1,2,6   (sab dobara chalu: /igskip none)", [[("📲 Manual post", "/igman"), b_menu()[0]]])
+    elif cmd == "rvbulk":
+        ans, _, ids = arg.partition(" ")
+        if ans in ("yes", "no"): review_bulk(ans, [i for i in ids.strip().split(",") if i])
     elif cmd == "review":
         ans, _, rid = arg.partition(" "); rid = rid.strip()
         if ans in ("yes", "no") and rid: review_set(ans, rid)

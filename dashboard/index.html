@@ -391,6 +391,8 @@ body{overflow-wrap:anywhere}
 .lrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.lrow:last-child{border-bottom:0}.lrow span{min-width:0;font-size:14px}.lrow small{display:block;color:var(--text-2);font-size:12px;margin-top:2px}.lrow em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.lrow em.who{font-size:12px;color:var(--text-2);white-space:nowrap}
 .brow2{display:grid;grid-template-columns:110px 1fr 56px;gap:10px;align-items:center;padding:8px 0;font-size:13px}.brow2 small{display:block;color:var(--text-3);font-size:11px}.brow2 i{height:6px;border-radius:9px;background:var(--surface-2,rgba(128,128,128,.18));overflow:hidden}.brow2 i b{display:block;height:100%;border-radius:9px;background:var(--accent)}.brow2 em{font-style:normal;font-weight:700;text-align:right}
 .stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat3 b{display:block;font-size:22px;letter-spacing:-.02em}.stat3 span{font-size:11px;color:var(--text-2)}
+.sortv{width:100%;height:52vh;background:#000;border-radius:14px;margin:10px 0;object-fit:contain}
+.sortb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}.sortb .btn{min-height:52px;justify-content:center}
 </style>
 </head>
 <body>
@@ -424,6 +426,7 @@ body{overflow-wrap:anywhere}
 
 <div class="toast" id="toast"></div><div id="topload"><i></i></div><div id="acts" aria-live="polite"></div>
 
+<dialog id="sortDlg"><div id="sortBody"></div></dialog>
 <dialog id="pairDlg">
   <h3 tabindex="-1" autofocus>Settings</h3>
   <h4 style="margin:4px 0 8px">Notification</h4><div id="notifBox" style="margin-bottom:16px"></div>
@@ -1654,10 +1657,39 @@ function botNews(D){
   return fold("botnews", `<span class="row" style="flex-wrap:nowrap;gap:12px"><span class="tile">${IC.chat}</span>Laptop ke sandesh</span>`, `${L.map(x => `<p class="muted" style="white-space:pre-line;margin-bottom:8px"><b>${tf(x.t)}</b> ${/❌|ERROR|fail|galti/i.test(x.m) ? `<span style="color:var(--critical)">Fail</span>` : /⚠|ruka|LIMIT/i.test(x.m) ? `<span class="warn-t">Dhyan do</span>` : /✅|ho gaya/i.test(x.m) ? `<span class="up">Ho gaya</span>` : ""} · ${esc(clean(x.m.replace(/https?:\/\/\S+/g, "(link)")).slice(0,260))}</p>`).join("")}<button class="btn sm" onclick="go('log')">Poora log</button>`, `${L.length}`);
 }
 let INBF = store("studio_inbf") || "baaki";
+/* ---------------- Jaldi chhaanto: ek video, teen button, aakhir mein ek saath bhejo ---------------- */
+let DEC = store("studio_dec") || {}, SKIP = new Set(), HIST = [];
+const sortQueue = D => (D.inbox_list || []).filter(v => !(v.yt && (v.ig || !v.ig_need)) && !v.ok && !v.no && !DEC[v.id] && !SKIP.has(v.id) && /^[\w-]{1,60}$/.test(v.id))
+  .sort((a,b) => (b.pr === "review") - (a.pr === "review"));
+function sortPrune(D){ let ch = false; for (const v of D.inbox_list || []) if ((DEC[v.id] === "yes" && v.ok) || (DEC[v.id] === "no" && v.no)){ delete DEC[v.id]; ch = true; } if (ch) store("studio_dec", DEC); }
+function sortOpen(){ SKIP = new Set(); HIST = []; sortShow(); $("#sortDlg").showModal(); }
+function sortShow(){
+  const Q = sortQueue(DATA), v = Q[0], n = Object.keys(DEC).length, el = $("#sortBody");
+  const send = n ? `<button type="button" class="btn primary" onclick="sortSend()">Bhejo (${n} faisle)</button>` : "";
+  if (!v){ el.innerHTML = `<h3>Ho gaya</h3><p class="muted">${n ? n + " faisle bhejne baaki hain." : "Chhaantne ko kuch nahi bacha."}</p><div class="actions">${send}<button type="button" class="btn" onclick="sortClose()">Band</button></div>`; return; }
+  const RAWV = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/";
+  el.innerHTML = `<div class="mrow" style="align-items:center"><span class="fine">${dot(COLOR[v.ch]||"var(--text-3)")} ${esc(LABEL[v.ch]||v.ch)} · ${Q.length} baaki</span><button type="button" class="btn sm" onclick="sortClose()">Band</button></div>
+    <video class="sortv" src="${RAWV}${esc(v.file)}" controls autoplay playsinline></video>
+    <h3 style="font-size:15px">${esc(v.title)}</h3>${v.pr === "review" ? `<p class="fine">Aapke jawab pe ruki hai${v.why ? ": " + esc(clean(v.why)) : ""}</p>` : ""}
+    <div class="sortb"><button type="button" class="btn danger" onclick="sortPick('no')">Nahi</button><button type="button" class="btn" onclick="sortPick('')">Baad mein</button><button type="button" class="btn primary" onclick="sortPick('yes')">Haan</button></div>
+    <div class="actions">${HIST.length ? `<button type="button" class="btn sm" onclick="sortUndo()">Pichhla wapas</button>` : ""}${send}</div>`;
+}
+function sortPick(a){ const v = sortQueue(DATA)[0]; if (!v) return; HIST.push(v.id); if (a){ DEC[v.id] = a; store("studio_dec", DEC); } else SKIP.add(v.id); sortShow(); }
+function sortUndo(){ const id = HIST.pop(); delete DEC[id]; SKIP.delete(id); store("studio_dec", DEC); sortShow(); }
+function sortClose(){ $("#sortDlg").close(); $("#sortBody").innerHTML = ""; render(); }
+async function sortSend(){
+  if (!PAIR) return openPair();
+  const by = {yes:[], no:[]}; for (const [id,a] of Object.entries(DEC)) by[a].push(id);
+  sortClose();
+  for (const a of ["yes","no"]) for (let i = 0; i < by[a].length; i += 25) await sendCmd(`rvbulk ${a} ${by[a].slice(i, i+25).join(",")}`, `Chhaant: ${by[a].slice(i, i+25).length} ${a === "yes" ? "Haan" : "Nahi"}`);
+  [20,60].forEach(s => setTimeout(load, s*1000));
+}
 function inboxCard(D){
   const L = (D.inbox_list || []).slice().reverse(); if (!L.length) return "";
   const RAWV = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/";
+  sortPrune(D);
   const done = v => v.yt && (v.ig || !v.ig_need), left = L.filter(v => !done(v));
+  const ready = L.some(v => "ok" in v), sq = sortQueue(D).length, waiting = Object.keys(DEC).length;
   const show = INBF === "baaki" ? left : L;
   const st = v => [v.yt ? "YouTube ho gaya" : "YouTube baaki", v.ig_need ? (v.ig_wait ? "Insta process" : v.ig ? "Insta ho gaya" : "Insta baaki") : "", v.held ? "ruki hui" : ""].filter(Boolean).join(" · ");
   const body = `${seg([["baaki","Baaki"],["sab","Sab"]], INBF, k => `INBF='${k}';store('studio_inbf','${k}');render()`)}
@@ -1668,7 +1700,8 @@ function inboxCard(D){
         ${!done(v) && !v.held ? `<button class="btn sm danger" onclick="if(confirm('Ye video kahin post nahi hogi (baad mein wapas chalu kar sakte ho). Pakka?'))sendCmd('review no ${esc(v.id)}','Roko')">Mat bhejo</button>` : ""}
         ${!done(v) && v.held && v.pr !== "review" ? `<button class="btn sm" onclick="sendCmd('review yes ${esc(v.id)}','Wapas chalu')">Wapas chalu</button>` : ""}</div></details>`).join("") : `<p class="muted">Sab videos ja chuki hain. Nayi factory se aayengi.</p>`}
     ${info("inb-i", "Kuch na dabao to?", "Khud jaati hain: Insta har account pe roz 2 (1 PM, 7:30 PM), YouTube apne slot pe.")}`;
-  return fold("inbox", `<span class="row" style="flex-wrap:nowrap;gap:12px"><span class="tile">${IC.inbox}</span>Inbox</span>`, body, `${left.length} baaki`);
+  const quick = !ready ? `<p class="fine">Jaldi chhaanto laptop bot ke update hone ke baad (10 min).</p>` : `${sq ? `<button type="button" class="btn primary" style="width:100%" onclick="sortOpen()">Jaldi chhaanto (${sq})</button>` : ""}${waiting ? `<button type="button" class="btn sm" style="margin-top:8px" onclick="sortSend()">${waiting} faisle laptop pe lagne baaki · bhejo</button>` : ""}`;
+  return `<div style="margin-bottom:10px">${quick}</div>` + fold("inbox", `<span class="row" style="flex-wrap:nowrap;gap:12px"><span class="tile">${IC.inbox}</span>Inbox</span>`, body, `${left.length} baaki`);
 }
 function reviewCard(D){
   const R = D.review || []; if (!R.length) return "";
