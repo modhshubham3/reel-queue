@@ -9,3 +9,10 @@ publisher/client_secret.json
 publisher/ai_plan.json
 publisher/prof_ai.json
 publisher/postnow.json
+publisher/vapid.json
+publisher/push_subs.json
+publisher/push_state.json
+publisher/push_cats.json
+publisher/asks.json
+publisher/ask_answers.json
+publisher/notes.json

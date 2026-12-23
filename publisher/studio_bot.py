@@ -13,7 +13,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 WEEK = HERE.parent / "week1"
 RAW = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x"
-FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_niche.py", "yt_replies.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "yt_order.json", "studio_bot.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
+FILES = ("ig_publish.py", "yt_publish.py", "yt_daily.py", "yt_niche.py", "yt_replies.py", "yt_hashtags.py", "yt_auth.py", "yt_make_public.py", "yt_go_public.py", "yt_stats.py", "yt_report.py", "hook_variants.json", "yt_order.json", "studio_bot.py", "ask.py", "notify.py", "UPLOAD_MENU.bat", "UPDATE.bat", "run_studio_bot.bat")
 CONFIRM_SECONDS = 120
 
 def load_env():
@@ -509,7 +509,7 @@ def ig_list(ch):
 # <topic>-data carries the full dashboard data (videos, history, report, log) as a JSON attachment, every 10 min (90 s while busy).
 import hashlib, hmac, secrets
 BRIDGE_HOST = os.environ.get("BRIDGE_HOST", "https://ntfy.sh").rstrip("/")
-BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60}|iggo [\w-]{1,60}|login (cricket|interview|kahani|gta)|logincode (cricket|interview|kahani|gta) [0-9a-f]{16} [0-9a-f]{40,2400})$")
+BRIDGE_SAFE = re.compile(r"^/?(update|status|inbox|priority( now)?|replies( on| off| yt| auto| review)?|rdel [0-9a-f]{8}|niche( (interview|kahani|gta|cricket))?|menu|stats|report( fresh)?|igman( (interview|kahani|gta|cricket))?|igsend (interview|kahani|gta|cricket) \d{1,2}|iglist (interview|kahani|gta|cricket)|igdone [\w, ]{1,400}|igundo [\w ]{1,40}|igset (interview|kahani|gta|cricket) \d{1,9} \d{1,12}|igset \d{1,9} \d{1,12} \d{1,9} \d{1,12} \d{1,9} \d{1,12}|watch \d{1,2} (interview|kahani|gta)|week \d{1,2}|yt\d{0,2}check|ytpubcheck \d{1,2}|yt\d{0,2}upload|ytgo \d{1,2} (?:[1-9]|[1-9]\d)|autopilot( now| on| off)?|autopilot now (interview|kahani|gta|cricket)( [12])?|igapi( now| on| off)?|igapi now (interview|kahani|gta|cricket)( [1-3])?|review (yes|no) [\w-]{1,60}|ytprof (cricket|interview|kahani|gta) (desc|kw)|profai|postnow [\w-]{1,60}|iggo [\w-]{1,60}|login (cricket|interview|kahani|gta)|logincode (cricket|interview|kahani|gta) [0-9a-f]{16} [0-9a-f]{40,2400}|ans [0-9a-f]{8} [0-3]|pushsub [A-Za-z0-9_-]{100,1400}|pushcat( [a-z,]{1,60})?|pushtest)$")
 BRIDGE_UPLOAD = re.compile(r"^/?(yt\d{0,2}upload)$")
 BSEEN = HERE / "bridge_seen.json"
 
@@ -579,6 +579,22 @@ def plan_data():
     except Exception as e: out["ig_err"] = str(e)[:120]
     return out
 
+def _notify():
+    try: import notify; return notify     # naya file: purane updater ne na laya ho to bot girna nahi chahiye (heal loop la dega)
+    except Exception: return None
+
+def notify_loop():
+    time.sleep(45); n = _notify()
+    if n:
+        try: n.keys(); FORCE_DATA.set()
+        except Exception as e: log(f"notify keys: {str(e)[:100]}")
+    while n:
+        try:
+            st = jload(HERE / "yt_stats.json").get("videos") or {}
+            if n.watch([(r["id"].strip(), clean_title(r)[:80]) for r in review_rows()], list(OUTLOG), yt_bad_now(), st): FORCE_DATA.set()
+        except Exception as e: log(f"notify error: {str(e)[:100]}")
+        time.sleep(20)
+
 def dash_data():
     """everything the web dashboard shows, in one JSON (sent as an ntfy attachment, so no 4 KB limit). No secrets in here."""
     st = jload(HERE / "yt_stats.json"); vids = st.get("videos", {}); now = time.time()
@@ -608,7 +624,7 @@ def dash_data():
             "channels": st.get("channels", {}), "channel_stats": st.get("channel_stats", {}), "videos": vlist, "series": series[-200:], "weeks": weeks,
             "ig": {n: {"yt": c[n][0], "ig": c[n][1], "left": c[n][2]} for n in CHANNELS}, "ig_stats": jload(HERE / "ig_stats.json"), "niche": jload(HERE / "niche.json"), "replies": (lambda st: {"on": not st.get("off"), "mode": st.get("mode", "auto"), "log": st.get("log", [])[-20:]})(jload(REPLIES) if REPLIES.exists() else {}), "tokens": toks, "yt_bad": yt_bad_now(), "yt_login": ({"ch": LOGIN["ch"], "url": LOGIN["url"], "until": int(LOGIN["until"])} if LOGIN.get("url") and time.time() < LOGIN.get("until", 0) else None), "gcp": gcp_project(),
             "report": jload_text(HERE / "yt_report.txt"), "log": list(OUTLOG)[-60:],
-            "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
+            "asks": _notify().pending() if _notify() else [], "push": _notify().info() if _notify() else None, "version": jload(VERFILE), "autopilot": {"on": autoyt_on(), **(jload(AUTOYT).get("last") or {})},
             "plan": plan_data(), "ai_plan": {k: v for k, v in jload(AIPLAN).items() if k != "tried"}, "prof_ai": {k: v for k, v in jload(PROFAI).items() if k != "tried"}, "inbox_list": inbox_list(), "review": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:90], "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:200], "file": r["file"].strip(), "kind": review_kind(r), "auto_at": (jload(REVIEW).get("seen", {}).get(r["id"].strip(), 0) + REVIEW_AUTO_H * 3600) if review_kind(r) == "format" else 0} for r in review_rows()], "priority": [{"id": r["id"].strip(), "ch": r["channel"].strip(), "title": clean_title(r)[:80], "yt": a, "ig": b} for r, a, b in prio_rows()], "igapi": {"on": not jload(IGAPI).get("off"), "last": jload(IGAPI).get("last"), "pending": len(jload(IGAPI).get("pending", {})), "slots": ["13:00", "19:30"], "link": igapi_link()}}
 
 def bpub(t, body, file=False):
@@ -702,6 +718,9 @@ def bridge_loop():
                 except Exception: pass
                 if ok:
                     last_cmd = time.time(); last_pub = 0.0; last_data = 0.0
+                    if re.match(r"/?(ans|pushsub|pushcat|pushtest)\b", cmd):     # Telegram pe echo nahi
+                        if _notify(): threading.Thread(target=_notify().command, args=(cmd,), daemon=True).start()
+                        FORCE_DATA.set(); continue
                     go = re.fullmatch(r"/?ytgo (\d{1,2}) ([1-9]\d?)", cmd)
                     if go and go.group(1) in WEEKS:     # the dashboard already asked "sure?": run without a second Telegram confirm
                         send(f"🖥 Dashboard: {WEEKS[go.group(1)][0]}, har channel ke {go.group(2)} video ABHI PUBLIC"); run(["yt_go_public.py", WEEKS[go.group(1)][1], go.group(2)], f"{WEEKS[go.group(1)][0]}: abhi public"); continue
@@ -1866,6 +1885,7 @@ def main():
     threading.Thread(target=stats_loop, daemon=True).start()
     threading.Thread(target=report_loop, daemon=True).start()
     threading.Thread(target=auto_update_loop, daemon=True).start()
+    threading.Thread(target=notify_loop, daemon=True).start()
     threading.Thread(target=autoyt_loop, daemon=True).start()
     threading.Thread(target=igapi_loop, daemon=True).start()
     threading.Thread(target=inbox_loop, daemon=True).start()
