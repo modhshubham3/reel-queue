@@ -387,6 +387,10 @@ section.tab.anim .chart svg,section.tab.anim svg.spark{animation:reveal .9s var(
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:380px){:root{--f6:30px;--f5:20px}.today{gap:var(--s3)}.gring{width:92px;height:92px}.msrow{grid-template-columns:repeat(2,minmax(0,1fr))}.views-top svg.spark{width:72px}}
 body{overflow-wrap:anywhere}
+.sech{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin:22px 4px 10px}.sech small{text-transform:none;letter-spacing:0;font-weight:400}
+.lrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.lrow:last-child{border-bottom:0}.lrow span{min-width:0;font-size:14px}.lrow small{display:block;color:var(--text-2);font-size:12px;margin-top:2px}.lrow em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.lrow em.who{font-size:12px;color:var(--text-2);white-space:nowrap}
+.brow2{display:grid;grid-template-columns:110px 1fr 56px;gap:10px;align-items:center;padding:8px 0;font-size:13px}.brow2 small{display:block;color:var(--text-3);font-size:11px}.brow2 i{height:6px;border-radius:9px;background:var(--surface-2,rgba(128,128,128,.18));overflow:hidden}.brow2 i b{display:block;height:100%;border-radius:9px;background:var(--accent)}.brow2 em{font-style:normal;font-weight:700;text-align:right}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat3 b{display:block;font-size:22px;letter-spacing:-.02em}.stat3 span{font-size:11px;color:var(--text-2)}
 </style>
 </head>
 <body>
@@ -407,13 +411,15 @@ body{overflow-wrap:anywhere}
   <section class="tab" id="t-log"></section>
   <section class="tab" id="t-channels"></section>
   <section class="tab" id="t-learn"></section>
+  <section class="tab" id="t-team"></section>
 </main>
 
 <nav>
   <button data-t="home" class="on"><b data-ic="home"></b>Aaj</button>
   <button data-t="grow"><b data-ic="grow"></b>Badhao</button>
   <button data-t="channels"><b data-ic="tv"></b>Channels</button>
-  <button data-t="learn"><b data-ic="learn"></b>Seekho</button>
+  <button data-t="learn"><b data-ic="learn"></b>Report</button>
+  <button data-t="team"><b data-ic="team"></b>Team</button>
 </nav>
 
 <div class="toast" id="toast"></div><div id="topload"><i></i></div><div id="acts" aria-live="polite"></div>
@@ -462,6 +468,7 @@ function toast(msg, ms=3200){ const t=$("#toast"); t.textContent=clean(msg); t.c
 /* ---------- UI kit: ek icon set, ek row, ek disclosure ---------- */
 const svgI = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const IC = Object.fromEntries(Object.entries({
+  team:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M16 6.5a3 3 0 0 1 0 5.5M17.5 14.8c1.7.6 2.7 2 3 4.2"/>',
   home:'<path d="M4 11 12 4l8 7v9h-5.5v-6h-5v6H4z"/>', grow:'<path d="M4 17l5.5-5.5 4 4L20 9"/><path d="M14.5 9H20v5.5"/>',
   tv:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="m10.5 10 4 2.5-4 2.5z"/>', learn:'<path d="M12 7c-2-1.7-4.6-2-8-1.5V18c3.4-.5 6-.2 8 1.500 2-1.700 4.600-2 8-1.500V5.500C16.600 5 14 5.300 12 7zM12 7v12.500"/>',
   check:'<path d="m5 12.500 4.500 4.500L19 7.500"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>', alert:'<path d="M12 4 21 19.500H3z"/><path d="M12 10v4M12 17h.01"/>',
@@ -728,7 +735,7 @@ function render(){
         <li>"Error" mein <i>Failed to fetch</i> ho to ad-blocker / Brave shield is site ke liye band karo.</li></ol>
       <a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Raw status kholo</a>`)}`; return; }
   const opened = {}; for (const d of el.querySelectorAll("details[data-k]")) opened[d.dataset.k] = d.open;
-  ({home:renderHome, grow:renderGrow, channels:renderChannels, learn:renderLearn})[TAB](el);
+  ({home:renderHome, grow:renderGrow, channels:renderChannels, learn:renderLearn, team:renderTeam})[TAB](el);
   for (const d of el.querySelectorAll("details[data-k]")) if (d.dataset.k in opened) d.open = opened[d.dataset.k];   // refresh pe khula hua khula rahe
   const fresh2 = render.last !== TAB || !render.done; render.last = TAB; render.done = true;
   if (fresh2){ el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(render.h); render.h = setTimeout(()=>el.classList.remove("anim"), 1600); }
@@ -887,11 +894,68 @@ function render3D(el){
   if (window.D3D) D3D.pillars($("#c3d"), rows.map(r => ({label: LABEL[r.c], a: r.ytv||0, b: r.igv||0, colorA: COLOR[r.c]})), {height: 300, key: "stack"});
 }
 /* ================= SEEKHO tab: gehraai wali cheezein, ek ek karke ================= */
+/* ---------------- Meri report: apne views / likes / comments ka analysis (sirf asli numbers) ---------------- */
+let MCH = store("studio_mch") || "all";
+const meanOf = a => a.length ? Math.round(a.reduce((x,y)=>x+y,0)/a.length) : 0;
+function renderMine(el){
+  const all = (DATA.videos||[]).filter(v => v.privacy === "public" && v.published);
+  const chs = [...new Set(all.map(v => v.ch))]; if (MCH !== "all" && !chs.includes(MCH)) MCH = "all";
+  const V = all.filter(v => MCH === "all" || v.ch === MCH);
+  const chips = `<div class="chips">${["all",...chs].map(c => `<button class="chip ${c===MCH?"on":""}" onclick="MCH='${c}';store('studio_mch','${c}');render()">${c==="all"?"Sab":esc(LABEL[c]||c)}</button>`).join("")}</div>`;
+  if (!V.length){ el.innerHTML = chips + `<div class="card"><p class="muted">Abhi public videos ke numbers nahi aaye.</p></div>`; return; }
+  const sum = k => V.reduce((a,v)=>a+(v[k]||0),0), views = sum("views"), likes = sum("likes"), com = sum("comments");
+  const rate = n => views ? (n/views*100).toFixed(1)+"%" : "–";
+  const bucket = (name, fn, order) => { const g = {}; for (const v of V){ const k = fn(v); if (k != null) (g[k] = g[k]||[]).push(v.views||0); }
+    const rows = Object.entries(g).map(([k,a]) => [k, meanOf(a), a.length]).sort((a,b)=> order ? order.indexOf(a[0])-order.indexOf(b[0]) : b[1]-a[1]);
+    const max = Math.max(1, ...rows.map(r=>r[1]));
+    return `<h3 class="sech">${name}</h3><div class="card">${rows.map(r => `<div class="brow2"><span>${esc(r[0])}<small>${r[2]} video${r[2]<5?" · kam data":""}</small></span><i><b style="width:${Math.max(3,r[1]/max*100)}%"></b></i><em>${nf(r[1])}</em></div>`).join("")}</div>`; };
+  const old = V.filter(v => Date.now() - Date.parse(v.published) > 2*86400e3);
+  const list = (name, L) => `<h3 class="sech">${name}</h3><div class="card">${L.map(v => `<a class="lrow" href="https://youtube.com/watch?v=${encodeURIComponent(v.yt||"")}" target="_blank" rel="noopener"><span>${esc(v.title)}<small>${esc(LABEL[v.ch]||v.ch)} · ${v.likes||0} like · ${v.comments||0} comment</small></span><em>${nf(v.views||0)}</em></a>`).join("")}</div>`;
+  const sorted = [...old].sort((a,b)=>(b.views||0)-(a.views||0));
+  const talk = [...V].filter(v => v.comments).sort((a,b)=>b.comments-a.comments).slice(0,5);
+  const ig = Object.entries(DATA.ig_stats||{}).filter(([c]) => MCH === "all" || c === MCH).flatMap(([c,x]) => ((x||{}).media||[]).filter(m => m.views != null).map(m => ({...m, ch:c}))).sort((a,b)=>b.views-a.views).slice(0,5);
+  el.innerHTML = chips + `<div class="card stat3"><div><b>${nf(views)}</b><span>views · ${V.length} video</span></div><div><b>${nf(likes)}</b><span>likes · ${rate(likes)}</span></div><div><b>${nf(com)}</b><span>comments · ${rate(com)}</span></div></div>
+    ${bucket("Length se farak", v => v.secs == null ? null : v.secs <= 20 ? "0-20 sec" : v.secs <= 45 ? "21-45 sec" : v.secs <= 75 ? "46-75 sec" : "75 sec se lambi", ["0-20 sec","21-45 sec","46-75 sec","75 sec se lambi"])}
+    ${bucket("Kis waqt public hui", v => { const h = new Date(v.published).getHours(); return h < 12 ? "Subah" : h < 17 ? "Dopahar" : h < 21 ? "Shaam" : "Raat"; }, ["Subah","Dopahar","Shaam","Raat"])}
+    ${MCH === "all" ? bucket("Channel ka average", v => LABEL[v.ch]||v.ch) : ""}
+    ${list("Sabse chali", sorted.slice(0,5))}${sorted.length > 5 ? list("Sabse kamzor (2 din se purani)", sorted.slice(-5).reverse()) : ""}${talk.length ? list("Jinpe baat hui", talk) : ""}
+    ${ig.length ? `<h3 class="sech">Instagram top reels</h3><div class="card">${ig.map(m => `<a class="lrow" href="${esc(/^https:/.test(m.permalink||"")?m.permalink:"#")}" target="_blank" rel="noopener"><span>${esc((m.caption||"reel").slice(0,60))}<small>${m.likes ?? "–"} like · ${m.comments ?? "–"} comment · ${m.shares ?? "–"} share · ${m.saved ?? "–"} save</small></span><em>${nf(m.views)}</em></a>`).join("")}</div>` : ""}
+    <p class="fine">Average views se banaya hai. 5 se kam video wali line pe bharosa mat karo. YouTube shares aur watch time abhi nahi aate.</p>`;
+}
+/* ---------------- Duniya + Team: public repo ki chhoti JSON files ---------------- */
+const PUB = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/";
+let WORLD = store("studio_world"), TEAM = store("studio_team") || {}, TWHO = "all", PUBAT = 0;
+async function pubLoad(force){ if (!force && Date.now() - PUBAT < 10*60e3) return; PUBAT = Date.now(); let ch = false;
+  const get = async f => { try{ const r = await fetch(PUB + f + "?h=" + Math.floor(Date.now()/6e5), {cache:"no-store"}); return r.ok ? await r.json() : null; }catch(e){ return null; } };
+  const [w,c,l] = await Promise.all([get("world.json"), get("team/cloud.json"), get("team/laptop.json")]);
+  for (const [cur,nw,key] of [[WORLD,w,"w"],[TEAM.cloud,c,"c"],[TEAM.laptop,l,"l"]]) if (nw && JSON.stringify(cur) !== JSON.stringify(nw)){ ch = true; if (key==="w") WORLD = nw; else TEAM[key==="c"?"cloud":"laptop"] = nw; }
+  if (ch){ store("studio_world", WORLD); store("studio_team", TEAM); if (TAB === "team" || (TAB === "learn" && SF === "world")) render(); } }
+function renderWorld(el){
+  pubLoad();
+  const W = (WORLD && WORLD.items) || [], T = ((DATA.niche||{})._world) || null, N = DATA.niche || {};
+  const yl = id => `https://youtube.com/watch?v=${encodeURIComponent(id)}`;
+  const vrows = L => L.map(v => `<a class="lrow" href="${yl(v.id)}" target="_blank" rel="noopener"><span>${esc(v.title)}<small>${esc(v.channel)}</small></span><em>${nf(v.views)}</em></a>`).join("");
+  const names = {IN:"India", GB:"England", AU:"Australia", US:"America"};
+  el.innerHTML = `<h3 class="sech">Cricket mein kya chal raha${WORLD && WORLD.at ? ` <small>${esc(WORLD.at)}</small>` : ""}</h3>
+    <div class="card">${W.map(x => `<a class="lrow" href="${esc(/^https:/.test(x.src||"")?x.src:"#")}" target="_blank" rel="noopener"><span>${esc(x.t)}<small>Video idea: ${esc(x.idea||"")}</small></span></a>`).join("") || `<p class="muted">Cloud run ke baad yahan aayega.</p>`}${WORLD && WORLD.note ? `<p class="fine">${esc(WORLD.note)}</p>` : ""}</div>
+    ${T ? Object.entries(T.regions||{}).map(([r,L]) => `<h3 class="sech">YouTube trending · ${esc(names[r]||r)} <small>${esc(T.at)}</small></h3><div class="card">${vrows(L)}</div>`).join("") : `<h3 class="sech">YouTube trending</h3><div class="card"><p class="muted">Laptop ke agle niche scan (raat 9 ke baad) se aayega.</p></div>`}
+    ${CH.filter(c => ((N[c]||{}).items||[]).length).map(c => `<h3 class="sech">${esc(LABEL[c])} jaise channels <small>${esc(N[c].q||"")}</small></h3><div class="card">${vrows(N[c].items.slice(0,5))}</div>`).join("")}`;
+}
+function renderTeam(el){
+  pubLoad();
+  const parts = [TEAM.laptop, TEAM.cloud].filter(Boolean);
+  const log = parts.flatMap(p => (p.log||[]).map(x => ({...x, who:p.who}))).filter(x => TWHO === "all" || x.who === TWHO).sort((a,b) => String(b.at).localeCompare(String(a.at))).slice(0,60);
+  const sk = {}; for (const p of parts) for (const k of (p.skills||[])) { (sk[k.name] = sk[k.name] || {use:k.use, who:[]}).who.push(p.who.split(" ")[0]); }
+  el.innerHTML = `<div class="phead"><h2>Team</h2></div><p class="muted">Dono Claude ne kya kiya, aur kiske paas kaunsa skill hai.</p>
+    <div class="chips">${[["all","Sab"],["Laptop Claude","Laptop"],["Cloud Claude","Cloud"]].map(([k,l]) => `<button class="chip ${TWHO===k?"on":""}" onclick="TWHO='${k}';render()">${l}</button>`).join("")}</div>
+    <div class="card">${log.map(x => `<div class="lrow"><span>${esc(x.title)}<small>${esc(x.who)} · ${esc(x.at)}${x.note ? " · " + esc(x.note) : ""}</small></span></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>
+    <h3 class="sech">Skills</h3><div class="card">${Object.entries(sk).map(([n,v]) => `<div class="lrow"><span>${esc(n)}<small>${esc(v.use||"")}</small></span><em class="who">${esc(v.who.join(" + "))}</em></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>`;
+}
 function renderLearn(el){
-  const tabs = [["coach","Coach"],["charts","Charts"],["line","Upload line"],["log","Log"],["more","Numbers"],["d3","3D"]];
+  const tabs = [["mine","Meri videos"],["world","Duniya"],["coach","Coach"],["charts","Charts"],["line","Upload line"],["log","Log"],["more","Numbers"],["d3","3D"]];
   if (!tabs.some(t => t[0] === SF)) SF = "coach";
-  el.innerHTML = `<div class="phead"><h2>Seekho</h2></div><div class="chips wrap">${tabs.map(([k,l]) => `<button class="chip ${k===SF?"on":""}" onclick="SF='${k}';store('studio_learn',SF);render()">${l}</button>`).join("")}</div><div id="lrn"></div>`;
-  ({d3:render3D, coach:renderCoach, charts:renderAnalysis, more:renderHomeOld, line:renderPost, log:renderLog})[SF]($("#lrn"));
+  el.innerHTML = `<div class="phead"><h2>Report</h2></div><div class="chips wrap">${tabs.map(([k,l]) => `<button class="chip ${k===SF?"on":""}" onclick="SF='${k}';store('studio_learn',SF);render()">${l}</button>`).join("")}</div><div id="lrn"></div>`;
+  ({mine:renderMine, world:renderWorld, d3:render3D, coach:renderCoach, charts:renderAnalysis, more:renderHomeOld, line:renderPost, log:renderLog})[SF]($("#lrn"));
 }
 const ODOP = store("studio_odo") || {};   // har number ka pichhla dikha value (key -> text)
 function odo(txt, key){ return `<span class="odo" data-odo="${esc(txt)}"${key ? ` data-k="${esc(key)}"` : ""} aria-label="${esc(txt)}">${esc(txt)}</span>`; }
@@ -2163,7 +2227,8 @@ function applyTheme(t){ t = THEMES.includes(t) ? t : "dark"; const R = document.
 for (const b of document.querySelectorAll("#themeSeg button")) b.onclick = () => { store("theme", b.dataset.th); applyTheme(b.dataset.th); };
 applyTheme(store("theme"));
 for (const b of document.querySelectorAll("nav b[data-ic]")) b.innerHTML = IC[b.dataset.ic];
-setTimeout(ideasLoad, 400); setInterval(ideasLoad, 30*60e3); try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
+setTimeout(ideasLoad, 400);
+if (!store("studio_mine_seen")){ SF = "mine"; store("studio_learn", SF); store("studio_mine_seen", 1); } setInterval(ideasLoad, 30*60e3); try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
 (() => {   // har chart/number pe ungli ya mouse = chhota popup (title attribute se). Touch: pehla tap = popup, doosra = link khule
   const tip = document.createElement("div"); tip.className = "gtip"; tip.setAttribute("role","tooltip"); document.body.appendChild(tip);
   let tmr = 0, armed = null;

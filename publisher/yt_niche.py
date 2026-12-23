@@ -42,6 +42,20 @@ def scan(ch, d):
     items.sort(key=lambda x: -x["views"])
     return {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "q": q, "qi": qs.index(q), "items": items[:15]}
 
+def trending(yt):
+    """YouTube ka official "most popular" chart, 4 desh. 1 unit per call (search se 100x sasta). Jo category band ho wo chhoot jaati hai."""
+    out = {}
+    for reg in ("IN", "GB", "AU", "US"):
+        rows = []
+        for cat in (None, "20", "17"):
+            try:
+                kw = {"videoCategoryId": cat} if cat else {}
+                got = yt.videos().list(part="snippet,statistics", chart="mostPopular", regionCode=reg, maxResults=8, **kw).execute().get("items", [])
+            except Exception: continue
+            rows += [{"id": v["id"], "title": v["snippet"]["title"][:90], "channel": v["snippet"]["channelTitle"][:40], "views": int(v.get("statistics", {}).get("viewCount", 0) or 0)} for v in got]
+        if rows: out[reg] = sorted({r["id"]: r for r in rows}.values(), key=lambda r: -r["views"])[:8]
+    return out
+
 def main():
     d = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     have = [c for c in Q if (HERE / "tokens" / f"yt_{c}.json").exists()]
@@ -51,6 +65,11 @@ def main():
         except Exception as e:
             print(f"{ch}: skipped ({str(e)[:150]})")
             if "quota" in str(e).lower(): break
+    if have:
+        try:
+            r = trending(y.service(have[0]))
+            if r: d["_world"] = {"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "regions": r}
+        except Exception as e: print(f"trending: {str(e)[:120]}")
     OUT.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
 if __name__ == "__main__": main()
