@@ -1867,12 +1867,10 @@ async function latestCheck(){   // GitHub pe bot ka naya code? (10 min mein ek b
   }catch(e){}
 }
 setTimeout(latestCheck, 2000); setInterval(latestCheck, 600000);
-function botCard(D){
+function botCard(D){      // Team page: laptop ka bot purana ho to hi dikhta hai
   const v = D.version || {};
-  const old = !v.sha || (LATEST && LATEST.sha && LATEST.sha !== v.sha);
-  if (!old) return "";      // bot up to date: card nahi dikhana
-  return `<div class="task task-warn" style="margin-bottom:12px"><span class="task-ico">🔄</span><div class="task-txt"><b>🤖 Laptop bot ka naya version aaya hai</b><span>${LATEST && LATEST.msg ? "Naya: "+esc(LATEST.msg.slice(0,70)) : "Bot purana chal raha hai"} · 10 min mein khud bhi ho jayega</span></div>
-    <button class="btn sm primary" onclick="if(confirm('Laptop bot ko abhi update karu? (~15 sec band rahega)'))sendCmd('update','Bot update')">🔄 Update</button></div>`;
+  if (!LATEST || !LATEST.sha || LATEST.sha === v.sha) return "";
+  return `<div class="card"><h3>Laptop bot ka naya version</h3><p class="muted">10 min mein khud update ho jaayega. Abhi chahiye to dabao, 1-2 min lagenge.</p><button type="button" class="btn primary" onclick="sendCmd('update','Bot update')">Abhi update karo</button></div>`;
 }
 function autoCard(D){
   const ap = D.autopilot, ver = D.version;
