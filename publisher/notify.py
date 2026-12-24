@@ -67,6 +67,7 @@ def command(cmd):
     elif a[0] == "order" and len(a) >= 2:
         o = read(ORDER, {})
         if a[1] == "stop": write(ORDER, {**o, "on": False})
+        elif a[1] == "setup": setup()
         elif a[1] == "start" and len(a) == 3 and not (o.get("on") and time.time() - o.get("beat", 0) < 5400):   # chalte kaam pe dobara tap = kuch nahi
             n = min(50, max(1, int(a[2])))
             keep = o.get("done", 0) if o.get("n") == n and o.get("done", 0) < n else 0      # roka hua wapas shuru = wahin se
@@ -92,9 +93,40 @@ def claude_exe():
     w = shutil.which("claude")
     c = [Path(w)] if w and "windowsapps" not in w.lower() else []          # WindowsApps wala Claude.exe = Desktop app, CLI nahi
     c += [h / ".local/bin/claude.exe", ap / "npm/claude.cmd"]
-    for pat in (ap.glob("Claude/claude-code/*/claude.exe"), la.glob("Packages/Claude_*/LocalCache/Roaming/Claude/claude-code/*/claude.exe")):
+    for pat in (ap.glob("Claude/claude-code/**/claude.exe"), la.glob("Claude*/claude-code/**/claude.exe"), la.glob("Packages/*Claude*/LocalCache/Roaming/Claude/claude-code/**/claude.exe")):
         c += sorted(pat, key=lambda p: p.stat().st_mtime, reverse=True)
     return next((str(p) for p in c if p.is_file()), None)
+
+NOCLI, NOLOGIN = "Laptop pe Claude Code (command wala) nahi mila", "Laptop pe Claude ka ek baar login chahiye"
+_setup = [False]
+
+def logged_in(exe):
+    try: r = subprocess.run([exe, "auth", "status", "--text"], env=child_env(), stdin=subprocess.DEVNULL, capture_output=True, timeout=60, creationflags=0x08000000 if os.name == "nt" else 0)
+    except Exception: return False
+    return r.returncode == 0 and b"not logged in" not in (r.stdout + r.stderr).lower()
+
+def setup():
+    """Studio ka button 'Claude laga do' (owner ka tap = manzoori): Anthropic ka official installer, phir login page laptop ke browser mein"""
+    if _setup[0]: return
+    _setup[0] = True
+    def say(m, cat="report"): write(ORDER, {**read(ORDER, {}), "note": m}); push(cat, m)
+    try:
+        exe = claude_exe()
+        if not exe:
+            say("Claude Code laptop pe lag raha hai (2-5 min)")
+            with open(HERE / "claude_setup.log", "w", encoding="utf-8") as f:
+                subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"],
+                               env=child_env(), stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, timeout=1200, creationflags=0x08000000 if os.name == "nt" else 0)
+            exe = claude_exe()
+            if not exe: return say("Claude Code nahi lag paya, wajah claude_setup.log mein", "fail")
+        if not logged_in(exe):
+            say("Laptop ke browser mein Claude ka page khula hai: Authorize dabao", "ask")
+            subprocess.run([exe, "auth", "login"], env=child_env(), timeout=1800, creationflags=0x10 if os.name == "nt" else 0)   # nayi window, taaki dikhe
+            if not logged_in(exe): return say(NOLOGIN, "fail")
+        write(RUN, {**read(RUN, {}), "fails": 0, "end": 0, "at": 0, "said": ""}); say("Claude taiyaar hai, kaam shuru ho raha hai")
+    except subprocess.TimeoutExpired: say(NOLOGIN if claude_exe() else "Claude Code nahi lag paya, wajah claude_setup.log mein", "fail")
+    except Exception as e: say("Claude nahi laga: " + str(e)[:80], "fail")
+    finally: _setup[0] = False
 
 def kahani_dir():
     roots = [*list(HERE.parents)[:4], Path.home() / "Downloads", Path.home() / "Desktop", Path.home() / "Documents", Path.home()]
@@ -109,7 +141,7 @@ def child_env():
     return {**{k: v for k, v in os.environ.items() if k.upper() not in drop}, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "5400000"}
 
 def _why(txt):
-    if re.search(r"not logged in|login expired|/login|invalid authentication|oauth", txt, re.I): return "Laptop pe Claude ka ek baar login chahiye"
+    if re.search(r"not logged in|login expired|/login|invalid authentication|oauth", txt, re.I): return NOLOGIN
     if re.search(r"hit your .*limit|usage limit", txt, re.I): return "Claude ki limit khatam, limit wapas aate hi khud shuru hoga"
     return "Laptop Claude ruk gaya, wajah order_run.log mein"
 
@@ -130,16 +162,18 @@ def run_order():
         quick = now - r.get("at", now) < 180
         if p.returncode or quick: return stop(_why(txt), fails=r.get("fails", 0) + 1 if quick and "limit khatam" not in _why(txt) else 0)
         write(ORDER, {**o, "beat": 0}); write(RUN, {**r, "end": int(now), "fails": 0}); return True
-    if not o.get("on") or o.get("done", 0) >= o.get("n", 0): return False
+    if _setup[0] or not o.get("on") or o.get("done", 0) >= o.get("n", 0): return False
     new = o.get("at", 0) > r.get("order", 0)
     if new: r = {"order": o["at"], "fails": 0, "day": r.get("day"), "runs": r.get("runs", 0)}
     if now - o.get("beat", 0) < 5400: return False                                    # koi aur run chal raha hai
+    if r.get("said") == NOCLI and now % 300 < 25 and claude_exe(): r = {**r, "fails": 0, "end": 0, "at": 0}   # baad mein mil gaya: khud shuru
     if not new and (r.get("fails", 0) >= 3 or now - r.get("end", r.get("at", 0)) < 3600): return False
     day = time.strftime("%Y-%m-%d"); runs = r.get("runs", 0) if r.get("day") == day else 0
     if runs >= 10: return False
     exe, repo = claude_exe(), kahani_dir()
-    if not exe: return stop("Laptop pe Claude Code (command wala) nahi mila", fails=3)
+    if not exe: return stop(NOCLI, fails=3)
     if not repo: return stop("Laptop pe kahani-reels folder nahi mila", fails=3)
+    if not logged_in(exe): return stop(NOLOGIN, fails=3)
     prompt = (f"git pull karo (yahan aur reel-queue mein). Phir plans/WORK_ORDER.md poora follow karo. Ye Studio se owner ka order hai: n={o['n']}, ab tak bani={o.get('done', 0)}. "
               f"Order tumhare naam claim ho chuka hai, `ask.py --order` mat chalao. ask.py yahan hai: \"{HERE / 'ask.py'}\" (Python: \"{sys.executable}\"). "
               "Har 30 min mein --progress se batao kya chal raha hai. Owner laptop par nahi hai: har sawaal ask.py se, background mein chala ke jawab ka intezaar karo. "
