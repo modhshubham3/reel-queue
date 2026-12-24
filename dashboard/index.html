@@ -959,7 +959,7 @@ function renderTeam(el){
   const log = parts.flatMap(p => (p.log||[]).map(x => ({...x, who:p.who}))).filter(x => TWHO === "all" || x.who === TWHO).sort((a,b) => String(b.at).localeCompare(String(a.at))).slice(0,60);
   const sk = {}; for (const p of parts) for (const k of (p.skills||[])) { (sk[k.name] = sk[k.name] || {use:k.use, who:[]}).who.push(p.who.split(" ")[0]); }
   el.innerHTML = `<div class="phead"><h2>Team</h2></div><p class="muted">Dono Claude ne kya kiya, aur kiske paas kaunsa skill hai.</p>
-    ${orderCard()}
+    ${DATA ? botCard(DATA) : ""}${orderCard()}
     <div class="chips">${[["all","Sab"],["Laptop Claude","Laptop"],["Cloud Claude","Cloud"]].map(([k,l]) => `<button class="chip ${TWHO===k?"on":""}" onclick="TWHO='${k}';render()">${l}</button>`).join("")}</div>
     <div class="card">${log.map(x => `<div class="lrow"><span>${esc(x.title)}<small>${esc(x.who)} · ${esc(x.at)}${x.note ? " · " + esc(x.note) : ""}</small></span></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>
     <h3 class="sech">Skills</h3><div class="card">${Object.entries(sk).map(([n,v]) => `<div class="lrow"><span>${esc(n)}<small>${esc(v.use||"")}</small></span><em class="who">${esc(v.who.join(" + "))}</em></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>`;
@@ -1863,7 +1863,7 @@ async function latestCheck(){   // GitHub pe bot ka naya code? (10 min mein ek b
     if (LATEST && Date.now() - LATEST.t < 600000) return;
     const r = await fetch("https://api.github.com/repos/modhshubham3/reel-queue/commits/ccr-cb619668-8pcm8x", {cache:"no-store"}); if (!r.ok) return;
     const j = await r.json(); LATEST = {sha:j.sha, msg:((j.commit||{}).message||"").split("\n")[0], t:Date.now()};
-    localStorage.setItem("studio_latest", JSON.stringify(LATEST)); if (TAB === "home") render();
+    localStorage.setItem("studio_latest", JSON.stringify(LATEST)); if (TAB === "home" || TAB === "team") render();
   }catch(e){}
 }
 setTimeout(latestCheck, 2000); setInterval(latestCheck, 600000);
