@@ -2,7 +2,7 @@
 import base64, json, re, secrets, subprocess, sys, time
 from pathlib import Path
 from urllib.parse import urlparse
-from ask import ASKS, ANS, NOTES, read, write
+from ask import ASKS, ANS, NOTES, ORDER, read, write
 
 HERE = Path(__file__).resolve().parent
 KEYS, SUBS, STATE, CATS_F = HERE / "vapid.json", HERE / "push_subs.json", HERE / "push_state.json", HERE / "push_cats.json"
@@ -64,6 +64,13 @@ def command(cmd):
     elif a[0] == "asktest":
         q = {"id": secrets.token_hex(4), "q": "Test: ye sawaal phone pe aaya?", "opts": ["Haan", "Nahi"], "test": True, "at": int(time.time()), "until": int(time.time() + 2700)}
         write(ASKS, (read(ASKS, []) + [q])[-10:])
+    elif a[0] == "order" and len(a) >= 2:
+        o = read(ORDER, {})
+        if a[1] == "stop": write(ORDER, {**o, "on": False})
+        elif a[1] == "start" and len(a) == 3:
+            n = min(50, max(1, int(a[2])))
+            keep = o.get("done", 0) if o.get("n") == n and o.get("done", 0) < n else 0      # roka hua wapas shuru = wahin se
+            write(ORDER, {"n": n, "done": keep, "on": True, "at": int(time.time()), "beat": 0})
     elif a[0] == "pushsub" and len(a) == 2:
         s = json.loads(base64.urlsafe_b64decode(a[1] + "=" * (-len(a[1]) % 4)))
         u = urlparse(s.get("endpoint", ""))
@@ -79,6 +86,10 @@ def command(cmd):
 def pending():
     done, now = read(ANS, {}), time.time()
     return [q for q in read(ASKS, []) if q["id"] not in done and q["until"] > now]
+
+def order():
+    o = read(ORDER, {})
+    return {k: o.get(k) for k in ("n", "done", "on", "at", "beat", "note")} if o else None
 
 def info():
     k = read(KEYS, None)

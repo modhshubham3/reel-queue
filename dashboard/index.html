@@ -945,12 +945,21 @@ function renderWorld(el){
     ${T ? Object.entries(T.regions||{}).map(([r,L]) => `<h3 class="sech">YouTube trending · ${esc(names[r]||r)} <small>${esc(T.at)}</small></h3><div class="card">${vrows(L)}</div>`).join("") : `<h3 class="sech">YouTube trending</h3><div class="card"><p class="muted">Laptop ke agle niche scan (raat 9 ke baad) se aayega.</p></div>`}
     ${CH.filter(c => ((N[c]||{}).items||[]).length).map(c => `<h3 class="sech">${esc(LABEL[c])} jaise channels <small>${esc(N[c].q||"")}</small></h3><div class="card">${vrows(N[c].items.slice(0,5))}</div>`).join("")}`;
 }
+function orderCard(){
+  const o = DATA && DATA.order, has = DATA && "order" in DATA;
+  if (!has) return `<div class="card"><h3>Laptop Claude ko kaam</h3><p class="fine">Laptop bot ke update hone ke baad yahan button aayega (10 min).</p></div>`;
+  const on = o && o.on && o.done < o.n, live = on && o.beat && Date.now()/1000 - o.beat < 90*60;
+  return `<div class="card"><h3>Laptop Claude ko kaam</h3>${o && o.n ? `<p class="muted">${o.done||0} / ${o.n} video ban gayi · ${on ? (live ? "abhi chal raha hai" : "laptop ke agle chakkar ka intezaar (1 ghanta tak)") : o.done >= o.n ? "poora" : "roka hua"}</p><div class="brow2" style="grid-template-columns:1fr"><i><b style="width:${Math.min(100, (o.done||0)/o.n*100)}%"></b></i></div>${o.note ? `<p class="fine">${esc(o.note)}</p>` : ""}` : `<p class="muted">Har video pehle jaanchi jaayegi, pass hui to banegi.</p>`}
+    ${on ? `<button type="button" class="btn" onclick="if(confirm('Kaam rokna hai?')) orderSend('order stop','Kaam roka')">Roko</button>` : `<button type="button" class="btn primary" onclick="if(confirm('50 video ka kaam laptop Claude ko bhejun? Ismein kaafi usage lagega.')) orderSend('order start 50','50 video ka kaam')">50 video banwao</button> <button type="button" class="btn" onclick="orderSend('order start 10','10 video ka kaam')">Sirf 10</button>`}</div>`;
+}
+function orderSend(c, label){ sendCmd(c, label); [20,60].forEach(s => setTimeout(load, s*1000)); }
 function renderTeam(el){
   pubLoad();
   const parts = [TEAM.laptop, TEAM.cloud].filter(Boolean);
   const log = parts.flatMap(p => (p.log||[]).map(x => ({...x, who:p.who}))).filter(x => TWHO === "all" || x.who === TWHO).sort((a,b) => String(b.at).localeCompare(String(a.at))).slice(0,60);
   const sk = {}; for (const p of parts) for (const k of (p.skills||[])) { (sk[k.name] = sk[k.name] || {use:k.use, who:[]}).who.push(p.who.split(" ")[0]); }
   el.innerHTML = `<div class="phead"><h2>Team</h2></div><p class="muted">Dono Claude ne kya kiya, aur kiske paas kaunsa skill hai.</p>
+    ${orderCard()}
     <div class="chips">${[["all","Sab"],["Laptop Claude","Laptop"],["Cloud Claude","Cloud"]].map(([k,l]) => `<button class="chip ${TWHO===k?"on":""}" onclick="TWHO='${k}';render()">${l}</button>`).join("")}</div>
     <div class="card">${log.map(x => `<div class="lrow"><span>${esc(x.title)}<small>${esc(x.who)} · ${esc(x.at)}${x.note ? " · " + esc(x.note) : ""}</small></span></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>
     <h3 class="sech">Skills</h3><div class="card">${Object.entries(sk).map(([n,v]) => `<div class="lrow"><span>${esc(n)}<small>${esc(v.use||"")}</small></span><em class="who">${esc(v.who.join(" + "))}</em></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>`;

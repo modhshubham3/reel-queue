@@ -17,6 +17,11 @@
  "log": [
   {
    "at": "2026-12-24",
+   "title": "Studio se kaam bhejna + video jaanch ka paimana",
+   "note": "Team tab mein button; niyam kahani-reels/plans/WORK_ORDER.md"
+  },
+  {
+   "at": "2026-12-24",
    "title": "Har video mein music + sound effects",
    "note": "tools/sfx_mix.py ab dono lagata hai"
   },
