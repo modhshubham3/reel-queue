@@ -1,5 +1,6 @@
 """Laptop Claude -> Studio: sawaal poochho (phone pe jawab) ya notification bhejo. Sab is laptop ki files mein, GitHub pe kuch nahi.
   python ask.py "Task mein rok jod doon?" "Haan" "Nahi" [--wait 45]   -> jawab print, ya NO_ANSWER
+  python ask.py --listen                       -> Studio ka naya order aane tak rukta hai (110 min), phir order JSON ya AGAIN
   python ask.py --note report "Aaj ki video ban gayi"                  -> sirf notification
 """
 import json, secrets, sys, time
@@ -21,8 +22,16 @@ def main(a):
         o = read(ORDER, {})
         if not o.get("on") or o.get("done", 0) >= o.get("n", 0): print("NONE")
         elif time.time() - o.get("beat", 0) < 90 * 60: print("BUSY")
-        else: write(ORDER, {**o, "beat": int(time.time())}); print(json.dumps(o))
+        else: write(ORDER, {**o, "beat": int(time.time()), "note": "Laptop Claude ne kaam shuru kiya"}); print(json.dumps(o))
         return
+    if a[:1] == ["--listen"]:                      # chat isse background mein chalaye: order aate hi chat jaag jaati hai, intezaar mein usage nahi
+        end = time.time() + 110 * 60
+        while time.time() < end:
+            o = read(ORDER, {})
+            if o.get("on") and o.get("done", 0) < o.get("n", 0) and time.time() - o.get("beat", 0) >= 90 * 60:
+                write(ORDER, {**o, "beat": int(time.time()), "note": "Laptop Claude ne kaam shuru kiya"}); print(json.dumps(o)); return
+            write(HERE / "order_listen.json", {"at": int(time.time())}); time.sleep(10)
+        print("AGAIN"); return
     if a[:1] == ["--progress"] and len(a) >= 2:    # har video (ya har candidate ki jaanch) ke baad: kul kitni ban gayi
         o = {**read(ORDER, {}), "done": int(a[1]), "beat": int(time.time()), "note": (a[2] if len(a) > 2 else "")[:120]}
         write(ORDER, o); print("STOP" if not o.get("on") else "ok"); return

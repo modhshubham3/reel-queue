@@ -18,5 +18,4 @@ publisher/ask_answers.json
 publisher/notes.json
 publisher/order.json
 publisher/order_run.json
-publisher/order_run.log
-publisher/claude_setup.log
+publisher/order_listen.json
