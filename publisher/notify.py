@@ -88,19 +88,23 @@ def command(cmd):
 RUN, LISTEN = HERE / "order_run.json", HERE / "order_listen.json"
 
 def kahani_dir():
-    roots = [*list(HERE.parents)[:4], Path.home() / "Downloads", Path.home() / "Desktop", Path.home() / "Documents", Path.home()]
-    f = [d for r in roots for d in [r, *r.glob("kahani-reels*")] if (d / "plans").is_dir() and (d / "toon" / "cricket-stories").is_dir()]
-    return max(f, key=lambda d: ((d / ".git").exists(), d.stat().st_mtime), default=None)
+    """laptop ki copy purani ZIP bhi ho sakti hai (plans/ ke bina), isliye sirf naam se. Na mile to chat bina folder ke khulegi."""
+    h = Path.home(); f = []
+    for r in [*list(HERE.parents)[:4], *[b / d for b in (h, h / "OneDrive") for d in ("Downloads", "Desktop", "Documents", ".")]]:
+        try: f += [d for d in [r, *r.glob("kahani-reels*")] if d.name.startswith("kahani-reels") and d.is_dir()]
+        except OSError: pass
+    return max(f, key=lambda d: ("ccr" in d.name, (d / ".git").exists(), d.stat().st_mtime), default=None)
 
 def open_chat():
     """claude://code/new = Claude Desktop ka official link: nayi chat, prompt likha hua. Bhejna (Enter) insaan ka kaam hai."""
     repo = kahani_dir()
-    if not repo: return "Laptop pe kahani-reels folder nahi mila"
-    q = (f"Studio se owner ka order aaya hai. git pull karo (yahan aur reel-queue mein), phir plans/LAPTOP_LOOP.md ka step 0b follow karo. "
-         f"ask.py yahan hai: {HERE / 'ask.py'} (Python: {sys.executable})")
-    try: os.startfile("claude://code/new?" + urlencode({"q": q, "folder": str(repo)}, quote_via=quote))
+    q = (f"Studio se owner ka order aaya hai. Pehle kahani-reels aur reel-queue ki wo git copy jisse tum push karte ho (branch ccr-cb619668-8pcm8x) git pull karo; "
+         f"ye folder purani ZIP ho sakta hai. Phir us copy ke plans/LAPTOP_LOOP.md ka step 0b follow karo. ask.py yahan hai: {HERE / 'ask.py'} (Python: {sys.executable})")
+    try: os.startfile("claude://code/new?" + urlencode({"q": q, **({"folder": str(repo)} if repo else {})}, quote_via=quote))
     except Exception as e: return "Claude Desktop nahi khula: " + str(e)[:80]
     return ""
+
+_tried_at = [None]
 
 def run_order(force=False):
     """har ~20 sec. Order pada ho aur koi chat use na utha rahi ho to ek baar chat kholo. -> True agar Studio ko batana hai"""
@@ -108,12 +112,12 @@ def run_order(force=False):
     if not o.get("on") or o.get("done", 0) >= o.get("n", 0): return False
     if now - o.get("beat", 0) < 5400: return False                          # kaam chal raha hai
     if now - read(LISTEN, {}).get("at", 0) < 60: return False               # khuli chat sun rahi hai, wahi utha legi
-    if r.get("chat") == o.get("at") and not force:
+    if (r.get("chat") == o.get("at") and r.get("ok") or _tried_at[0] == o.get("at")) and not force:
         if o.get("beat") and r.get("told") != o["beat"]:                    # beech mein ruk gaya: ek baar batao
             write(RUN, {**r, "told": o["beat"]}); write(ORDER, {**o, "note": "Kaam ruka hua hai"}); push("fail", "Laptop ka kaam ruka hua hai: Studio, Team, 'Chat kholo'"); return True
         return False
-    err = open_chat(); msg = err or "Laptop pe Claude ki chat khul gayi, prompt likha hai: Enter dabao"
-    write(RUN, {"chat": o.get("at"), "told": o.get("beat")}); write(ORDER, {**o, "note": msg}); push("fail" if err else "ask", msg); return True
+    _tried_at[0] = o.get("at"); err = open_chat(); msg = err or "Laptop pe Claude ki chat khul gayi, prompt likha hai: Enter dabao"
+    write(RUN, {"chat": o.get("at"), "ok": not err, "told": o.get("beat")}); write(ORDER, {**o, "note": msg}); push("fail" if err else "ask", msg); return True
 
 def pending():
     done, now = read(ANS, {}), time.time()
