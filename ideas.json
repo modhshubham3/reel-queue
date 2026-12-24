@@ -1,5 +1,5 @@
 {
- "at": "2026-12-23",
+ "at": "2026-12-24",
  "ideas": [
   {
    "id": "law-35-2",
@@ -179,6 +179,34 @@
    "why": "Sirf-news (2c rule 4), koi chaunkane wala rule/number nahi",
    "sources": [
     "https://telanganatoday.com/india-beat-sri-lanka-by-five-wickets"
+   ]
+  },
+  {
+   "id": "robinson-no1",
+   "ch": "cricket",
+   "kind": "story",
+   "title": "Chhodne wale the, ab duniya ke No.1 Test bowler",
+   "hook": "He almost quit cricket. Now he's world No.1.",
+   "score": 7,
+   "status": "check",
+   "date": "2026-12-26",
+   "why": "Taaza (23 Dec), par abhi sirf 1 source (Sky Sports); ICC ranking page se pakka karna hai",
+   "sources": [
+    "https://www.skysports.com/cricket/news/13627075/ollie-robinson-nearly-quit-cricket-after-being-frozen-out-from-england-but-admits-becoming-top-ranked-bowler-is-surreal"
+   ]
+  },
+  {
+   "id": "cuttack-93",
+   "ch": "cricket",
+   "kind": "record",
+   "title": "Cuttack 2017: India ki batting first sabse badi T20I jeet (93 run)",
+   "hook": "93 runs. India's biggest T20I win batting first. Same ground tonight.",
+   "score": 6,
+   "status": "check",
+   "date": "2026-12-24",
+   "why": "Aaj ka venue; record 1 source (Sportskeeda), aur 'abhi bhi sabse badi' 2026 tak pakka nahi",
+   "sources": [
+    "https://sportskeeda.com/cricket/india-vs-sri-lanka-2017-2nd-t20i-india-probable-xi-indore"
    ]
   }
  ]

@@ -1,7 +1,17 @@
 {
- "at": "2026-12-23",
- "note": "Cloud ne 23 Dec subah web search se likha; har khabar ka article link (2+ outlets mein mili)",
+ "at": "2026-12-24",
+ "note": "Cloud ne 24 Dec subah update kiya; har khabar ka article link",
  "items": [
+  {
+   "t": "Aaj raat India v Sri Lanka 2nd T20I, Barabati Stadium Cuttack, 7 PM IST; India series mein 1-0 aage",
+   "src": "https://cricketaddictor.com/cricket-news/india-national-vs-sri-lanka-national-match-preview-51267/",
+   "idea": "Cuttack ka record ya ek rule, sirf preview nahi"
+  },
+  {
+   "t": "Ollie Robinson ICC Test bowling rankings mein No.1; kaha 2 saal bahar rehne par cricket chhodne wale the",
+   "src": "https://www.skysports.com/cricket/news/13627075/ollie-robinson-nearly-quit-cricket-after-being-frozen-out-from-england-but-admits-becoming-top-ranked-bowler-is-surreal",
+   "idea": "Chhodne wale the, ab No.1: comeback card"
+  },
   {
    "t": "India ne 1st T20I mein Sri Lanka ko 5 wicket se haraya (Rajkot, 22 Dec), 21 ball baaki",
    "src": "https://telanganatoday.com/india-beat-sri-lanka-by-five-wickets",
@@ -31,16 +41,6 @@
    "t": "England ne Wanderers Test 218 run se jeeta (20 Dec); Atkinson 4/51, Bavuma 81",
    "src": "https://www.aljazeera.com/sports/2026/12/20/england-south-africa-first-test-win-218-runs-gus-atkinson-ollie-robinson",
    "idea": "551 ka target: Test mein sabse bade chase kitne?"
-  },
-  {
-   "t": "SA v ENG 2nd Test Centurion mein 26-30 Dec (Boxing Day)",
-   "src": "https://www.icc-cricket.com/tournaments/world-test-championship/news/england-breach-south-africa-resistance-to-win-wanderers-test",
-   "idea": "Boxing Day Test kyun kehte hain"
-  },
-  {
-   "t": "KKR ne Ben Stokes ko 14 crore mein liya; captain abhi tay nahi (ten Doeschate: 'option')",
-   "src": "https://theprint.in/sport/stokes-definitely-a-captaincy-option-for-kkr-committed-to-whole-of-ipl/3128304/",
-   "idea": "Overseas captain IPL mein kitne jeete"
   }
  ]
 }
