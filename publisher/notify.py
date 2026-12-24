@@ -1,5 +1,5 @@
 """Studio ke phone notifications (standard Web Push, free). Keys aur subscription sirf is laptop pe (vapid.json, push_subs.json)."""
-import base64, json, re, secrets, subprocess, sys, time
+import base64, json, os, re, secrets, shutil, subprocess, sys, time
 from pathlib import Path
 from urllib.parse import urlparse
 from ask import ASKS, ANS, NOTES, ORDER, read, write
@@ -67,7 +67,7 @@ def command(cmd):
     elif a[0] == "order" and len(a) >= 2:
         o = read(ORDER, {})
         if a[1] == "stop": write(ORDER, {**o, "on": False})
-        elif a[1] == "start" and len(a) == 3:
+        elif a[1] == "start" and len(a) == 3 and not (o.get("on") and time.time() - o.get("beat", 0) < 5400):   # chalte kaam pe dobara tap = kuch nahi
             n = min(50, max(1, int(a[2])))
             keep = o.get("done", 0) if o.get("n") == n and o.get("done", 0) < n else 0      # roka hua wapas shuru = wahin se
             write(ORDER, {"n": n, "done": keep, "on": True, "at": int(time.time()), "beat": 0})
@@ -82,6 +82,78 @@ def command(cmd):
         for c in cats(): push(c, "Ye test hai: " + TITLE[c])
     else: return False
     return True
+
+# ---------------------------------------------------------------- Studio ka order aate hi laptop Claude ko khud chalu karo
+RUN, RUNLOG = HERE / "order_run.json", HERE / "order_run.log"
+_proc = [None]
+
+def claude_exe():
+    h, ap, la = Path.home(), Path(os.environ.get("APPDATA") or "/nonexistent"), Path(os.environ.get("LOCALAPPDATA") or "/nonexistent")
+    w = shutil.which("claude")
+    c = [Path(w)] if w and "windowsapps" not in w.lower() else []          # WindowsApps wala Claude.exe = Desktop app, CLI nahi
+    c += [h / ".local/bin/claude.exe", ap / "npm/claude.cmd"]
+    for pat in (ap.glob("Claude/claude-code/*/claude.exe"), la.glob("Packages/Claude_*/LocalCache/Roaming/Claude/claude-code/*/claude.exe")):
+        c += sorted(pat, key=lambda p: p.stat().st_mtime, reverse=True)
+    return next((str(p) for p in c if p.is_file()), None)
+
+def kahani_dir():
+    roots = [*list(HERE.parents)[:4], Path.home() / "Downloads", Path.home() / "Desktop", Path.home() / "Documents", Path.home()]
+    f = [d for r in roots for d in [r, *r.glob("kahani-reels*")] if (d / "plans").is_dir() and (d / "toon" / "cricket-stories").is_dir()]
+    return max(f, key=lambda d: ((d / ".git").exists(), d.stat().st_mtime), default=None)
+
+def child_env():
+    """bot ke token/keys Claude ko nahi milte; API key bhi nahi, taaki kaam subscription pe chale, alag bill na bane"""
+    drop = {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "BOT_TOKEN", "CHAT_ID"}
+    try: drop |= {l.split("=", 1)[0].strip().upper() for l in (HERE / "bot.env").read_text(encoding="utf-8").splitlines() if "=" in l and not l.strip().startswith("#")}
+    except Exception: pass
+    return {**{k: v for k, v in os.environ.items() if k.upper() not in drop}, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "5400000"}
+
+def _why(txt):
+    if re.search(r"not logged in|login expired|/login|invalid authentication|oauth", txt, re.I): return "Laptop pe Claude ka ek baar login chahiye"
+    if re.search(r"hit your .*limit|usage limit", txt, re.I): return "Claude ki limit khatam, limit wapas aate hi khud shuru hoga"
+    return "Laptop Claude ruk gaya, wajah order_run.log mein"
+
+def run_order():
+    """har ~20 sec. Order chalu ho to Claude ko background mein chalao; ruke to 1 ghante baad wahin se. -> True agar Studio ko batana hai"""
+    o, r, now = read(ORDER, {}), read(RUN, {}), time.time()
+    def stop(msg, **kw):
+        write(ORDER, {**read(ORDER, {}), "beat": 0, "note": msg}); write(RUN, {**r, "end": int(now), **kw})
+        if r.get("said") != msg: push("fail", msg); write(RUN, {**read(RUN, {}), "said": msg})
+        return True
+    p = _proc[0]
+    if p:
+        if p.poll() is None:
+            if now - o.get("beat", 0) > 900: write(ORDER, {**o, "beat": int(now)})
+            return False
+        _proc[0] = None
+        txt = RUNLOG.read_text(encoding="utf-8", errors="replace")[-3000:] if RUNLOG.exists() else ""
+        quick = now - r.get("at", now) < 180
+        if p.returncode or quick: return stop(_why(txt), fails=r.get("fails", 0) + 1 if quick and "limit khatam" not in _why(txt) else 0)
+        write(ORDER, {**o, "beat": 0}); write(RUN, {**r, "end": int(now), "fails": 0}); return True
+    if not o.get("on") or o.get("done", 0) >= o.get("n", 0): return False
+    new = o.get("at", 0) > r.get("order", 0)
+    if new: r = {"order": o["at"], "fails": 0, "day": r.get("day"), "runs": r.get("runs", 0)}
+    if now - o.get("beat", 0) < 5400: return False                                    # koi aur run chal raha hai
+    if not new and (r.get("fails", 0) >= 3 or now - r.get("end", r.get("at", 0)) < 3600): return False
+    day = time.strftime("%Y-%m-%d"); runs = r.get("runs", 0) if r.get("day") == day else 0
+    if runs >= 10: return False
+    exe, repo = claude_exe(), kahani_dir()
+    if not exe: return stop("Laptop pe Claude Code (command wala) nahi mila", fails=3)
+    if not repo: return stop("Laptop pe kahani-reels folder nahi mila", fails=3)
+    prompt = (f"git pull karo (yahan aur reel-queue mein). Phir plans/WORK_ORDER.md poora follow karo. Ye Studio se owner ka order hai: n={o['n']}, ab tak bani={o.get('done', 0)}. "
+              f"Order tumhare naam claim ho chuka hai, `ask.py --order` mat chalao. ask.py yahan hai: \"{HERE / 'ask.py'}\" (Python: \"{sys.executable}\"). "
+              "Har 30 min mein --progress se batao kya chal raha hai. Owner laptop par nahi hai: har sawaal ask.py se, background mein chala ke jawab ka intezaar karo. "
+              "bot.env, tokens/, client_secret.json ya koi key mat padhna.")
+    cmd = [exe, "-p", "--model", "opus", "--effort", "high", "--permission-mode", "auto", "--name", "Studio order",
+           "--disallowedTools", "Read(**/bot.env)", "Read(**/client_secret.json)", "Read(**/tokens/**)"]
+    try:
+        with open(RUNLOG, "w", encoding="utf-8") as f:
+            p = subprocess.Popen(cmd, cwd=str(repo), env=child_env(), stdin=subprocess.PIPE, stdout=f, stderr=subprocess.STDOUT, creationflags=0x08000200 if os.name == "nt" else 0)
+        p.stdin.write(prompt.encode("utf-8")); p.stdin.close()
+    except Exception as e: return stop("Claude chalu nahi hua: " + str(e)[:80], fails=3)
+    _proc[0] = p
+    write(ORDER, {**o, "beat": int(now), "note": "Laptop Claude ne kaam shuru kiya"}); write(RUN, {**r, "at": int(now), "end": 0, "day": day, "runs": runs + 1, "said": ""})
+    push("report", "Laptop Claude ne kaam shuru kiya"); return True
 
 def pending():
     done, now = read(ANS, {}), time.time()
@@ -119,4 +191,7 @@ def watch(reviews, outlog, bad, stats):
     for n in read(NOTES, []):
         if n["id"] not in seen: st.setdefault("note", []).append(n["id"]); urgent = True; push(n["cat"] if n["cat"] in CATS else "report", n["text"])
     for k in ("ask", "note"): st[k] = st.get(k, [])[-60:]
-    write(STATE, st); return urgent
+    write(STATE, st)
+    try: urgent = run_order() or urgent
+    except Exception as e: print(f"order run: {str(e)[:120]}")
+    return urgent
