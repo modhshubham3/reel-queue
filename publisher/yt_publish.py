@@ -61,11 +61,12 @@ def only_tags(d):
     import re
     return not re.sub(r"#\w+", "", d or "").strip()
 
-def fix_empty_desc(cap=25):
+def fix_empty_desc(cap=25, only=None):
     """Ek baar: Inbox ki jo videos sirf hashtags wale description ke saath gayi, unpe queue.csv ka poora text lagao (50 quota/video, max `cap`)."""
     rows = list(csv.DictReader(open(HERE.parent / "week99" / "queue.csv", encoding="utf-8-sig"))); by = {}; n = 0
     for r in rows:
         rid = (r.get("id") or "").strip(); full = public_desc(r.get("description"))
+        if only and rid not in only: continue
         if done.get(rid) and not only_tags(full): by.setdefault(r["channel"].strip(), []).append((rid, done[rid], r, full))
     for ch, L in by.items():
         try: yt = service(ch)
@@ -75,7 +76,7 @@ def fix_empty_desc(cap=25):
             except Exception as e: print(f"fail {ch}: {str(e)[:100]}"); break
             for rid, vid, r, full in reversed(L[i:i + 50]):
                 sn = live.get(vid)
-                if not sn or not only_tags(sn.get("description")) or n >= cap: continue
+                if not sn or not (only or only_tags(sn.get("description"))) or n >= cap: continue
                 tags = [t.strip() for t in (r.get("tags") or "").split(",") if t.strip()]
                 body = {"title": sn["title"], "description": clean(with_hashtags(full, tags, r["title"]))[:5000], "categoryId": sn.get("categoryId", "22")}
                 if sn.get("tags"): body["tags"] = sn["tags"]
@@ -128,6 +129,7 @@ def new_slot(rid, ch, now):
 
 def main():
     if "--fix-review" in sys.argv: return fix_review_desc()
+    if "--redo-desc" in sys.argv: return fix_empty_desc(only=set(sys.argv[sys.argv.index("--redo-desc") + 1].split(",")))
     if "--fix-empty" in sys.argv: return fix_empty_desc()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv; only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None

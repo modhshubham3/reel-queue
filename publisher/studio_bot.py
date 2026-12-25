@@ -190,7 +190,7 @@ INBOX_N = "99"; INBOX_DIR = HERE.parent / f"week{INBOX_N}"
 def inbox_reg():
     if (INBOX_DIR / "queue.csv").exists(): WEEKS[INBOX_N] = ("📥 Inbox (cloud se)", str(INBOX_DIR / "queue.csv"))
 inbox_reg()
-inbox_lock = threading.Lock()
+inbox_lock = threading.Lock(); SYNCED = []
 def inbox_sync(manual=False):
     if not inbox_lock.acquire(blocking=False):
         if manual: send("Inbox pehle se check ho raha hai.")
@@ -230,6 +230,7 @@ def inbox_sync(manual=False):
             with open(INBOX_DIR / "queue.csv", "w", encoding="utf-8-sig", newline="") as fh:
                 w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(ok)
             inbox_reg()
+        SYNCED.append(1); del SYNCED[1:]
         if new or fail or manual:
             send("📥 Inbox: " + (f"{len(new)} nayi video cloud se laptop pe aa gayi ✅\n" + "\n".join(f"• {CH_LABEL.get(x['channel'].strip(), x['channel'])}: {clean_title(x)[:60]}" for x in new[:10]) + "\nApne slot pe YouTube + Insta pe khud chali jayengi." if new else f"kuch naya nahi ({len(ok)} video pehle se laptop pe).")
                  + ("\n\n⚠ " + "\n⚠ ".join(fail[:5]) if fail else ""),
@@ -400,10 +401,21 @@ def inbox_loop():
     while True:
         inbox_sync(); time.sleep(600)
 
+def desc_redo_run():
+    """yt_order.json 'desc_redo' {id: version}: live YouTube video ka description queue.csv ke naye text se badlo (har version ek baar, 50 quota)."""
+    st = jload(AUTOAT); dn = st.get("_redo", {}); up = jload(HERE / "uploaded.json")
+    todo = [i for i, v in (order_cfg().get("desc_redo") or {}).items() if dn.get(i, {}).get("v") != v and i in up and time.time() - dn.get(i, {}).get("t", 0) > 1800]
+    if not todo or not SYNCED or busy.locked(): return      # pehle Inbox ka naya text aa jaye
+    p = subprocess.run([sys.executable, str(HERE / "yt_publish.py"), "--redo-desc", ",".join(todo)], cwd=HERE, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+    fixed = {l[6:].strip() for l in p.stdout.splitlines() if l.startswith("FIXED ")}; want = order_cfg().get("desc_redo") or {}
+    st = jload(AUTOAT); st["_redo"] = {**dn, **{i: {"v": want[i] if i in fixed else None, "t": int(time.time())} for i in todo}}; AUTOAT.write_text(json.dumps(st), encoding="utf-8")
+    _tls.chat = CHAT
+    if fixed: send("✅ YouTube description badal diya: " + ", ".join(sorted(fixed)))
+
 def auto_at_loop():
     time.sleep(40)
     while True:      # har minute, download se alag: badi file aa rahi ho to bhi time pe post
-        try: auto_at_run()
+        try: auto_at_run(); desc_redo_run()
         except Exception as e: log(f"auto_at: {str(e)[:150]}")
         time.sleep(60)
 
@@ -416,7 +428,8 @@ IG_ASK = {   # first-comment questions; one is picked per video from its id, so 
     "gta": ["Pata tha games mein ye aise hota hai? Haan ya Nahi 👇", "Agla kaunsa game trick samjhaun? Comment karo 👇", "Save kar lo, dost ko bhejo jo games ka shauqeen ho 🎮", "Sabse ajeeb game bug jo tumne dekha? Likho 👇"]}
 IG_ASK_ID = {   # kahani wali videos jinpe channel ka aam sawaal ajeeb lagega
     "x-cricket-gabba-rap1": "Gabba wale din tum kahan the? Batao 👇",
-    "x-cricket-gabba-rap2": "Siraj ke liye ek line likho 👇"}
+    "x-cricket-gabba-rap2": "Siraj ke liye ek line likho 👇",
+    "x-cricket-gabba-film": "Sabse zyada goosebumps kahan aaye? Second likh do 👇"}
 IG_DROP_TAGS = {"#shorts", "#gta6"}       # #Shorts is a YouTube tag; #GTA6 would suggest an official GTA VI video (we say "not official" in the video)
 IGM = HERE / "ig_manual.json"; IGB = HERE / "ig_batch.json"
 
@@ -468,7 +481,7 @@ def ig_text(r):
     body = [x for x in paras if not x.startswith("#") and not re.match(r"(?i)(subscribe|follow|roz ek)", x)]
     last = paras[-1] if paras and paras[-1].startswith("#") else (r.get("title") or "")
     tags = [t for t in re.findall(r"#\w+", last) if t.lower() not in IG_DROP_TAGS][:4]
-    cap = "\n\n".join([clean_title(r)] + body + [IG_CTA.get(ch, "")] + ([" ".join(tags)] if tags else [])).strip()
+    cap = "\n\n".join([clean_title(r)] + body + ([] if re.search(r"(?i)follow karo", desc) else [IG_CTA.get(ch, "")]) + ([" ".join(tags)] if tags else [])).strip()
     asks = IG_ASK.get(ch) or IG_ASK["interview"]
     return cap[:2200], IG_ASK_ID.get(rid) or asks[zlib.crc32(rid.encode()) % len(asks)]
 
