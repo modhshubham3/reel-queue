@@ -5,7 +5,7 @@ Only talks OUT to Telegram (no ports to open) and only obeys the one chat in CHA
 EASY MODE: send /menu (or any message) and tap the buttons. Anything that uploads asks "Haan / Nahi" first (120 seconds).
 The old typed commands (/ytcheck /yt2upload /yt3upload /yt3 ID /igcheck /ig ID /update /confirm /cancel ...) still work.
 """
-import csv, difflib, html, json, os, re, subprocess, sys, threading, time, zlib
+import csv, difflib, html, io, json, os, re, subprocess, sys, threading, time, zlib
 from datetime import datetime
 from pathlib import Path
 import requests
@@ -202,7 +202,7 @@ def inbox_sync(manual=False):
             if manual: send("📥 Inbox khaali hai (cloud ne abhi koi video nahi bheji).")
             return
         r.raise_for_status()
-        txt = r.content.decode("utf-8-sig"); rd = csv.DictReader(txt.splitlines()); rows_ = list(rd); cols = rd.fieldnames or []
+        txt = r.content.decode("utf-8-sig"); rd = csv.DictReader(io.StringIO(txt, newline="")); rows_ = list(rd); cols = rd.fieldnames or []
         have = {(x.get("id") or "").strip() for x in qrows(INBOX_DIR / "queue.csv")}
         (INBOX_DIR / "videos").mkdir(parents=True, exist_ok=True); ok = []; new = []; fail = []
         for row in rows_:
@@ -225,7 +225,8 @@ def inbox_sync(manual=False):
                         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(cur + [row])
                     (INBOX_DIR / "queue.csv.tmp").replace(INBOX_DIR / "queue.csv"); inbox_reg()
             except Exception as e: fail.append(f"{rid}: {str(e)[:80]}")
-        if new or not (INBOX_DIR / "queue.csv").exists():
+        fresh = {x["id"].strip(): x.get("description") for x in ok}   # 25 Dec tak description ki lines jud ke khaali ho jaati thi: purani rows ka text bhi GitHub wala karo
+        if new or not (INBOX_DIR / "queue.csv").exists() or any(x["id"].strip() in fresh and (x.get("description") or "") != (fresh[x["id"].strip()] or "") for x in qrows(INBOX_DIR / "queue.csv")):
             with open(INBOX_DIR / "queue.csv", "w", encoding="utf-8-sig", newline="") as fh:
                 w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(ok)
             inbox_reg()
@@ -1931,6 +1932,26 @@ def review_desc_fix_once():
         if fixed: send("✅ YouTube description se andar ka 'REVIEW' note hata diya: " + ", ".join(fixed[:10]))
     except Exception as e: log(f"desc fix error: {str(e)[:120]}")
 
+def desc_full_once():
+    """Ek baar (25 Dec): jin videos ka YouTube description khaali (sirf hashtags) gaya, unpe poora text + credit lagao."""
+    st = jload(REPLIES) if REPLIES.exists() else {}
+    if st.get("desc_full"): return
+    time.sleep(100)
+    for _ in range(60):      # pehle Inbox ki list naye tareeke se padhi jaye
+        r = next((x for x in qrows(INBOX_DIR / "queue.csv") if x["id"].strip() == "x-cricket-gabba-rap1"), None)
+        if r and "\n" in (r.get("description") or "") and not busy.locked(): break
+        time.sleep(30)
+    else: return
+    try:
+        p = subprocess.run([sys.executable, str(HERE / "yt_publish.py"), "--fix-empty"], cwd=HERE, capture_output=True, text=True, timeout=900, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        fixed = [l[6:] for l in p.stdout.splitlines() if l.startswith("FIXED ")]; bad = [l for l in p.stdout.splitlines() if l.startswith("fail ")]
+        if "TOTAL" in p.stdout and not bad:
+            st = jload(REPLIES) if REPLIES.exists() else {}; st["desc_full"] = time.strftime("%Y-%m-%d"); REPLIES.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+        _tls.chat = CHAT
+        if fixed: send(f"✅ YouTube: {len(fixed)} video ka khaali description bhar diya (credit + sources):\n" + ", ".join(fixed[:15]))
+        if bad: send("⚠ Description theek karna baaki: " + bad[0][:150])
+    except Exception as e: log(f"desc full error: {str(e)[:120]}")
+
 def main():
     if not TOKEN or not CHAT: raise SystemExit("bot.env mein BOT_TOKEN aur CHAT_ID chahiye (bot.env.example dekho).")
     threading.Thread(target=autopilot, daemon=True).start()
@@ -1948,6 +1969,7 @@ def main():
     threading.Thread(target=replies_loop, daemon=True).start()
     threading.Thread(target=prompt_loop, daemon=True).start()
     threading.Thread(target=review_desc_fix_once, daemon=True).start()
+    threading.Thread(target=desc_full_once, daemon=True).start()
     log("studio bot chalu"); OFF = HERE / "tg_offset.txt"
     try: offset = int(OFF.read_text().strip())      # last handled update, so /update (which exits) is never replayed
     except Exception: offset = None

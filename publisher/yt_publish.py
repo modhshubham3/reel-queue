@@ -57,6 +57,32 @@ def fix_review_desc():
         except Exception as e: print(f"fail {rid}: {str(e)[:100]}")
     print(f"TOTAL {n}")
 
+def only_tags(d):
+    import re
+    return not re.sub(r"#\w+", "", d or "").strip()
+
+def fix_empty_desc(cap=25):
+    """Ek baar: Inbox ki jo videos sirf hashtags wale description ke saath gayi, unpe queue.csv ka poora text lagao (50 quota/video, max `cap`)."""
+    rows = list(csv.DictReader(open(HERE.parent / "week99" / "queue.csv", encoding="utf-8-sig"))); by = {}; n = 0
+    for r in rows:
+        rid = (r.get("id") or "").strip(); full = public_desc(r.get("description"))
+        if done.get(rid) and not only_tags(full): by.setdefault(r["channel"].strip(), []).append((rid, done[rid], r, full))
+    for ch, L in by.items():
+        try: yt = service(ch)
+        except (Exception, SystemExit) as e: print(f"fail {ch}: {str(e)[:100]}"); continue
+        for i in range(0, len(L), 50):
+            try: live = {x["id"]: x["snippet"] for x in yt.videos().list(part="snippet", id=",".join(v for _, v, _, _ in L[i:i + 50])).execute().get("items", [])}
+            except Exception as e: print(f"fail {ch}: {str(e)[:100]}"); break
+            for rid, vid, r, full in reversed(L[i:i + 50]):
+                sn = live.get(vid)
+                if not sn or not only_tags(sn.get("description")) or n >= cap: continue
+                tags = [t.strip() for t in (r.get("tags") or "").split(",") if t.strip()]
+                body = {"title": sn["title"], "description": clean(with_hashtags(full, tags, r["title"]))[:5000], "categoryId": sn.get("categoryId", "22")}
+                if sn.get("tags"): body["tags"] = sn["tags"]
+                try: yt.videos().update(part="snippet", body={"id": vid, "snippet": body}).execute(); n += 1; print(f"FIXED {rid}")
+                except Exception as e: print(f"fail {rid}: {str(e)[:100]}")
+    print(f"TOTAL {n}")
+
 def with_hashtags(desc, tags, title=""):
     """Put 3-5 hashtags on the last line of the description (YouTube shows the first 3 above the title). Max 15 allowed."""
     import re
@@ -102,6 +128,7 @@ def new_slot(rid, ch, now):
 
 def main():
     if "--fix-review" in sys.argv: return fix_review_desc()
+    if "--fix-empty" in sys.argv: return fix_empty_desc()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv; only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     if not args: raise SystemExit(__doc__)
