@@ -29,11 +29,9 @@
   "_why_hold": "16 Dec: owner ko format kamzor laga (scroll-stop nahi). Ye ids YouTube aur Insta dono pe nahi jayengi jab tak list se hataye nahi.",
   "_why_auto_at": "25 Dec: owner ne bola 'auto post karna hai sab' (Gabba rap). Time aane pe khud post, rokna ho to Studio mein Nahi.",
   "auto_at": {
-    "x-cricket-gabba-rap1": "2026-12-25 19:00",
-    "x-cricket-gabba-rap2": "2026-12-26 19:00",
+    "x-cricket-gabba-rap1": "2026-12-25 08:30",
+    "x-cricket-gabba-rap2": "2026-12-26 08:30",
     "x-cricket-gabba-film": "2027-01-19 18:00"
   },
-  "yt_only": [
-    "x-cricket-gabba-film"
-  ]
+  "yt_only": []
 }
