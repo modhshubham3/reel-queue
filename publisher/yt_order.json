@@ -34,8 +34,8 @@
     "x-cricket-gabba-film": "2027-01-19 18:00"
   },
   "yt_only": [],
-  "_why_desc_redo": "Live YouTube video ka description queue.csv wale naye text se badlo. id: koi bhi naya version naam (har version ek hi baar).",
+  "_why_desc_redo": "Live YouTube video ka description queue.csv ke naye text se badlo. id: naye text ka ek khaas tukda (wo aane tak bot rukta hai, phir ek baar karta hai).",
   "desc_redo": {
-    "x-cricket-gabba-rap1": "v2"
+    "x-cricket-gabba-rap1": "Gabba rap series, PART 1"
   }
 }

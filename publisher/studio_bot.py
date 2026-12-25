@@ -402,9 +402,10 @@ def inbox_loop():
         inbox_sync(); time.sleep(600)
 
 def desc_redo_run():
-    """yt_order.json 'desc_redo' {id: version}: live YouTube video ka description queue.csv ke naye text se badlo (har version ek baar, 50 quota)."""
+    """yt_order.json 'desc_redo' {id: naye text ka ek tukda}: wo tukda laptop ki list mein aate hi live YouTube description badlo (ek baar, 50 quota)."""
     st = jload(AUTOAT); dn = st.get("_redo", {}); up = jload(HERE / "uploaded.json")
-    todo = [i for i, v in (order_cfg().get("desc_redo") or {}).items() if dn.get(i, {}).get("v") != v and i in up and time.time() - dn.get(i, {}).get("t", 0) > 1800]
+    txt = {r["id"].strip(): r.get("description") or "" for r in qrows(INBOX_DIR / "queue.csv")}      # GitHub 5 min purani file de sakta hai: naya text sach mein aaya tabhi
+    todo = [i for i, v in (order_cfg().get("desc_redo") or {}).items() if v in txt.get(i, "") and dn.get(i, {}).get("v") != v and i in up and time.time() - dn.get(i, {}).get("t", 0) > 1800]
     if not todo or not SYNCED or busy.locked(): return      # pehle Inbox ka naya text aa jaye
     p = subprocess.run([sys.executable, str(HERE / "yt_publish.py"), "--redo-desc", ",".join(todo)], cwd=HERE, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
     fixed = {l[6:].strip() for l in p.stdout.splitlines() if l.startswith("FIXED ")}; want = order_cfg().get("desc_redo") or {}
