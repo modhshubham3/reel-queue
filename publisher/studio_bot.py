@@ -219,7 +219,11 @@ def inbox_sync(manual=False):
                     if tmp.stat().st_size < 50_000: tmp.unlink(); raise RuntimeError("file bahut chhoti, shayad adhuri")
                     tmp.replace(dest)
                 ok.append(row)
-                if rid not in have: new.append(row)
+                if rid not in have:
+                    new.append(row); cur = qrows(INBOX_DIR / "queue.csv")      # har video aate hi list mein: agli badi file ka intezaar nahi
+                    with open(INBOX_DIR / "queue.csv.tmp", "w", encoding="utf-8-sig", newline="") as fh:
+                        w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(cur + [row])
+                    (INBOX_DIR / "queue.csv.tmp").replace(INBOX_DIR / "queue.csv"); inbox_reg()
             except Exception as e: fail.append(f"{rid}: {str(e)[:80]}")
         if new or not (INBOX_DIR / "queue.csv").exists():
             with open(INBOX_DIR / "queue.csv", "w", encoding="utf-8-sig", newline="") as fh:
@@ -369,7 +373,7 @@ def auto_at_run():
     now = datetime.now().strftime("%Y-%m-%d %H:%M"); _tls.chat = CHAT
     for rid, when in sorted((order_cfg().get("auto_at") or {}).items(), key=lambda x: x[1]):
         rv = jload(REVIEW); st = jload(AUTOAT); t = st.get(rid, {"n": 0, "t": 0})
-        if when > now or rid in rv.get("no", []) or rid in order_cfg().get("hold", []) or t["n"] >= 5 or time.time() - t["t"] < 2400: continue
+        if when > now or rid in rv.get("no", []) or rid in order_cfg().get("hold", []) or t["n"] >= 5 or time.time() - t["t"] < 900: continue
         r = next((x for x in qrows(INBOX_DIR / "queue.csv") if x["id"].strip() == rid), None)
         if not r or not (INBOX_DIR / r["file"].strip()).exists(): continue
         ch = r["channel"].strip(); pub, man = ig_done_ids()
@@ -393,10 +397,14 @@ def auto_at_run():
 def inbox_loop():
     time.sleep(90)
     while True:
-        inbox_sync()
+        inbox_sync(); time.sleep(600)
+
+def auto_at_loop():
+    time.sleep(40)
+    while True:      # har minute, download se alag: badi file aa rahi ho to bhi time pe post
         try: auto_at_run()
         except Exception as e: log(f"auto_at: {str(e)[:150]}")
-        time.sleep(600)
+        time.sleep(60)
 
 # ---------------------------------------------------------------- Instagram MANUAL flow: pick channel + count -> video + caption + first comment -> you post -> tap Done
 IG_CTA = {"cricket": "One cricket rule a day 🏏 Follow @beyondtheboundary15", "interview": "Follow @interview.chai for C# and SQL explained simply ☕", "kahani": "Roz ek nayi kahani 🌙 Follow @kahaniyon.wali.raat"}   # gta: koi Instagram account nahi hai, isliye CTA nahi
@@ -1936,6 +1944,7 @@ def main():
     threading.Thread(target=autoyt_loop, daemon=True).start()
     threading.Thread(target=igapi_loop, daemon=True).start()
     threading.Thread(target=inbox_loop, daemon=True).start()
+    threading.Thread(target=auto_at_loop, daemon=True).start()
     threading.Thread(target=replies_loop, daemon=True).start()
     threading.Thread(target=prompt_loop, daemon=True).start()
     threading.Thread(target=review_desc_fix_once, daemon=True).start()
