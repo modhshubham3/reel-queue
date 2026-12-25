@@ -374,6 +374,9 @@ IG_ASK = {   # first-comment questions; one is picked per video from its id, so 
     "interview": ["Ye answer interview mein bolne se pehle pata tha? 1 likho agar haan, 2 agar nahi 👇", "Is topic ka agla video kaunsa chahiye? Comment mein likho 👇", "Save kar lo, interview se pehle ek baar dekh lena 📌", "Tumhare interview mein ye kabhi pucha gaya? Batao 👇"],
     "kahani": ["Is kahani se tumne kya seekha? Ek line mein comment karo 👇", "Ye kahani tumhe kisne sunayi thi? Dada, dadi, nana ya nani? 👇", "Agli kahani kaunsi chahiye? Naam likho 👇", "Kisi apne ko ye kahani bhejo jise sunna pasand ho 🌙"],
     "gta": ["Pata tha games mein ye aise hota hai? Haan ya Nahi 👇", "Agla kaunsa game trick samjhaun? Comment karo 👇", "Save kar lo, dost ko bhejo jo games ka shauqeen ho 🎮", "Sabse ajeeb game bug jo tumne dekha? Likho 👇"]}
+IG_ASK_ID = {   # kahani wali videos jinpe channel ka aam sawaal ajeeb lagega
+    "x-cricket-gabba-rap1": "Gabba wale din tum kahan the? Batao 👇",
+    "x-cricket-gabba-rap2": "Siraj ke liye ek line likho 👇"}
 IG_DROP_TAGS = {"#shorts", "#gta6"}       # #Shorts is a YouTube tag; #GTA6 would suggest an official GTA VI video (we say "not official" in the video)
 IGM = HERE / "ig_manual.json"; IGB = HERE / "ig_batch.json"
 
@@ -426,7 +429,7 @@ def ig_text(r):
     tags = [t for t in re.findall(r"#\w+", last) if t.lower() not in IG_DROP_TAGS][:4]
     cap = "\n\n".join([clean_title(r)] + body + [IG_CTA.get(ch, "")] + ([" ".join(tags)] if tags else [])).strip()
     asks = IG_ASK.get(ch) or IG_ASK["interview"]
-    return cap[:2200], asks[zlib.crc32(rid.encode()) % len(asks)]
+    return cap[:2200], IG_ASK_ID.get(rid) or asks[zlib.crc32(rid.encode()) % len(asks)]
 
 def ig_mark(ids, on=True):
     d = jload(IGM)
