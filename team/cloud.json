@@ -21,8 +21,8 @@
  "log": [
   {
    "at": "2026-12-25",
-   "title": "Cricket rap ke 2 chhote cut Inbox mein",
-   "note": "x-cricket-gabba-rap1 aur rap2, review pe ruke hue. Owner ka Haan baaki."
+   "title": "Cricket rap: tareekh pe auto-post",
+   "note": "yt_order.json mein auto_at (id: time) aur yt_only. rap1 25 Dec, rap2 26 Dec, film 19 Jan. Bot khud daalega. 'Abhi post' ab Insta pe wahi video bhejta hai."
   },
   {
    "at": "2026-12-25 02:00",

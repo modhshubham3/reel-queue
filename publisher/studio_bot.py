@@ -315,7 +315,7 @@ def inbox_list():
     igp = set((igapi_state().get("pending") or {}).keys())
     for r in qrows(INBOX_DIR / "queue.csv"):
         rid = r["id"].strip(); ch = r["channel"].strip()
-        out.append({"id": rid, "ch": ch, "title": clean_title(r)[:90], "file": r["file"].strip(), "yt": rid in y, "ig": rid in igd, "ig_wait": rid in igp and rid not in igd, "ig_need": ch in CH_HANDLE,
+        out.append({"id": rid, "ch": ch, "title": clean_title(r)[:90], "file": r["file"].strip(), "yt": rid in y, "ig": rid in igd, "ig_wait": rid in igp and rid not in igd, "ig_need": ch in CH_HANDLE and rid not in yt_only(),
                     "held": rid in hold, "pr": (r.get("priority") or "").strip().lower(), "here": (INBOX_DIR / r["file"].strip()).exists(), "ok": rid in rv.get("yes", []), "no": rid in rv.get("no", []),
                     "why": re.sub(r"^REVIEW(\[\w+\])?:\s*", "", ((r.get("description") or "").strip().splitlines() or [""])[0])[:120] if (r.get("priority") or "").strip().lower() == "review" else ""})
     return out[-120:]
@@ -326,7 +326,7 @@ def prio_rows():
     for r in qrows(INBOX_DIR / "queue.csv"):
         if (r.get("priority") or "").strip().lower() != "yes" and r["id"].strip() not in set(jload(POSTNOW).get("ids", [])): continue
         if r["id"].strip() in hold: continue
-        rid = r["id"].strip(); yt_left = rid not in y; ig_left = rid not in igd and r["channel"].strip() in CH_HANDLE
+        rid = r["id"].strip(); yt_left = rid not in y; ig_left = rid not in igd and r["channel"].strip() in CH_HANDLE and rid not in yt_only()
         if (yt_left or ig_left) and (INBOX_DIR / r["file"].strip()).exists(): out.append((r, yt_left, ig_left))
     return out
 
@@ -362,10 +362,41 @@ def priority_now():
             finally: JOB.clear(); busy.release(); FORCE_DATA.set()
     threading.Thread(target=work, daemon=True).start()
 
+AUTOAT = HERE / "auto_at.json"   # {id: {"n": kitni baar try, "t": aakhri try}}
+def auto_at_run():
+    """yt_order.json 'auto_at' {id: "YYYY-MM-DD HH:MM"}: owner ne in videos ka auto-post pehle hi Haan kiya hai (25 Dec). Time aate hi YouTube + Insta pe khud jati hain.
+    Laptop band tha to chalu hote hi. Studio mein ❌ Nahi dabaya to kabhi nahi. Ek baar mein ek video. 'yt_only' wali Insta pe nahi jati."""
+    now = datetime.now().strftime("%Y-%m-%d %H:%M"); _tls.chat = CHAT
+    for rid, when in sorted((order_cfg().get("auto_at") or {}).items(), key=lambda x: x[1]):
+        rv = jload(REVIEW); st = jload(AUTOAT); t = st.get(rid, {"n": 0, "t": 0})
+        if when > now or rid in rv.get("no", []) or rid in order_cfg().get("hold", []) or t["n"] >= 5 or time.time() - t["t"] < 2400: continue
+        r = next((x for x in qrows(INBOX_DIR / "queue.csv") if x["id"].strip() == rid), None)
+        if not r or not (INBOX_DIR / r["file"].strip()).exists(): continue
+        ch = r["channel"].strip(); pub, man = ig_done_ids()
+        yl = autoyt_on() and rid not in jload(HERE / "uploaded.json")
+        il = igapi_on() and ch in CH_HANDLE and rid not in yt_only() and rid not in pub | man and rid not in (igapi_state().get("pending") or {})
+        if not yl and not il: continue
+        if busy.locked(): return      # doosra kaam chal raha hai: 10 min baad
+        st[rid] = {"n": t["n"] + 1, "t": int(time.time())}; AUTOAT.write_text(json.dumps(st), encoding="utf-8")
+        if rid not in rv.get("yes", []): rv.setdefault("yes", []).append(rid); REVIEW.write_text(json.dumps(rv), encoding="utf-8")
+        send(f"⏰ Auto-post ka time ({when}): {clean_title(r)[:70]}")
+        if yl:
+            q = INBOX_DIR / "auto_at.csv"
+            with open(q, "w", encoding="utf-8-sig", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(r.keys()), extrasaction="ignore"); w.writeheader(); w.writerow(r)
+            autoyt_once(manual=True, per=1, only=ch, qs=[str(q)], daily=99)
+        if il and busy.acquire(timeout=600):
+            try: ig_go(rid)
+            finally: busy.release()
+        FORCE_DATA.set(); return
+
 def inbox_loop():
     time.sleep(90)
     while True:
-        inbox_sync(); time.sleep(600)
+        inbox_sync()
+        try: auto_at_run()
+        except Exception as e: log(f"auto_at: {str(e)[:150]}")
+        time.sleep(600)
 
 # ---------------------------------------------------------------- Instagram MANUAL flow: pick channel + count -> video + caption + first comment -> you post -> tap Done
 IG_CTA = {"cricket": "One cricket rule a day 🏏 Follow @beyondtheboundary15", "interview": "Follow @interview.chai for C# and SQL explained simply ☕", "kahani": "Roz ek nayi kahani 🌙 Follow @kahaniyon.wali.raat"}   # gta: koi Instagram account nahi hai, isliye CTA nahi
@@ -400,6 +431,7 @@ def ig_skip():
     d = jload(IGSKIP); return set(d.get("weeks", ["6"]))
 
 def order_cfg(): return jload(HERE / "yt_order.json")
+def yt_only(): return set(order_cfg().get("yt_only", []))   # lambi film: sirf YouTube, Insta kabhi nahi
 def inbox_only(): return set(order_cfg().get("inbox_only", []))   # in channels ki purani line ruki: sirf Inbox (week 99) ki videos jati hain
 def slot_ok(kind, ch, hm):
     """yt_order.json 'yt_slots_only'/'ig_slots_only': kuch channels sirf apne slot pe (din mein 1). hm = 'HH:MM'"""
@@ -411,8 +443,8 @@ def ig_pending(ch=None):
     yt = set(jload(HERE / "uploaded.json")); pub, man = ig_done_ids(); skip = pub | man; sw = ig_skip()
     rows = [r for r in all_rows() if (r["id"].strip() in yt or r["_path"].exists()) and r["id"].strip() not in skip and r["_week"] not in sw and (not ch or r["channel"].strip() == ch)]
     io = inbox_only(); rows = [r for r in rows if r["channel"].strip() not in io or r["_week"] == INBOX_N]
-    hold = held_ids(); rows = [r for r in rows if r["id"].strip() not in hold]   # yt_order.json hold + review (owner ka ✅ baaki) + ❌
-    return sorted(rows, key=lambda r: ((r.get("priority") or "").strip().lower() != "yes", r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
+    hold = held_ids() | yt_only(); pn = set(jload(POSTNOW).get("ids", [])); rows = [r for r in rows if r["id"].strip() not in hold]   # yt_order.json hold + review (owner ka ✅ baaki) + ❌
+    return sorted(rows, key=lambda r: (r["id"].strip() not in pn, (r.get("priority") or "").strip().lower() != "yes", r["_week"] != INBOX_N, int(r["_week"]), (r.get("publish_at") or "").strip().replace("T", " "), r["id"].strip()))   # Inbox (cloud wali nayi) sabse pehle
 
 def clean_title(r): return re.sub(r"\s*#\w+", "", r.get("title") or "").strip()
 
