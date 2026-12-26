@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25",
+ "at": "2026-12-26",
  "ideas": [
   {
    "id": "law-35-2",
@@ -117,9 +117,9 @@
    "title": "Australia mein NZ ki 15 saal baad Test jeet",
    "hook": "15 years. Only 4 wins ever. Then Adelaide.",
    "score": 7,
-   "status": "approved",
+   "status": "made",
    "date": "2026-12-25",
-   "why": "Taaza record (21 Dec), 2 source. Par Indian fans ko kam chhoota hai (3 mein 1), isliye 7 = review",
+   "why": "Pehle se bana: a-cricket-nz-adelaide (22 Dec, post ho chuka). Note: \"7 for 50 after tea\" galat tha, sahi 7 for 85",
    "sources": [
     "https://www.aljazeera.com/sports/2026/12/21/new-zealand-australia-second-test-adelaide-fisher-ravindra-rae-cricket",
     "https://www.cricinfo.com/series/new-zealand-in-australia-2026-27-1528680/australia-vs-new-zealand-2nd-test-1528712/match-report"
@@ -160,11 +160,12 @@
    "title": "Jode hue (laminated) bat ab legal?",
    "hook": "Laminated bats are now LEGAL?",
    "score": 8,
-   "status": "check",
-   "date": "2027-01-01",
-   "why": "Research list #9 (Law 5.8, Type D); kis level pe allowed, ye lords.org se pakka karna hai; 25 Dec: lords.org page script se nahi khula, abhi bhi check",
+   "status": "approved",
+   "date": "2026-12-26",
+   "why": "lords.org 2026 changes PDF: Type D laminated (max 3 lakdi ke tukde), lower levels, board tay karta hai",
    "sources": [
-    "https://www.lords.org/lords/news-stories/mcc-announces-new-edition-of-laws-from-1-october-2026"
+    "https://www.lords.org/getmedia/5ff72819-c9ef-448c-87e3-b051408e1803/Changes-to-Laws-for-2026-edition-explained_2.pdf",
+    "https://www.gbnews.com/sport/cricket/cricket-laws-changed-illegal-bat-reintroduced"
    ]
   },
   {
