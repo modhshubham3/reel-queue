@@ -24,9 +24,27 @@
   "hold": [
     "a-kahani-kuldhara",
     "a-kahani-lonar",
-    "a-kahani-kodinhi"
+    "a-kahani-kodinhi",
+    "a-kahani-manjhi",
+    "a-kahani-roopkund",
+    "b-k-silkyara",
+    "b-k-payeng",
+    "c-k-lijjat",
+    "c-k-arunima",
+    "a-kahani-20261219",
+    "a-kahani-howto",
+    "a-kahani-toon-thimmakka",
+    "a-kahani-20261221",
+    "a-kahani-toon-payeng",
+    "a-kahani-toon-bakri",
+    "a-kahani-toon-kalam",
+    "a-kahani-toon-sattu",
+    "a-kahani-toon-sindhutai",
+    "a-kahani-toon-norphel",
+    "a-kahani-toon-lionmakers"
   ],
   "_why_hold": "16 Dec: owner ko format kamzor laga (scroll-stop nahi). Ye ids YouTube aur Insta dono pe nahi jayengi jab tak list se hataye nahi.",
+  "_why_hold_kahani": "28 Dec: owner ne Kahani ki baaki reels pause karne ko bola (naya 'roz ki cheez' format test: Maggi, Parle-G). Wapas chalu: 28 Dec se pehle ki kahani ids hold se hatao.",
   "_why_auto_at": "25 Dec: owner ne bola 'auto post karna hai sab' (Gabba rap). Time aane pe khud post, rokna ho to Studio mein Nahi.",
   "auto_at": {
     "x-cricket-gabba-rap1": "2026-12-25 08:30",
