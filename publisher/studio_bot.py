@@ -413,10 +413,22 @@ def desc_redo_run():
     _tls.chat = CHAT
     if fixed: send("✅ YouTube description badal diya: " + ", ".join(sorted(fixed)))
 
+def ig_redo_run():
+    """yt_order.json 'ig_redo' {id: version}: owner ne Insta se reel delete ki, wahi reel naye cover ke saath dobara (har version ek baar). Purani abhi bhi Insta pe ho to HQ 'pehle se hai' bolke chhod deta hai: double post nahi."""
+    st = jload(AUTOAT); dn = st.get("_igredo", {})
+    for rid, v in (order_cfg().get("ig_redo") or {}).items():
+        if dn.get(rid) == v or not igapi_on() or rid in (igapi_state().get("pending") or {}): continue
+        if not busy.acquire(blocking=False): return
+        try:
+            st = jload(AUTOAT); st["_igredo"] = {**dn, rid: v}; AUTOAT.write_text(json.dumps(st), encoding="utf-8")
+            ig_mark([rid], on=False); ig_go(rid)
+        finally: busy.release()
+        return
+
 def auto_at_loop():
     time.sleep(40)
     while True:      # har minute, download se alag: badi file aa rahi ho to bhi time pe post
-        try: auto_at_run(); desc_redo_run()
+        try: auto_at_run(); desc_redo_run(); ig_redo_run()
         except Exception as e: log(f"auto_at: {str(e)[:150]}")
         time.sleep(60)
 
@@ -1318,7 +1330,7 @@ def igapi_post_one(ch, r):
     """one row -> Instagram. -> (state, text). state: posted | skipped | pending | error"""
     rid = r["id"].strip(); cap, com = ig_text(r); handle = CH_HANDLE[ch]
     url = igapi_upload(r["_path"])
-    try: j = hq_ig({"action": "publish", "handle": handle, "channel": ch, "video_url": url, "caption": cap, "comment": com}, timeout=120)
+    try: j = hq_ig({"action": "publish", "id": rid, "handle": handle, "channel": ch, "video_url": url, "caption": cap, "comment": com}, timeout=120)
     except Exception:
         try: hq_ig({"action": "discard", "video_url": url}, timeout=30)
         except Exception: pass
