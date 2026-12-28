@@ -1,123 +1,128 @@
 {
-  "who": "Cloud Claude",
-  "skills": [
-    {
-      "name": "motion-director",
-      "use": "Har animation aur video ka shot plan"
-    },
-    {
-      "name": "Instagram pack (23)",
-      "use": "Caption, reel script, hook, audit, profile"
-    },
-    {
-      "name": "YouTube pack (11)",
-      "use": "Title, script, retention, SEO, viral research"
-    },
-    {
-      "name": "Comic characters kit",
-      "use": "kahani-reels/toon/comic/README.md: insaan wali kahani ki drawings"
-    }
-  ],
-  "log": [
-    {
-      "at": "2026-12-28 08:26",
-      "title": "Gabba film realistic",
-      "note": "4 minute ki film nayi drawings ke saath inbox mein, 19 January 6 baje ke liye"
-    },
-    {
-      "at": "2026-12-28 08:18",
-      "title": "Gabba Part 2 realistic",
-      "note": "Nayi drawings + naya cover; purani reel delete hote hi laptop nayi khud daalega"
-    },
-    {
-      "at": "2026-12-28 07:52",
-      "title": "Reels ke apne cover",
-      "note": "Gabba series ke cover, highlight icon, Insta post ke saath cover khud lagta hai"
-    },
-    {
-      "at": "2026-12-27",
-      "title": "Roz ka plan (planner run)",
-      "note": "TODAY.md 27 Dec: laminated bat dobara (26 ko bana nahi)"
-    },
-    {
-      "at": "2026-12-26",
-      "title": "Roz ka plan (planner run)",
-      "note": "TODAY.md 26 Dec: laminated bat (Law 5.8)"
-    },
-    {
-      "at": "2026-12-25",
-      "title": "Roz ka plan (planner run)",
-      "note": "TODAY.md 25 Dec: NZ Adelaide record; 3 ideas made mark"
-    },
-    {
-      "at": "2026-12-25",
-      "title": "Cricket rap: tareekh pe auto-post",
-      "note": "yt_order.json mein auto_at (id: time) aur yt_only. rap1 25 Dec, rap2 26 Dec, film 19 Jan. Bot khud daalega. 'Abhi post' ab Insta pe wahi video bhejta hai."
-    },
-    {
-      "at": "2026-12-25 02:00",
-      "title": "Apne comic characters ka kit",
-      "note": "kahani-reels/toon/comic: kisi bhi pose ki comic drawing, zero credit. Cricket rap film ab poore 4 minute ki."
-    },
-    {
-      "at": "2026-12-25 01:20",
-      "title": "Cricket rap film ka comic look taiyar",
-      "note": "kahani-reels/toon/rap-gabba: image parat, number khiladi ke peeche, gaane pe cut. 40 sec sample bana."
-    },
-    {
-      "at": "2026-12-24",
-      "title": "Roz ka plan (planner run)",
-      "note": "world.json 8 khabrein, 2 naye ideas, TODAY.md 24 Dec (Law 35.2) rakha"
-    },
-    {
-      "at": "2026-12-24 07:05",
-      "title": "Studio ka order seedha Claude Desktop ki chat mein",
-      "note": "Bot nayi chat kholta hai, prompt likha hua. Naya kaam plan: pehle 3 pilot."
-    },
-    {
-      "at": "2026-12-24",
-      "title": "Studio se kaam bhejna + video jaanch ka paimana",
-      "note": "Team tab mein button; niyam kahani-reels/plans/WORK_ORDER.md"
-    },
-    {
-      "at": "2026-12-24",
-      "title": "Har video mein music + sound effects",
-      "note": "tools/sfx_mix.py ab dono lagata hai"
-    },
-    {
-      "at": "2026-12-23",
-      "title": "Reference reels ki study",
-      "note": "Dhaancha aur draft kahani-reels/plans/REEL_STUDY.md mein"
-    },
-    {
-      "at": "2026-12-23",
-      "title": "Studio: Inbox jaldi chhaanto screen",
-      "note": "Ek-ek video, Haan / Nahi, ek saath bhejo"
-    },
-    {
-      "at": "2026-12-23",
-      "title": "Roz ka plan (planner run)",
-      "note": "world.json 8 khabrein, ideas.json update, TODAY.md 24 Dec (Law 35.2)"
-    },
-    {
-      "at": "2026-12-23",
-      "title": "Studio: laptop ke sawaal aur phone notification",
-      "note": "ask.py, 6 type ke notification"
-    },
-    {
-      "at": "2026-12-23",
-      "title": "Studio: Team page aur Report tab",
-      "note": "Meri videos ka analysis, duniya ka trending, dono Claude ka kaam"
-    },
-    {
-      "at": "2026-12-23",
-      "title": "Roz ka loop",
-      "note": "Cloud plan likhta hai, laptop banata aur report deta hai"
-    },
-    {
-      "at": "2026-12-22",
-      "title": "Studio naya design, Ideas list, AI label har Insta post pe",
-      "note": "Idea engine: score, approve, reject"
-    }
-  ]
+ "who": "Cloud Claude",
+ "skills": [
+  {
+   "name": "motion-director",
+   "use": "Har animation aur video ka shot plan"
+  },
+  {
+   "name": "Instagram pack (23)",
+   "use": "Caption, reel script, hook, audit, profile"
+  },
+  {
+   "name": "YouTube pack (11)",
+   "use": "Title, script, retention, SEO, viral research"
+  },
+  {
+   "name": "Comic characters kit",
+   "use": "kahani-reels/toon/comic/README.md: insaan wali kahani ki drawings"
+  }
+ ],
+ "log": [
+  {
+   "at": "2026-12-28",
+   "title": "Laminated bat cricket video (cloud ne banaya)",
+   "note": "Laptop ki report 3 din purani thi"
+  },
+  {
+   "at": "2026-12-28 08:26",
+   "title": "Gabba film realistic",
+   "note": "4 minute ki film nayi drawings ke saath inbox mein, 19 January 6 baje ke liye"
+  },
+  {
+   "at": "2026-12-28 08:18",
+   "title": "Gabba Part 2 realistic",
+   "note": "Nayi drawings + naya cover; purani reel delete hote hi laptop nayi khud daalega"
+  },
+  {
+   "at": "2026-12-28 07:52",
+   "title": "Reels ke apne cover",
+   "note": "Gabba series ke cover, highlight icon, Insta post ke saath cover khud lagta hai"
+  },
+  {
+   "at": "2026-12-27",
+   "title": "Roz ka plan (planner run)",
+   "note": "TODAY.md 27 Dec: laminated bat dobara (26 ko bana nahi)"
+  },
+  {
+   "at": "2026-12-26",
+   "title": "Roz ka plan (planner run)",
+   "note": "TODAY.md 26 Dec: laminated bat (Law 5.8)"
+  },
+  {
+   "at": "2026-12-25",
+   "title": "Roz ka plan (planner run)",
+   "note": "TODAY.md 25 Dec: NZ Adelaide record; 3 ideas made mark"
+  },
+  {
+   "at": "2026-12-25",
+   "title": "Cricket rap: tareekh pe auto-post",
+   "note": "yt_order.json mein auto_at (id: time) aur yt_only. rap1 25 Dec, rap2 26 Dec, film 19 Jan. Bot khud daalega. 'Abhi post' ab Insta pe wahi video bhejta hai."
+  },
+  {
+   "at": "2026-12-25 02:00",
+   "title": "Apne comic characters ka kit",
+   "note": "kahani-reels/toon/comic: kisi bhi pose ki comic drawing, zero credit. Cricket rap film ab poore 4 minute ki."
+  },
+  {
+   "at": "2026-12-25 01:20",
+   "title": "Cricket rap film ka comic look taiyar",
+   "note": "kahani-reels/toon/rap-gabba: image parat, number khiladi ke peeche, gaane pe cut. 40 sec sample bana."
+  },
+  {
+   "at": "2026-12-24",
+   "title": "Roz ka plan (planner run)",
+   "note": "world.json 8 khabrein, 2 naye ideas, TODAY.md 24 Dec (Law 35.2) rakha"
+  },
+  {
+   "at": "2026-12-24 07:05",
+   "title": "Studio ka order seedha Claude Desktop ki chat mein",
+   "note": "Bot nayi chat kholta hai, prompt likha hua. Naya kaam plan: pehle 3 pilot."
+  },
+  {
+   "at": "2026-12-24",
+   "title": "Studio se kaam bhejna + video jaanch ka paimana",
+   "note": "Team tab mein button; niyam kahani-reels/plans/WORK_ORDER.md"
+  },
+  {
+   "at": "2026-12-24",
+   "title": "Har video mein music + sound effects",
+   "note": "tools/sfx_mix.py ab dono lagata hai"
+  },
+  {
+   "at": "2026-12-23",
+   "title": "Reference reels ki study",
+   "note": "Dhaancha aur draft kahani-reels/plans/REEL_STUDY.md mein"
+  },
+  {
+   "at": "2026-12-23",
+   "title": "Studio: Inbox jaldi chhaanto screen",
+   "note": "Ek-ek video, Haan / Nahi, ek saath bhejo"
+  },
+  {
+   "at": "2026-12-23",
+   "title": "Roz ka plan (planner run)",
+   "note": "world.json 8 khabrein, ideas.json update, TODAY.md 24 Dec (Law 35.2)"
+  },
+  {
+   "at": "2026-12-23",
+   "title": "Studio: laptop ke sawaal aur phone notification",
+   "note": "ask.py, 6 type ke notification"
+  },
+  {
+   "at": "2026-12-23",
+   "title": "Studio: Team page aur Report tab",
+   "note": "Meri videos ka analysis, duniya ka trending, dono Claude ka kaam"
+  },
+  {
+   "at": "2026-12-23",
+   "title": "Roz ka loop",
+   "note": "Cloud plan likhta hai, laptop banata aur report deta hai"
+  },
+  {
+   "at": "2026-12-22",
+   "title": "Studio naya design, Ideas list, AI label har Insta post pe",
+   "note": "Idea engine: score, approve, reject"
+  }
+ ]
 }
