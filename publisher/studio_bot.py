@@ -225,8 +225,9 @@ def inbox_sync(manual=False):
                         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(cur + [row])
                     (INBOX_DIR / "queue.csv.tmp").replace(INBOX_DIR / "queue.csv"); inbox_reg()
             except Exception as e: fail.append(f"{rid}: {str(e)[:80]}")
+        files = {x["id"].strip(): x.get("file") or "" for x in ok}   # video badli ho to cloud naye naam (..-v2.mp4) se bhejta hai: wahi naam yahan bhi
         fresh = {x["id"].strip(): x.get("description") for x in ok}   # 25 Dec tak description ki lines jud ke khaali ho jaati thi: purani rows ka text bhi GitHub wala karo
-        if new or not (INBOX_DIR / "queue.csv").exists() or any(x["id"].strip() in fresh and (x.get("description") or "") != (fresh[x["id"].strip()] or "") for x in qrows(INBOX_DIR / "queue.csv")):
+        if new or not (INBOX_DIR / "queue.csv").exists() or any(x["id"].strip() in fresh and ((x.get("description") or "") != (fresh[x["id"].strip()] or "") or (x.get("file") or "") != files[x["id"].strip()]) for x in qrows(INBOX_DIR / "queue.csv")):
             with open(INBOX_DIR / "queue.csv", "w", encoding="utf-8-sig", newline="") as fh:
                 w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(ok)
             inbox_reg()
@@ -414,16 +415,22 @@ def desc_redo_run():
     if fixed: send("✅ YouTube description badal diya: " + ", ".join(sorted(fixed)))
 
 def ig_redo_run():
-    """yt_order.json 'ig_redo' {id: version}: owner ne Insta se reel delete ki, wahi reel naye cover ke saath dobara (har version ek baar). Purani abhi bhi Insta pe ho to HQ 'pehle se hai' bolke chhod deta hai: double post nahi."""
-    st = jload(AUTOAT); dn = st.get("_igredo", {})
-    for rid, v in (order_cfg().get("ig_redo") or {}).items():
-        if dn.get(rid) == v or not igapi_on() or rid in (igapi_state().get("pending") or {}): continue
+    """yt_order.json 'ig_repost' {id: version}: owner Insta se reel khud delete karta hai, phir wahi reel nayi file + cover ke saath ek baar dobara jati hai.
+    version = nayi file ke naam ka hissa (x-..-v2.mp4 -> "v2"). Purani jab tak Insta pe hai tab tak kuch nahi hota (har 10 min mein ek halki jaanch): double post nahi."""
+    st = jload(AUTOAT); dn = st.get("_igrepost", {})
+    for rid, v in (order_cfg().get("ig_repost") or {}).items():
+        if dn.get(rid) == v or not igapi_on() or rid not in jload(IGM) or rid in (igapi_state().get("pending") or {}): continue
+        r = next((x for x in all_rows() if x["id"].strip() == rid), None)
+        if not r or str(v) not in r["_path"].stem or not r["_path"].exists() or time.time() - IG_LIVE_AT.get(rid, 0) < 600: continue
+        IG_LIVE_AT[rid] = time.time(); ch = r["channel"].strip()
+        if hq_ig({"action": "is_live", "handle": CH_HANDLE[ch], "channel": ch, "caption": ig_text(r)[0]}, timeout=40).get("live") is not False: continue
         if not busy.acquire(blocking=False): return
         try:
-            st = jload(AUTOAT); st["_igredo"] = {**dn, rid: v}; AUTOAT.write_text(json.dumps(st), encoding="utf-8")
+            st = jload(AUTOAT); st["_igrepost"] = {**st.get("_igrepost", {}), rid: v}; AUTOAT.write_text(json.dumps(st), encoding="utf-8")
             ig_mark([rid], on=False); ig_go(rid)
         finally: busy.release()
         return
+IG_LIVE_AT = {}
 
 def auto_at_loop():
     time.sleep(40)

@@ -37,5 +37,9 @@
   "_why_desc_redo": "Live YouTube video ka description queue.csv ke naye text se badlo. id: naye text ka ek khaas tukda (wo aane tak bot rukta hai, phir ek baar karta hai).",
   "desc_redo": {
     "x-cricket-gabba-rap1": "Gabba rap series, PART 1"
+  },
+  "_why_ig_repost": "Owner Insta se reel khud delete kare to laptop wahi reel nayi file + naye cover ke saath ek baar dobara daalta hai. id: nayi file ke naam ka hissa (x-..-v2.mp4 = v2). Purani Insta pe ho tab tak kuch nahi hota.",
+  "ig_repost": {
+    "x-cricket-gabba-rap2": "v2"
   }
 }
