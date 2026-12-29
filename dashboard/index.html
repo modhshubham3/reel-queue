@@ -776,9 +776,8 @@ function spark(pts, color, w=120, h=34){
 const kfmt = n => n == null ? "–" : Math.abs(n) >= 1e5 ? (n/1e5).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/,"")+"L" : Math.abs(n) >= 1000 ? (n/1000).toFixed(1).replace(/\.0$/,"")+"K" : String(n);
 function todo(D){
   const out = [], tk = D.tokens || {}, ig = D.ig || {}, igs = D.ig_stats || {}, W = D.weeks || {};
-  const old = CH.filter(c => tk[c] == null || tk[c] > 6);
-  if (old.length) out.push({lvl:"bad", ico:"key", t:`YouTube login: ${old.map(c=>LABEL[c]).join(", ")}`, s:"Token purana. Aaj tab se login karo, warna upload rukenge."});
-  else { const soon = CH.filter(c => tk[c] > 5); if (soon.length) out.push({lvl:"warn", ico:"key", t:`Login kal expire: ${soon.map(c=>LABEL[c]).join(", ")}`, s:"Aaj hi Aaj tab se login kar lo (2 min)."}); }
+  const old = CH.filter(c => tk[c] == null || (D.yt_bad || []).includes(c));
+  if (old.length) out.push({lvl:"bad", ico:"key", t:`YouTube login: ${old.map(c=>LABEL[c]).join(", ")}`, s:"Login toot gaya. Aaj tab se login karo, tab tak upload ruke hain."});
   const igLeft = CH.map(c=>[c, (ig[c]||{}).left || 0]).sort((a,b)=>b[1]-a[1]);
   if (igLeft[0][1] > 0) out.push({lvl:"warn", ico:"insta", t:`Instagram pe ${igLeft[0][1]} ${LABEL[igLeft[0][0]]} videos baaki`, s:"Bana hua content, kisi ne dekha nahi. Aaj 3 post karo.", act:[`igsend ${igLeft[0][0]} 3`, "3 Telegram pe bhejo"]});
   if (!CH.some(c => (igs[c]||{}).api)) out.push({lvl:"info", ico:"insta", t:"Instagram ke asli numbers abhi nahi aate", s:"Graph API jodo: views, reach, followers apne aap yahan."});
@@ -1641,9 +1640,9 @@ function loginSkip(c){ const k = store("studio_lskip") || []; if (!k.includes(c)
 function loginCard(D){
   const tk = D.tokens || {}, bad = new Set(D.yt_bad || []), L = D.yt_login;
   const skip = store("studio_lskip") || [];
-  const need = CH.filter(c => (bad.has(c) || tk[c] == null || tk[c] > 6.5) && !skip.includes(c));
+  const need = CH.filter(c => (bad.has(c) || tk[c] == null) && !skip.includes(c));   // sirf jab Google ne sach mein mana kiya; umar se andaza nahi
   if (!need.length && !(L && L.until*1000 > Date.now())) return "";
-  const prod = D.gcp ? info("lg-gcp", "Har hafte login kyun?", `Google app abhi <b>"Testing"</b> mein hai, isliye login 7 din mein khatam hota hai. Laptop/desktop pe ye page kholo → <b>Publish app</b> → Confirm. Uske baad baar-baar login nahi.<div class="actions"><a class="btn sm" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience?project=${encodeURIComponent(D.gcp)}">Google Cloud kholo</a></div>`) : "";
+  const prod = D.gcp ? info("lg-gcp", "Login kyun toota?", `Ye card tabhi aata hai jab Google sach mein login mana kare: password badla ho, ya access hataya ho. Baar-baar aaye to ye page kholo aur dekho ki status <b>In production</b> hai.<div class="actions"><a class="btn sm" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience?project=${encodeURIComponent(D.gcp)}">Google Cloud kholo</a></div>`) : "";
   if (L && L.until*1000 > Date.now()){
     const mins = Math.max(1, Math.round((L.until*1000 - Date.now())/60000));
     return `<div class="card"><div class="mrow" style="align-items:center"><h3>${esc(LABEL[L.ch])} login</h3><span class="badge warn">${mins} min bache</span></div>
@@ -1658,7 +1657,7 @@ function loginCard(D){
   }
   return `<details class="fold" data-k="login" open><summary><span class="tile bad">${IC.key}</span><span>YouTube login chahiye</span><span class="r">${need.length} channel</span>${chev}</summary>
     <div class="fold-b">${need.map(c=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><button class="btn grow" style="justify-content:flex-start" onclick="sendCmd('login ${c}','${LABEL[c]} login')">${dot(COLOR[c])}${esc(LABEL[c])} login karo</button><button class="btn ghost icon" title="Is channel ka login abhi nahi" aria-label="${esc(LABEL[c])}: abhi nahi" onclick="loginSkip('${c}')">${IC.x}</button></div>`).join("")}
-    ${info("lg-i", "Kya hua?", "Inka login khatam ho gaya, isliye YouTube upload ruke hain. Ek-ek karke dabao (2 min har ek). Cross = ye channel abhi nahi chahiye (list se hat jayega).")}${prod}</div></details>`;
+    ${info("lg-i", "Kya hua?", "Google ne inka login mana kar diya, isliye YouTube upload ruke hain. Ek-ek karke dabao (2 min har ek). Cross = ye channel abhi nahi chahiye (list se hat jayega).")}${prod}</div></details>`;
 }
 function botNews(D){
   const now = Date.now()/1000, L = (D.log || []).filter(x => now - x.t < 12*3600 && /✅|❌|⚠|⏰|🪪|fail|ruka/i.test(x.m)).slice(-3).reverse(); if (!L.length) return "";
