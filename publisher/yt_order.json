@@ -42,8 +42,6 @@
     "a-kahani-toon-sindhutai",
     "a-kahani-toon-norphel",
     "a-kahani-toon-lionmakers",
-    "a-cricket-st-jemimah",
-    "a-cricket-st-yuvraj",
     "a-cricket-bgt-1",
     "a-cricket-20261220",
     "a-cricket-20261221",
@@ -68,8 +66,6 @@
   },
   "_why_hold_awaaz": "29 Dec: owner ko purani awaaz wali video nahi chahiye. 'hold_awaaz' ki ids tab tak hold mein hain jab tak unki -v3 file queue.csv mein na lage; lagte hi id ko 'hold' aur 'hold_awaaz' dono se hatao.",
   "hold_awaaz": [
-    "a-cricket-st-jemimah",
-    "a-cricket-st-yuvraj",
     "a-cricket-bgt-1",
     "a-cricket-20261220",
     "a-cricket-20261221",
