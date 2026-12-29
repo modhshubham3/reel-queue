@@ -393,6 +393,177 @@ body{overflow-wrap:anywhere}
 .stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat3 b{display:block;font-size:22px;letter-spacing:-.02em}.stat3 span{font-size:11px;color:var(--text-2)}
 .sortv{width:100%;height:52vh;background:#000;border-radius:14px;margin:10px 0;object-fit:contain}
 .sortb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}.sortb .btn{min-height:52px;justify-content:center}
+
+/* ================= LAPTOP (900px+): left menu, chaudi screen ke grid, mouse + keyboard. Phone par is block ka kuch nahi lagta. ================= */
+.dk,.brand,.nav-ind{display:none}
+@property --glow{syntax:"<number>";inherits:false;initial-value:0}
+@media (min-width:900px) and (min-height:480px){
+  :root{--side:216px;--gap:16px;--spring:cubic-bezier(.34,1.4,.64,1)}
+  .dk{display:revert}
+  body{padding:0 0 32px var(--side);min-height:100vh}
+  body::before,body::after{content:"";position:fixed;z-index:-1;width:52vw;height:52vw;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,var(--accent),transparent);opacity:.09}
+  body::before{top:-26vw;right:-10vw;animation:drift 28s cubic-bezier(.45,0,.55,1) infinite alternate}
+  body::after{bottom:-34vw;left:2vw;opacity:.06;animation:drift 34s cubic-bezier(.45,0,.55,1) -12s infinite alternate-reverse}
+  @keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-9vw,7vh,0) scale(1.14)}}
+  main,#jobBar{max-width:1360px;padding:0 28px}
+  main{padding-top:20px}
+
+  /* left menu */
+  nav{top:0;bottom:0;right:auto;width:var(--side);flex-direction:column;justify-content:flex-start;gap:4px;padding:20px 12px 84px;border-top:0;border-right:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 10px 18px;font-size:var(--f4);font-weight:700;letter-spacing:-.02em}
+  .brand img{width:28px;height:28px;border-radius:8px}
+  nav button{flex:none;max-width:none;display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;justify-items:start;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;font-size:var(--f3);color:var(--text-2);position:relative;z-index:1;transition:color .2s,transform .35s var(--ease)}
+  nav button b,nav button.on b{width:22px;height:22px;background:none;transition:transform .45s var(--spring)}
+  nav button.on b{transform:scale(1.1)}
+  nav button::after{content:attr(data-key);font-size:var(--f1);font-weight:600;color:var(--text-3);border:1px solid var(--line);border-radius:6px;min-width:20px;text-align:center;line-height:18px;opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .3s var(--ease)}
+  nav:hover button::after,nav button:focus-visible::after{opacity:1;transform:none}
+  .nav-ind{display:block;position:absolute;left:12px;right:12px;top:0;height:44px;border-radius:12px;background:var(--accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 26%,transparent)}
+  nav.intro .brand,nav.intro button{animation:navin .55s var(--ease) both}
+  nav.intro button{animation-delay:calc(60ms + var(--i)*40ms)}
+  nav.intro .nav-ind{animation:fade .5s var(--ease) .3s both}
+  @keyframes navin{from{opacity:0;transform:translateX(-16px)}}
+  @keyframes fade{from{opacity:0}}
+
+  /* status + settings: menu ke neeche */
+  header{position:fixed;z-index:7;top:auto;bottom:0;left:0;width:var(--side);padding:12px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  header h1{display:none}
+  header{gap:4px}.live{flex:1;min-width:0;height:40px;border-radius:12px;padding:0 10px}
+  .live #liveTxt{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .live svg.i{transition:transform .6s var(--ease)}
+  .icon-btn{width:40px;height:40px;border-radius:12px;flex:none}
+  .dot.on{animation:pulse 2.6s var(--ease) infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 55%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
+
+  /* page + cards */
+  .phead{padding:0;margin-bottom:var(--gap)}
+  .phead h1,.phead h2{font-size:28px;letter-spacing:-.03em}
+  .chips,.chips.wrap{flex-wrap:wrap;overflow:visible;margin:0 0 var(--gap)}
+  .seg{margin:0 0 var(--gap)}
+  .card,.panel,.iga,.chc,details.fold{--mx:50%;--my:0%;--glow:0;background:radial-gradient(380px circle at var(--mx) var(--my),color-mix(in srgb,var(--accent) calc(var(--glow)*1%),transparent),transparent 72%),var(--surface-1);transition:--glow .45s var(--ease),border-color .3s var(--ease)}
+  .card,.panel{margin-bottom:var(--gap)}
+
+  /* Aaj */
+  #t-home.on{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);align-items:start}
+  #t-home>*{grid-column:1/-1;margin:0}
+  #t-home .h-ring{grid-column:span 5;height:100%}
+  #t-home .h-views{grid-column:span 7;height:100%;display:flex;flex-direction:column}
+  #t-home .h-views .pad{flex:1}
+  #t-home .h-chart{display:none}
+  #t-home .h-up,#t-home .h-do{grid-column:span 6}
+  #t-home .h-attn:empty{display:none}
+  #t-home h2{margin-top:0}
+  #t-home .phead h2{margin:0;color:var(--text)}
+  #t-home .h-attn>:last-child,#t-home .h-up>:last-child,#t-home .h-do>:last-child{margin-bottom:0}
+
+  /* Haan / Nahi card: video baayein, baat daayein */
+  .rv{display:grid;grid-template-columns:152px minmax(0,1fr);column-gap:20px;align-content:start}
+  .rv>*{grid-column:2}
+  .rv>video{grid-column:1;grid-row:1/span 7;width:152px;height:270px;max-height:none;margin:0;object-fit:cover}
+  .rv>.actions{grid-row:7;align-self:end}
+  .rv h3{font-size:var(--f4);line-height:1.35}
+
+  /* Badhao */
+  #t-grow.on:has(.g-goal){display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:var(--gap);align-items:start}
+  #t-grow>.phead{grid-column:1/-1}
+  .g-main{grid-column:1;grid-row:2}
+  .g-goal{grid-column:2;grid-row:2;position:sticky;top:20px}
+
+  /* Channels */
+  #t-channels.on:has(.ch-sum){display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:var(--gap);align-items:start}
+  #t-channels:has(.ch-sum)>.phead{grid-column:1/-1}
+  #t-channels:has(.ch-sum)>.chips{align-self:center}
+  .ch-sum{position:sticky;top:20px}
+  .ch-sum .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ch-list{min-width:0}.ch-list>h2{margin-top:0}
+  #t-channels:not(:has(.ch-sum))>.seg{max-width:420px}
+
+  /* Team */
+  #t-team.on:has(.tm-log){display:grid;grid-template-rows:auto auto auto 1fr;grid-template-columns:minmax(0,1fr) 272px;column-gap:var(--gap);align-items:start}
+  #t-team>.phead,#t-team>p{grid-column:1/-1}
+  #t-team>p{margin:-8px 0 var(--gap)}
+  .tm-log{grid-column:1;grid-row:3/span 2}.tm-ord{grid-column:2;grid-row:3}.tm-sk{grid-column:2;grid-row:4}
+  .tm-sk .sech{margin-top:0}
+
+  /* Report, Stock, Compare: heading + uska card ek block, blocks do column mein */
+  .dk-cols{columns:1;column-gap:var(--gap)}
+  .dk-g{break-inside:avoid;padding-bottom:1px}
+  .dk-g{padding-top:4px}.dk-g>h2:first-child,.dk-g>.sech:first-child{margin-top:0}
+  .dk-lead.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap)}
+  .dk-lead.two>:not(.card,.panel){grid-column:1/-1}
+  .dk-lead>.actions{margin:0 0 var(--gap)}
+  .actions>.btn:not(.icon){flex:0 1 auto}
+  .ch-sum .actions>.btn:not(.icon),.btn.wide{flex:1 1 auto}
+
+  /* mouse */
+  @media (hover:hover){
+    .card:hover,.panel:hover,.iga:hover,.chc:hover,details.fold:hover{--glow:11;border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+    nav button:hover{color:var(--text);transform:translateX(2px)}
+    nav button:hover b{transform:scale(1.12)}
+    .btn{transition:transform .3s var(--ease),filter .2s,background .2s,box-shadow .3s var(--ease)}
+    .btn:not(:disabled):hover{transform:translateY(-1px);filter:brightness(1.12)}
+    .btn.primary:not(:disabled):hover{box-shadow:0 8px 22px -8px var(--accent-fill)}
+    .btn:not(:disabled):active{transform:scale(.97);transition-duration:.08s}
+    .live:hover,.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+    .live:hover svg.i{transform:rotate(180deg)}
+    .chip:not(.on):hover,.seg button:not(.on):hover{color:var(--text);background:var(--surface-2)}
+    button.li,summary.li,details.fold>summary,.foot,a.reel{transition:background .2s}
+    button.li:hover,summary.li:hover,.foot:hover,a.reel:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+    button.li .chev{transition:transform .3s var(--ease)}
+    button.li:hover .chev{transform:translateX(4px)}
+    a.lrow>span:first-child{transition:color .2s,transform .3s var(--ease)}
+    a.lrow:hover>span:first-child{color:var(--accent);transform:translateX(3px)}
+    .tcard{transition:transform .4s var(--ease),border-color .3s}
+    .tcard:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+  }
+
+  /* aana: 45ms ke farq se */
+  section.tab.anim>*{animation:dkrise .6s var(--ease) both}
+  section.tab.anim>*:nth-child(2){animation-delay:45ms}section.tab.anim>*:nth-child(3){animation-delay:90ms}section.tab.anim>*:nth-child(4){animation-delay:135ms}section.tab.anim>*:nth-child(5){animation-delay:180ms}section.tab.anim>*:nth-child(6){animation-delay:225ms}section.tab.anim>*:nth-child(n+7){animation-delay:270ms}
+  section.tab.anim>.dk-host{animation:none}
+  section.tab.anim .dk-lead,section.tab.anim .dk-g{animation:dkrise .6s var(--ease) both;animation-delay:calc(60ms + min(var(--i),7)*45ms)}
+  @keyframes dkrise{from{opacity:0;transform:translateY(18px) scale(.985)}}
+
+  /* upar ki patti, toast, dialog */
+  #acts{left:auto;right:28px;top:20px;transform:none;width:340px}
+  .toast{left:calc(50% + var(--side)/2);bottom:28px}
+  dialog{padding:24px}
+  dialog[open]{animation:dlgin .4s var(--spring)}
+  dialog::backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  @keyframes dlgin{from{opacity:0;transform:translateY(14px) scale(.96)}}
+  #pairDlg{max-width:480px}#pairDlg h3:focus{outline:0}
+  #sortDlg:has(.sortv){max-width:820px}
+  #sortBody:has(.sortv){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:28px;align-content:start}
+  #sortBody:has(.sortv)>*{grid-column:2}
+  #sortBody>.sortv{grid-column:1;grid-row:1/span 7;height:min(70vh,620px);width:auto;aspect-ratio:9/16;margin:0;animation:dkrise .45s var(--ease)}
+  #sortBody:has(.sortv)>h3{font-size:var(--f5)!important;line-height:1.3;margin-top:20px}
+  #sortBody:has(.sortv)>.sortb{grid-template-columns:1fr}
+  .kbd{display:inline-block;margin-left:auto;min-width:22px;padding:0 6px;border:1px solid currentColor;border-radius:6px;font-size:var(--f1);line-height:18px;opacity:.6;text-align:center}
+  .sortb .btn{justify-content:flex-start}
+}
+@media (min-width:1180px) and (min-height:480px){
+  :root{--side:232px}
+  main,#jobBar{padding:0 36px}
+  main{padding-top:28px}
+  #t-home .h-ring{grid-column:span 3;flex-direction:column;justify-content:center;text-align:center;gap:12px}
+  #t-home .h-ring .grow{flex:none}
+  #t-home .h-views{grid-column:span 4}
+  #t-home .h-chart{grid-column:span 5;height:100%;display:flex;flex-direction:column;background:var(--surface-1);border:1px solid var(--line);border-radius:var(--r2);padding:var(--s4)}
+  #t-home .h-chart:empty{display:none}
+  #t-home .h-views:has(+.h-chart:empty){grid-column:span 9}
+  .h-chart h2{margin:0 0 10px!important}
+  .h-chart .card,.h-chart .card:hover{background:none;border:0;padding:0;margin:0;flex:1;display:flex;flex-direction:column}
+  .h-chart .dbars{flex:1;height:auto;min-height:128px;gap:14px}
+  #t-home.on{grid-template-rows:auto auto auto auto 1fr}
+  #t-home .h-attn{grid-column:span 7;grid-row:3/span 3}
+  #t-home .h-up,#t-home .h-do{grid-column:8/-1}
+  #t-home:has(.h-attn:empty) .h-up{grid-column:span 7}
+  #t-home:has(.h-attn:empty) .h-do{grid-column:span 5}
+  #t-grow.on:has(.g-goal){grid-template-columns:minmax(0,1fr) 360px}
+  #t-channels.on:has(.ch-sum){grid-template-columns:380px minmax(0,1fr)}
+  #t-team.on:has(.tm-log){grid-template-columns:minmax(0,1fr) 400px}
+  .dk-cols:not(.one){columns:2}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -417,11 +588,12 @@ body{overflow-wrap:anywhere}
 </main>
 
 <nav>
-  <button data-t="home" class="on"><b data-ic="home"></b>Aaj</button>
-  <button data-t="grow"><b data-ic="grow"></b>Badhao</button>
-  <button data-t="channels"><b data-ic="tv"></b>Channels</button>
-  <button data-t="learn"><b data-ic="learn"></b>Report</button>
-  <button data-t="team"><b data-ic="team"></b>Team</button>
+  <div class="brand"><img src="icon-192.png" alt="">Studio</div><i class="nav-ind" aria-hidden="true"></i>
+  <button data-key="1" style="--i:0" data-t="home" class="on"><b data-ic="home"></b>Aaj</button>
+  <button data-key="2" style="--i:1" data-t="grow"><b data-ic="grow"></b>Badhao</button>
+  <button data-key="3" style="--i:2" data-t="channels"><b data-ic="tv"></b>Channels</button>
+  <button data-key="4" style="--i:3" data-t="learn"><b data-ic="learn"></b>Report</button>
+  <button data-key="5" style="--i:4" data-t="team"><b data-ic="team"></b>Team</button>
 </nav>
 
 <div class="toast" id="toast"></div><div id="topload"><i></i></div><div id="acts" aria-live="polite"></div>
@@ -431,7 +603,7 @@ body{overflow-wrap:anywhere}
   <h3 tabindex="-1" autofocus>Settings</h3>
   <h4 style="margin:4px 0 8px">Notification</h4><div id="notifBox" style="margin-bottom:16px"></div>
   <p class="muted">Theme</p>
-  <div class="seg" id="themeSeg"><button data-th="auto">Phone jaisa</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
+  <div class="seg" id="themeSeg"><button data-th="auto">Device jaisa</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <div class="links"><a class="btn sm" href="studio.apk" download>Studio APK</a><a class="btn sm" href="https://my-hq-kappa.vercel.app" target="_blank" rel="noopener">My HQ kholo</a></div>
   <h2>Bot se jodo</h2>
   <textarea id="pairIn" placeholder="friday-pair:friday-xxxx:abcd1234…" aria-label="Pairing line"></textarea>
@@ -725,6 +897,7 @@ function render(){
   renderJobBar();
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.t === TAB);
   for (const s of document.querySelectorAll("section.tab")) s.classList.toggle("on", s.id === "t-"+TAB);
+  navMove();
   const el = $("#t-"+TAB);
   if (!PAIR){ el.innerHTML = `<div class="panel" style="margin-top:32px">${emptyBox("key", "Pehle bot se jodo", "Telegram mein <b>/friday</b> bhejo aur aayi hui line yahan paste karo.", `<button class="btn primary wide" onclick="openPair()">Jodo</button>`)}</div>`; return; }
   if (!DATA && !(TAB === "learn" && SF === "log")){
@@ -741,10 +914,46 @@ function render(){
   const opened = {}; for (const d of el.querySelectorAll("details[data-k]")) opened[d.dataset.k] = d.open;
   ({home:renderHome, grow:renderGrow, channels:renderChannels, learn:renderLearn, team:renderTeam})[TAB](el);
   for (const d of el.querySelectorAll("details[data-k]")) if (d.dataset.k in opened) d.open = opened[d.dataset.k];   // refresh pe khula hua khula rahe
-  const fresh2 = render.last !== TAB || !render.done; render.last = TAB; render.done = true;
+  const vk = TAB + (DESK.matches ? [SF,CHSEC,GSEC,CF,MCH,CHV].join("|") : "");   // laptop par andar ke tab badalne par bhi animation
+  if (DESK.matches) deskPack(el);
+  const fresh2 = render.vk !== vk || !render.done; render.vk = vk; render.last = TAB; render.done = true;
   if (fresh2){ el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim"); clearTimeout(render.h); render.h = setTimeout(()=>el.classList.remove("anim"), 1600); }
   countUp(el, fresh2);
 }
+/* ---------------- laptop (900px+): left menu ka nishaan, 2-column blocks, mouse ki roshni, keyboard ---------------- */
+const DESK = matchMedia("(min-width:900px) and (min-height:480px)"), CALM = matchMedia("(prefers-reduced-motion: reduce)");
+function deskPack(el){   // heading + uske card = 1 block; blocks column mein baithte hain. Pehle heading se upar wala hissa poori chaudai leta hai
+  const host = TAB === "learn" ? $("#lrn") : TAB === "channels" && !el.querySelector(".ch-sum") ? (el.querySelector("#upnow") || el) : null;
+  if (!host) return;
+  const isH = n => n.matches("h2,h3.sech"), lead = document.createElement("div"), cols = document.createElement("div"); lead.className = "dk-lead"; cols.className = "dk-cols"; let g = null, n = 0;
+  for (const k of [...host.children]){
+    if (host === el && k.matches(".phead,.seg")) continue;
+    const box = g && g.querySelector(":scope>.card,:scope>.panel");
+    if (isH(k) || (k.matches("details.fold") && (!g || box))){ g = document.createElement("div"); g.className = "dk-g"; g.style.setProperty("--i", ++n); cols.append(g); }
+    (g || lead).append(k);
+  }
+  lead.style.setProperty("--i", 0); if (lead.querySelectorAll(":scope>.card,:scope>.panel").length === 2) lead.classList.add("two");
+  if (lead.children.length) host.append(lead); if (n === 1) cols.classList.add("one"); if (n) host.append(cols); if (host !== el) host.classList.add("dk-host");
+}
+function navMove(){   // nishaan khinch kar naye tab tak jaata hai, phir sikudta hai
+  const ind = $(".nav-ind"), b = $("nav button.on"); if (!DESK.matches || !ind || !b) return;
+  const to = b.offsetTop, h = b.offsetHeight, from = navMove.y; if (from === to) return; navMove.y = to;
+  ind.style.transform = `translateY(${to}px)`; ind.style.height = h + "px";
+  if (from == null || CALM.matches || !ind.animate) return;
+  const top = Math.min(from, to), len = Math.abs(to - from) + h;
+  ind.animate([{transform:`translateY(${from}px)`, height:h+"px", easing:"cubic-bezier(.5,0,.75,0)"}, {transform:`translateY(${top}px)`, height:len+"px", offset:.38, easing:"cubic-bezier(.16,1,.3,1)"}, {transform:`translateY(${to}px)`, height:h+"px"}], {duration:460});
+}
+DESK.addEventListener("change", () => { navMove.y = null; render.vk = null; render(); });
+document.addEventListener("pointermove", e => {   // card par roshni cursor ke saath
+  if (!DESK.matches || e.pointerType === "touch") return; const c = e.target.closest && e.target.closest(".card,.panel,.iga,.chc,details.fold"); if (!c) return;
+  const r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px");
+}, {passive:true});
+document.addEventListener("keydown", e => {   // 1-5 = tab; chhaantne wali khidki mein ← Nahi, → Haan, ↓ Baad mein, Z wapas
+  if (!DESK.matches || e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target.matches && e.target.matches("input,textarea,select"))) return;
+  if ($("#sortDlg").open){ const f = {ArrowLeft:() => sortPick("no"), ArrowRight:() => sortPick("yes"), ArrowDown:() => sortPick(""), z:() => HIST.length && sortUndo(), Z:() => HIST.length && sortUndo()}[e.key]; if (f){ e.preventDefault(); e.stopPropagation(); f(); } return; }
+  if (document.querySelector("dialog[open]")) return;
+  const b = document.querySelector(`nav button[data-key="${e.key}"]`); if (b){ e.preventDefault(); go(b.dataset.t); }
+}, true);
 /* numbers roll up from 0 when a tab opens: <b data-n="1234" data-f="k" data-p="+"> */
 function countUp(root, animate){
   const fmt = (v, f) => f === "k" ? kfmt(Math.round(v)) : f === "%" ? Math.round(v)+"%" : nf(Math.round(v));
@@ -842,14 +1051,14 @@ function renderChannels(el){
   const ly = left("yt"), li = left("ig");
   const box = (v, l) => `<div><b>${v == null ? "–" : kfmt(v)}</b><span>${l}</span></div>`;
   el.innerHTML = `${top}<div class="chips">${all.map(c => `<button class="chip ${c===CF?"on":""}" onclick="CF='${c}';store('studio_ch',CF);CHMORE=false;render()">${dot(COLOR[c])}${LABEL[c]}</button>`).join("")}</div>
-    <div class="panel"><div class="pad">
+    <div class="panel ch-sum"><div class="pad">
       <span class="big">${kfmt((r.ytv||0)+(r.igv||0))}</span><p class="muted" style="margin-bottom:16px">${LABEL[CF]} · kul views</p>
       <div class="stats">${yt ? box(r.ytv, "YouTube views") + box(r.subs, "Subscribers") + box(r.avg, "Avg / video") : ""}${ig ? box(r.igv, "Insta views · 30 din") + box(r.igf, "Insta followers") : ""}${ig ? `<div><b>${nf7 == null ? "–" : (nf7.d > 0 ? "+" : "") + nf7.d}</b><span>Naye followers · ${nf7 && !nf7.full ? (nf7.days ? nf7.days + " din se" : "aaj se") : "7 din"}</span></div>` : ""}</div>
       <div class="actions">${yt ? `<button class="btn primary" onclick="if(confirm('${LABEL[CF]}: agli 1 video YouTube pe ABHI public karun?')) sendCmd('autopilot now ${CF} 1','YouTube: ${LABEL[CF]} 1 abhi')">${IC.play}YouTube pe 1 abhi</button>` : ""}${ig && CH_IG.includes(CF) ? `<button class="btn" onclick="if(confirm('${LABEL[CF]}: agli 1 reel Insta pe ABHI post karun?')) sendCmd('igapi now ${CF} 1','Insta: ${LABEL[CF]} 1 abhi')">${IC.insta}Insta pe 1 abhi</button>` : ""}</div>
     </div>
     <button class="foot" onclick="chSec('stock')"><span>Line mein: ${yt ? `YouTube <b>${ly ?? "–"}</b>` : "YouTube nahi"} · ${ig ? `Insta <b>${li ?? "–"}</b>` : "Insta juda nahi"}</span><span>Stock</span></button></div>
-    ${yt && ig ? seg([["ig","Insta reels"],["yt","YouTube videos"]], CHV, k => `CHV='${k}';store('studio_chv',CHV);CHMORE=false;render()`) : h2(yt ? "YouTube videos" : "Insta reels")}
-    <div id="${yt && (!ig || CHV==="yt") ? "chv" : "chig"}"></div>`;
+    <div class="ch-list">${yt && ig ? seg([["ig","Insta reels"],["yt","YouTube videos"]], CHV, k => `CHV='${k}';store('studio_chv',CHV);CHMORE=false;render()`) : h2(yt ? "YouTube videos" : "Insta reels")}
+    <div id="${yt && (!ig || CHV==="yt") ? "chv" : "chig"}"></div></div>`;
   const on = el.querySelector(".chips .chip.on"); if (on) on.parentElement.scrollLeft = on.offsetLeft - on.parentElement.offsetLeft - 40;   // chuna hua channel dikhe
   if ($("#chv")){ VF.ch = CF; renderVideos($("#chv"), true); }
   const gi = $("#chig"); if (gi) gi.innerHTML = igReelsHTML(CF, nf7);
@@ -958,10 +1167,10 @@ function renderTeam(el){
   const log = parts.flatMap(p => (p.log||[]).map(x => ({...x, who:p.who}))).filter(x => TWHO === "all" || x.who === TWHO).sort((a,b) => String(b.at).localeCompare(String(a.at))).slice(0,60);
   const sk = {}; for (const p of parts) for (const k of (p.skills||[])) { (sk[k.name] = sk[k.name] || {use:k.use, who:[]}).who.push(p.who.split(" ")[0]); }
   el.innerHTML = `<div class="phead"><h2>Team</h2></div><p class="muted">Dono Claude ne kya kiya, aur kiske paas kaunsa skill hai.</p>
-    ${DATA ? botCard(DATA) : ""}${orderCard()}
-    <div class="chips">${[["all","Sab"],["Laptop Claude","Laptop"],["Cloud Claude","Cloud"]].map(([k,l]) => `<button class="chip ${TWHO===k?"on":""}" onclick="TWHO='${k}';render()">${l}</button>`).join("")}</div>
-    <div class="card">${log.map(x => `<div class="lrow"><span>${esc(x.title)}<small>${esc(x.who)} · ${esc(x.at)}${x.note ? " · " + esc(x.note) : ""}</small></span></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>
-    <h3 class="sech">Skills</h3><div class="card">${Object.entries(sk).map(([n,v]) => `<div class="lrow"><span>${esc(n)}<small>${esc(v.use||"")}</small></span><em class="who">${esc(v.who.join(" + "))}</em></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div>`;
+    <div class="tm-ord">${DATA ? botCard(DATA) : ""}${orderCard()}</div>
+    <div class="tm-log"><div class="chips">${[["all","Sab"],["Laptop Claude","Laptop"],["Cloud Claude","Cloud"]].map(([k,l]) => `<button class="chip ${TWHO===k?"on":""}" onclick="TWHO='${k}';render()">${l}</button>`).join("")}</div>
+    <div class="card">${log.map(x => `<div class="lrow"><span>${esc(x.title)}<small>${esc(x.who)} · ${esc(x.at)}${x.note ? " · " + esc(x.note) : ""}</small></span></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div></div>
+    <div class="tm-sk"><h3 class="sech">Skills</h3><div class="card">${Object.entries(sk).map(([n,v]) => `<div class="lrow"><span>${esc(n)}<small>${esc(v.use||"")}</small></span><em class="who">${esc(v.who.join(" + "))}</em></div>`).join("") || `<p class="muted">Abhi kuch nahi.</p>`}</div></div>`;
 }
 function renderLearn(el){
   const tabs = [["mine","Meri videos"],["world","Duniya"],["coach","Coach"],["charts","Charts"],["line","Upload line"],["log","Log"],["more","Numbers"],["d3","3D"]];
@@ -1023,9 +1232,9 @@ function renderGrow(el){
   const D = DATA, CHs = ["cricket","interview","kahani","gta"], fix = CHs.reduce((a,c)=>a+profileIssues(D,c).filter(i=>!i.info).length, 0), rep = ((D.replies||{}).log||[]).filter(x=>!x.deleted).length;
   if (!["ideas","plan","profile","replies"].includes(GSEC)) GSEC = "ideas";
   el.innerHTML = `<div class="phead"><h2>Badhao</h2></div>
-  ${goalCard(D)}
-  ${seg([["ideas","Ideas"],["plan","Plan"],["profile","Profile",fix||""],["replies","Replies",rep||""]], GSEC, k => `gSec('${k}')`)}
-  <div>${({ideas:ideasCard, plan:()=>aiPlan(D), profile:()=>profileCard(D) || `<div class="panel">${emptyBox("check","Sab theek","Profile mein abhi koi sudhaar nahi.")}</div>`, replies:()=>repliesCard(D) || `<div class="panel">${emptyBox("chat","","Comment replies ka data laptop se aate hi yahan dikhega.")}</div>`})[GSEC]()}</div>`;
+  <div class="g-goal">${goalCard(D)}</div>
+  <div class="g-main">${seg([["ideas","Ideas"],["plan","Plan"],["profile","Profile",fix||""],["replies","Replies",rep||""]], GSEC, k => `gSec('${k}')`)}
+  <div>${({ideas:ideasCard, plan:()=>aiPlan(D), profile:()=>profileCard(D) || `<div class="panel">${emptyBox("check","Sab theek","Profile mein abhi koi sudhaar nahi.")}</div>`, replies:()=>repliesCard(D) || `<div class="panel">${emptyBox("chat","","Comment replies ka data laptop se aate hi yahan dikhega.")}</div>`})[GSEC]()}</div></div>`;
 }
 /* ---------------- laptop Claude ke sawaal + phone notifications ---------------- */
 const ANSD = new Set(store("studio_ansd") || []);
@@ -1073,21 +1282,22 @@ function renderHome(el){
   const need = (off ? 1 : 0) + low.length + todo(D).filter(t => t.lvl === "bad").length + (D.review||[]).length;
   const pr = D.priority ? (D.priority.length ? D.priority.length+" baaki" : "Kuch baaki nahi") : "Inbox wali priority videos";
   el.innerHTML = `
-  <div class="phead"><small>${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</small><h2>${need ? `${need} cheez${need>1?"ein":""} dhyan maang rahi` : "Sab theek chal raha"}</h2></div>
-  <div class="card today">
+  <div class="phead h-head"><small>${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</small><h2>${need ? `${need} cheez${need>1?"ein":""} dhyan maang rahi` : "Sab theek chal raha"}</h2></div>
+  <div class="card today h-ring">
     <div class="gring" role="img" aria-label="${T.ran} of ${T.tot} slot"><svg viewBox="0 0 108 108"><circle class="trk" cx="54" cy="54" r="46"/><circle class="arc" cx="54" cy="54" r="46" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-off="${(C*(1-pct)).toFixed(1)}"/></svg>
       <div class="in"><b>${T.tot ? T.ran + "/" + T.tot : "–"}</b><span>slot</span></div></div>
     <div class="grow"><p>${T.vids ? `Aaj ${T.vids} video${T.vids===1?"":"s"} gayi` : "Aaj abhi koi video nahi gayi"}</p><small>${!T.tot ? "Slot ka plan abhi nahi aaya" : off ? "Laptop band hai: aage ke slot chhootenge" : T.tot && T.ran >= T.tot ? "Aaj ke saare slot ho gaye" : `${Math.max(0, T.tot - T.ran)} slot baaki`}</small></div></div>
-  <div class="panel">
+  <div class="panel h-views">
     <div class="pad">
       <div class="views-top"><div><span class="muted">Kul views</span><span class="big">${odo(nf(yt+ig),"tot")}</span><span class="fine">7 din mein ${v7 >= 0 ? "+" : ""}${nf(v7)} YouTube</span></div>${spark(dv.map((v,i)=>[i,v]), "var(--accent)", 96, 36)}</div>
       <div class="stats split3"><div><b>${odo(nf(yt),"yt")}</b><span>YouTube</span></div><div><b>${odo(nf(ig),"ig")}</b><span>Insta · 30 din</span></div><div><b>${odo(nf(subs),"subs")}</b><span>Subs${s7 ? ` <em class="${s7>0?"up":"bad-t"}" style="font-style:normal">${sgn(s7)}</em>` : ""}</span></div></div>
     </div>
     <button class="foot${SA && SA.old ? " old" : ""}" onclick="if(confirm('Laptop se naye numbers mangaun? (1-2 min)')) sendCmd('stats','Naye numbers')"><span>${SA ? `${SA.old ? "Purane numbers · " : "Updated "}${SA.ago}` : "Numbers abhi nahi aaye"}</span><span>${IC.refresh}Naye lao</span></button>
   </div>
-  <div>${attn ? h2("Tumhare liye") + attn : ""}</div>
-  <div>${todayUploads(D)}</div>
-  <div>${h2("Abhi karo")}<div class="panel">
+  ${DESK.matches ? `<div class="h-chart">${dailyChart(D)}</div>` : ""}
+  <div class="h-attn">${attn ? h2("Tumhare liye") + attn : ""}</div>
+  <div class="h-up">${todayUploads(D)}</div>
+  <div class="h-do">${h2("Abhi karo")}<div class="panel">
     <button class="li" onclick="goUpload()"><span class="tile ${low.length?"bad":"acc"}">${IC.up}</span><div class="bd"><b>Abhi upload</b><span>${stock.length ? `Sabse kam stock: ${LABEL[stock[0][0]]}, ${stock[0][1]} video (${Math.ceil(stock[0][1]/2)} din)` : "Channel chuno"}</span></div><span class="chev">${IC.chev}</span></button>
     <button class="li" onclick="if(confirm('Inbox ki priority videos ABHI YouTube + Insta pe post karun?')) sendCmd('priority now','Priority post')"><span class="tile">${IC.bolt}</span><div class="bd"><b>Priority post</b><span>${pr}</span></div><span class="chev">${IC.chev}</span></button>
   </div></div>`;
@@ -1679,8 +1889,8 @@ function sortShow(){
   el.innerHTML = `<div class="mrow" style="align-items:center"><span class="fine">${dot(COLOR[v.ch]||"var(--text-3)")} ${esc(LABEL[v.ch]||v.ch)} · ${Q.length} baaki</span><button type="button" class="btn sm" onclick="sortClose()">Band</button></div>
     <video class="sortv" src="${RAWV}${esc(v.file)}" controls autoplay playsinline></video>
     <h3 style="font-size:15px">${esc(v.title)}</h3>${v.pr === "review" ? `<p class="fine">Aapke jawab pe ruki hai${v.why ? ": " + esc(clean(v.why)) : ""}</p>` : ""}
-    <div class="sortb"><button type="button" class="btn danger" onclick="sortPick('no')">Nahi</button><button type="button" class="btn" onclick="sortPick('')">Baad mein</button><button type="button" class="btn primary" onclick="sortPick('yes')">Haan</button></div>
-    <div class="actions">${HIST.length ? `<button type="button" class="btn sm" onclick="sortUndo()">Pichhla wapas</button>` : ""}${send}</div>`;
+    <div class="sortb"><button type="button" class="btn danger" onclick="sortPick('no')">Nahi<span class="dk kbd">←</span></button><button type="button" class="btn" onclick="sortPick('')">Baad mein<span class="dk kbd">↓</span></button><button type="button" class="btn primary" onclick="sortPick('yes')">Haan<span class="dk kbd">→</span></button></div>
+    <div class="actions">${HIST.length ? `<button type="button" class="btn sm" onclick="sortUndo()">Pichhla wapas<span class="dk kbd">Z</span></button>` : ""}${send}</div>`;
 }
 function sortPick(a){ const v = sortQueue(DATA)[0]; if (!v) return; HIST.push(v.id); if (a){ DEC[v.id] = a; store("studio_dec", DEC); } else SKIP.add(v.id); sortShow(); }
 function sortUndo(){ const id = HIST.pop(); delete DEC[id]; SKIP.delete(id); store("studio_dec", DEC); sortShow(); }
@@ -1714,7 +1924,7 @@ function inboxCard(D){
 function reviewCard(D){
   const R = D.review || []; if (!R.length) return "";
   const RAWV = "https://raw.githubusercontent.com/modhshubham3/reel-queue/ccr-cb619668-8pcm8x/inbox/";
-  return R.map(r => `<div class="card"><div class="mrow" style="align-items:center;margin-bottom:8px"><span class="badge acc">Haan ya Nahi?</span><span class="fine">${dot(COLOR[r.ch]||"var(--text-3)")} ${esc(LABEL[r.ch] || r.ch)}</span></div>
+  return R.map(r => `<div class="card rv"><div class="mrow" style="align-items:center;margin-bottom:8px"><span class="badge acc">Haan ya Nahi?</span><span class="fine">${dot(COLOR[r.ch]||"var(--text-3)")} ${esc(LABEL[r.ch] || r.ch)}</span></div>
       <h3>${esc(r.title)}</h3>${r.why ? `<p class="muted">Doubt: ${esc(clean(r.why))}</p>` : ""}${r.auto_at ? `<p class="fine up">${r.auto_at*1000 > Date.now() ? "Kuch na dabao to " + new Date(r.auto_at*1000).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}) + " pe khud post hogi (sirf naya format, facts pakke)" : "Ab khud post ho rahi hai"}</p>` : (r.kind === "fact" ? `<p class="fine warn-t">Facts wala shak: bina tumhare Haan ke kabhi post nahi hogi</p>` : "")}
       <video src="${RAWV}${esc(r.file)}" controls preload="none" playsinline></video>
       <div class="actions"><button class="btn primary" onclick="sendCmd('review yes ${esc(r.id)}','Haan: ${jsq(r.title.slice(0,30))}')">Haan, post karo</button><button class="btn" onclick="if(confirm('Ye video kabhi post nahi hogi. Pakka?')) sendCmd('review no ${esc(r.id)}','Nahi')">Nahi</button></div></div>`).join("");
@@ -2302,6 +2512,7 @@ for (const b of document.querySelectorAll("#themeSeg button")) b.onclick = () =>
 applyTheme(store("theme"));
 for (const b of document.querySelectorAll("nav b[data-ic]")) b.innerHTML = IC[b.dataset.ic];
 setTimeout(ideasLoad, 400);
+if (DESK.matches){ const n = $("nav"); n.classList.add("intro"); setTimeout(() => n.classList.remove("intro"), 1100); }
 if (!store("studio_mine_seen")){ SF = "mine"; store("studio_learn", SF); store("studio_mine_seen", 1); } setInterval(ideasLoad, 30*60e3); try{ MQL.addEventListener("change", () => applyTheme(store("theme"))); }catch(e){}
 (() => {   // har chart/number pe ungli ya mouse = chhota popup (title attribute se). Touch: pehla tap = popup, doosra = link khule
   const tip = document.createElement("div"); tip.className = "gtip"; tip.setAttribute("role","tooltip"); document.body.appendChild(tip);

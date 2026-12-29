@@ -20,6 +20,16 @@
  ],
  "log": [
   {
+   "at": "2026-12-29 12:06",
+   "title": "Studio ka laptop layout",
+   "note": "900px se chaudi screen par left menu, 2-3 column, animation, keyboard (1-5, chhaantne mein teer). Phone waisa hi. dashboard/index.html mein LAPTOP block."
+  },
+  {
+   "at": "2026-12-29 12:06",
+   "title": "YouTube login card theek, 23 videos ki awaaz",
+   "note": "Card ab sirf Google ke mana karne par. voices/orders ki saari lines bank mein; purani awaaz wali videos hold par (yt_order.json hold_awaaz)."
+  },
+  {
    "at": "2026-12-29",
    "title": "Roz ka plan (planner run)",
    "note": "TODAY.md 29 Dec: 418 ka record chase"
