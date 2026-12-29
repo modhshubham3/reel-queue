@@ -963,7 +963,7 @@ def status():
     out += ["", "Instagram (jo YouTube par gaye, unme se):"] + [f" {CH_LABEL[n]}: YouTube {c[n][0]} · Instagram {c[n][1]} · baaki {c[n][2]}" for n in CHANNELS]
     out += [f" (Instagram = Publora schedule {len(i)} + haath se post {len(man)})"]
     out += ["", f"Instagram schedule hue: {len(i)}",
-            f"YouTube sign-in: {', '.join(CH_LABEL[t] + ' (' + str(int((time.time() - (HERE / 'tokens' / f'yt_{t}.json').stat().st_mtime) / 86400)) + ' din purana)' for t in toks) or 'koi nahi'}" + ("" if len(toks) == 3 else "  ⚠ baaki channels ka sign-in chahiye (yt_auth.py)") + ("  ⚠ 6+ din purana token expire ho sakta hai: Google app 'Testing' mode mein 7 din mein expire karta hai" if any(time.time() - (HERE / 'tokens' / f'yt_{t}.json').stat().st_mtime > 6 * 86400 for t in toks) else ""),
+            f"YouTube sign-in: {', '.join(CH_LABEL[t] + ' (' + str(int((time.time() - (HERE / 'tokens' / f'yt_{t}.json').stat().st_mtime) / 86400)) + ' din purana)' for t in toks) or 'koi nahi'}" + ("" if len(toks) == 3 else "  ⚠ baaki channels ka sign-in chahiye (yt_auth.py)") + ("  ⚠ login toota: " + ", ".join(CH_LABEL[c] for c in yt_bad_now()) if yt_bad_now() else ""),
             f"Publora key: {'haan' if (HERE / 'publora_key.txt').exists() else 'NAHI'}", ""]
     nxt = next((t for t in todo if t[0] == "5"), next((t for t in todo if t[0] == "6"), todo[-1] if todo else None))    # oldest unfinished v2 week first
     out.append("👉 Agla kaam: " + (f"{WEEKS[nxt[0]][0]} ke {nxt[1]} video baaki hain. YouTube ▶ {WEEKS[nxt[0]][0]} dabao." if nxt else "YouTube par kuch baaki nahi."))
@@ -1277,7 +1277,7 @@ def autoyt_once(manual=False, only=None, per=1, qs=None, daily=2, hm=None):
     finally: JOB.clear(); busy.release()
 
 def autoyt_loop():
-    """every morning ~09:10 (laptop time): uploads; every evening 20:00: login reminder for tokens about to expire"""
+    """every morning ~09:10 (laptop time): uploads; every evening 20:00: login reminder, only for channels Google really refused"""
     done_day = jload(AUTOYT).get("day"); warned_day = None
     while True:
         try:
@@ -1291,12 +1291,9 @@ def autoyt_loop():
                             j = jload(AUTOYT); j["slots"] = dn + [key]; j["day"] = today; AUTOYT.write_text(json.dumps(j), encoding="utf-8")
                         break
             if now.hour >= 20 and warned_day != today:
-                warned_day = today; old = []
-                for c in CHANNELS:
-                    f = HERE / "tokens" / f"yt_{c}.json"
-                    if not f.exists() or time.time() - f.stat().st_mtime > 5.5 * 86400: old.append(c)
+                warned_day = today; old = yt_need_login()
                 if old:
-                    _tls.chat = CHAT; send("🔑 YouTube login kal tak expire hoga: " + ", ".join(CH_LABEL[c] for c in old) + ". 1 minute ka kaam, warna kal ka autopilot upload rukega.", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in old]])
+                    _tls.chat = CHAT; send("🔑 YouTube login toot gaya: " + ", ".join(CH_LABEL[c] for c in old) + ". 2 minute ka kaam, tab tak in channels ka upload ruka hai.", [[(f"🔑 {CH_LABEL[c]}", f"/login {c}") for c in old]])
         except Exception as e: log(f"autopilot yt error: {str(e)[:120]}")
         time.sleep(300)
 
@@ -1606,12 +1603,16 @@ def login_start(ch):
          "5. Aakhri page 'site can't be reached' dikhayega: theek hai. Address bar ka POORA address (localhost:8080/?state=...&code=...) copy karke yahin bhej do."
          + app_fix_hint())
 def yt_bad_now():
-    """Expire hue channels, par sirf wo jinka token file us failure ke BAAD naya nahi hua"""
+    """Jin channels ka login Google ne sach mein mana kiya (upload ya har 15 min ka numbers check), aur uske BAAD naya login nahi hua. Token ki umar se andaza nahi:
+    app 22 Dec se Production mein hai, login 7 din mein khatam nahi hota."""
+    st = jload(HERE / "yt_stats.json"); seen = dict(YT_BAD)
+    for c in st.get("login_bad") or []: seen[c] = max(seen.get(c, 0), st.get("ts", 0))
     out = []
-    for c, t in YT_BAD.items():
+    for c, t in seen.items():
         f = HERE / "tokens" / f"yt_{c}.json"
         if not f.exists() or f.stat().st_mtime < t: out.append(c)
     return sorted(out)
+def yt_need_login(): return [c for c in CHANNELS if not (HERE / "tokens" / f"yt_{c}.json").exists() or c in yt_bad_now()]
 def gcp_project():
     """Google Cloud project id (secret nahi): Studio 'Publish app' link ke liye"""
     try: c = json.loads((HERE / "client_secret.json").read_text(encoding="utf-8")); return (c.get("installed") or c.get("web") or {}).get("project_id")
@@ -1658,7 +1659,7 @@ def _handle(text):
         if not LOGIN or LOGIN.get("ch") != ch: return send(f"🔑 {CH_LABEL.get(ch, ch)}: login ka time nikal gaya. Studio mein dobara 🔑 dabao.")
         try: return login_finish(login_decrypt(nonce, hx))
         except Exception as e: return send(f"❌ Login fail: {str(e)[:120]}. Studio mein dobara 🔑 dabao.")
-    if cmd == "login": return login_start(arg.lower() or next((c for c in CHANNELS if not (HERE / "tokens" / f"yt_{c}.json").exists() or time.time() - (HERE / "tokens" / f"yt_{c}.json").stat().st_mtime > 5 * 86400), ""))
+    if cmd == "login": return login_start(arg.lower() or next(iter(yt_need_login()), ""))
     if cmd in ("start", "menu"): show_menu()
     elif cmd == "help": send(HELP, [b_menu()])
     elif cmd == "status": send(status(), [[("▶️ YouTube", "/youtube"), b_menu()[0]]])

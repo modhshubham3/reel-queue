@@ -16,12 +16,14 @@ def main():
     by_ch = {}
     for rid, vid in y.done.items():
         if rid in rows: by_ch.setdefault(rows[rid][0], []).append((rid, vid if isinstance(vid, str) else str(vid.get("id", vid) if isinstance(vid, dict) else vid)))
-    out = {"ts": int(datetime.now(timezone.utc).timestamp()), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "channels": {}, "videos": {}}
+    out = {"ts": int(datetime.now(timezone.utc).timestamp()), "at": datetime.now().strftime("%Y-%m-%d %H:%M"), "channels": {}, "videos": {}, "login_bad": []}   # login_bad: Google ne login sach mein mana kiya (umar dekh ke andaza nahi)
     for ch, items in by_ch.items():
         if not (HERE / "tokens" / f"yt_{ch}.json").exists(): print(f"{ch}: no token, skipped"); continue
         yt = y.service(ch); ids = {v: rid for rid, v in items}; got = []
         try: yt.channels().list(part="id", mine=True).execute()   # login check: ek channel ka token kharab ho to baaki channels ke numbers phir bhi aayein
-        except Exception as e: print(f"{ch}: TOKEN/login problem, skipped ({str(e)[:60]})"); continue
+        except Exception as e:
+            if "invalid_grant" in str(e): out["login_bad"].append(ch)   # net band ya Google ki gadbad = login kharab nahi
+            print(f"{ch}: TOKEN/login problem, skipped ({str(e)[:60]})"); continue
         for i in range(0, len(ids), 50):
             chunk = list(ids)[i:i + 50]
             for it in yt.videos().list(part="statistics,status,snippet,contentDetails", id=",".join(chunk)).execute().get("items", []):
