@@ -21,6 +21,11 @@
  "log": [
   {
    "at": "2026-12-30",
+   "title": "Interview growth fix",
+   "note": "AUTO_FACTORY 2g, even date interview video, 3 SQL ideas"
+  },
+  {
+   "at": "2026-12-30",
    "title": "Growth fix: retention script + factory rules",
    "note": "yt_retention.py, AUTO_FACTORY 2f"
   },
