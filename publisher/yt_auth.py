@@ -14,7 +14,8 @@ from pathlib import Path
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 HERE = Path(__file__).resolve().parent
-SCOPES = ["https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.force-ssl"]   # upload + edit (needed to add hashtags to existing videos)
+SCOPES = ["https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.force-ssl",   # upload + edit (needed to add hashtags to existing videos)
+          "https://www.googleapis.com/auth/yt-analytics.readonly"]   # read-only retention numbers for yt_retention.py (30 Dec)
 name = next((a for a in sys.argv[1:] if not a.startswith("--")), None)
 if not name: raise SystemExit("usage: python yt_auth.py <channel-name>   e.g. kahani | interview | gta | cricket")
 secret = HERE / "client_secret.json"

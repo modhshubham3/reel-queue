@@ -21,6 +21,11 @@
  "log": [
   {
    "at": "2026-12-30",
+   "title": "Growth fix: retention script + factory rules",
+   "note": "yt_retention.py, AUTO_FACTORY 2f"
+  },
+  {
+   "at": "2026-12-30",
    "title": "Roz ka plan (planner run)",
    "note": "TODAY.md 30 Dec: Laker 19 wicket record"
   },
