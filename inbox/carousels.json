@@ -28,5 +28,20 @@
    "carousels/ipl27-squads-2/06.jpg",
    "carousels/ipl27-squads-2/07.jpg"
   ]
+ },
+ {
+  "id": "iv-sql-order",
+  "channel": "interview",
+  "after": "2026-12-31 13:00",
+  "caption": "SQL query mein sabse PEHLE kya chalta hai? SELECT bola to ye carousel aapke liye hai 👉\n\nLikhte SELECT se hain, par chalta FROM se hai. Isi wajah se SELECT ka alias WHERE mein error deta hai, aur ORDER BY mein chal jaata hai.\n\nAapka jawab kya tha? Comment mein likho: SELECT ya FROM 👇\n💾 Save karo, interview se pehle 1 baar dekh lena.\n📤 Us dost ko bhejo jiska interview is hafte hai.\n\nSource: Microsoft Learn, SELECT (Transact-SQL), \"Logical processing order of the SELECT statement\"\n#SQL #InterviewPrep #SQLServer",
+  "images": [
+   "carousels/iv-sql-order/01.jpg",
+   "carousels/iv-sql-order/02.jpg",
+   "carousels/iv-sql-order/03.jpg",
+   "carousels/iv-sql-order/04.jpg",
+   "carousels/iv-sql-order/05.jpg",
+   "carousels/iv-sql-order/06.jpg",
+   "carousels/iv-sql-order/07.jpg"
+  ]
  }
 ]

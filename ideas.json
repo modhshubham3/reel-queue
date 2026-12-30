@@ -247,9 +247,9 @@
    "title": "SQL mein pehle kya chalta hai: SELECT ya FROM?",
    "hook": "Which runs FIRST?",
    "score": 8,
-   "status": "approved",
+   "status": "made",
    "date": "2026-12-30",
-   "why": "SQL sabse badi audience; Microsoft Learn par logical order padha (30 Dec); ledger mein nahi",
+   "why": "Cloud ne carousel banaya (30 Dec): inbox/carousels iv-sql-order, Insta 31 Dec 1 PM",
    "sources": [
     "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql"
    ]
@@ -272,11 +272,13 @@
    "kind": "quiz",
    "title": "BETWEEN 1 AND 10 mein 10 aata hai?",
    "hook": "Is 10 included?",
-   "score": 7,
-   "status": "check",
-   "date": "2027-01-03",
-   "why": "Chhota, 20 sec mein; Microsoft Learn BETWEEN page se pakka karna",
-   "sources": []
+   "score": 8,
+   "status": "approved",
+   "date": "2026-12-30",
+   "why": "Microsoft Learn BETWEEN page padha (30 Dec): inclusive; datetime ka time na ho to 12:00 AM, din wali rows chhoot jaati hain",
+   "sources": [
+    "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/between-transact-sql"
+   ]
   }
  ]
 }

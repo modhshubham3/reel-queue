@@ -21,6 +21,11 @@
  "log": [
   {
    "at": "2026-12-30",
+   "title": "Interview carousel: SQL ka logical order",
+   "note": "7 slides, Insta 31 Dec 1 PM; generator kahani-reels/tools/iv_carousel_sql_order.js"
+  },
+  {
+   "at": "2026-12-30",
    "title": "Interview growth fix",
    "note": "AUTO_FACTORY 2g, even date interview video, 3 SQL ideas"
   },
