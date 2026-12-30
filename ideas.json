@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29",
+ "at": "2026-12-30",
  "ideas": [
   {
    "id": "law-35-2",
@@ -219,10 +219,25 @@
    "score": 8,
    "status": "made",
    "date": "2026-12-29",
-   "why": "Records niche chal raha (REPORT 28 Dec); 2+ source (Wisden, Windies Cricket, Business Standard); 2026 tak record hai ya nahi, laptop pakka kare",
+   "why": "Laptop ne 29 Dec banaya: a-cricket-20261229",
    "sources": [
     "https://www.wisden.com/cricket-news/the-five-highest-successful-run-chases-in-test-history",
     "https://www.windiescricket.com/news/onthisday-west-indies-lands-highest-successful-run-chase-test-history/"
+   ]
+  },
+  {
+   "id": "rec-laker19",
+   "ch": "cricket",
+   "kind": "record",
+   "title": "Ek bowler ne 20 mein se 19 wicket liye",
+   "hook": "20 wickets. He took 19?",
+   "score": 8,
+   "status": "approved",
+   "date": "2026-12-30",
+   "why": "Records niche; Laker 19/90 (1956), ESPNcricinfo + ICC + Wisden; 2026 tak record (Business Day)",
+   "sources": [
+    "https://www.espncricinfo.com/ci/content/story/254714.html",
+    "https://www.icc-cricket.com/hall-of-fame/hall-of-famers/hall-of-famer-jim-laker?appview=true"
    ]
   }
  ]
