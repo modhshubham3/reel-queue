@@ -1376,3 +1376,14 @@ The throw comes at him, he jumps back to get out of the way and breaks his own w
 Source: https://lawsofcricket.lords.org/laws-of-cricket/appeals-dismissals/hit-wicket
 Visuals made in code: no footage, no real players. Voice: Kokoro. Music and sound effects made in code.
 #Shorts #Cricket #CricketRules #HitWicket","cricket rules,hit wicket,OUT or NOT OUT,cricket quiz,MCC laws,Law 35,Shorts",,false,true,
+a-interview-20261231,interview,videos/a-interview-20261231.mp4,Is 10 included in BETWEEN 1 AND 10? #SQL #Shorts,"REVIEW[format]: first reel of the new interview format (query on screen, comment YES or NO, date trap)
+
+Is 10 included in BETWEEN 1 AND 10? Comment YES or NO.
+
+Yes, BETWEEN includes both ends. The trap is with dates: BETWEEN '2026-01-01' AND '2026-01-05' on a date and time column misses a row at 9 AM on 5 January, because the end date means midnight. Write dt >= '2026-01-01' AND dt < '2026-01-06'.
+
+Save this for your interview. Send it to a friend with an interview this week.
+
+Source: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/between-transact-sql
+Visuals made in code, invented characters. Voice: Kokoro. Music and sound effects made in code.
+#SQL #SQLInterview #Coding #InterviewQuestions","SQL,SQL interview,BETWEEN,SQL Server,interview questions,Shorts",,false,true,review
