@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30",
+ "at": "2026-12-31",
  "ideas": [
   {
    "id": "law-35-2",
@@ -234,7 +234,7 @@
    "score": 8,
    "status": "made",
    "date": "2026-12-30",
-   "why": "Records niche; Laker 19/90 (1956), ESPNcricinfo + ICC + Wisden; 2026 tak record (Business Day)",
+   "why": "Laptop ne 30 Dec banaya: a-cricket-20261230",
    "sources": [
     "https://www.espncricinfo.com/ci/content/story/254714.html",
     "https://www.icc-cricket.com/hall-of-fame/hall-of-famers/hall-of-famer-jim-laker?appview=true"
@@ -274,10 +274,24 @@
    "hook": "Is 10 included?",
    "score": 8,
    "status": "approved",
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "why": "Microsoft Learn BETWEEN page padha (30 Dec): inclusive; datetime ka time na ho to 12:00 AM, din wali rows chhoot jaati hain",
    "sources": [
     "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/between-transact-sql"
+   ]
+  },
+  {
+   "id": "law-35-2-throw",
+   "ch": "cricket",
+   "kind": "rule",
+   "title": "Throw se bachne mein apne stumps gira diye",
+   "hook": "Dodges the throw, hits his own stumps. OUT?",
+   "score": 8,
+   "status": "approved",
+   "date": "2026-12-31",
+   "why": "2f quiz format; Law 35.2 lords.org (c27); ledger/queue mein nahi",
+   "sources": [
+    "https://lawsofcricket.lords.org/laws-of-cricket/appeals-dismissals/hit-wicket"
    ]
   }
  ]
