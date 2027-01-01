@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31",
+ "at": "2027-01-01",
  "ideas": [
   {
    "id": "law-35-2",
@@ -273,9 +273,9 @@
    "title": "BETWEEN 1 AND 10 mein 10 aata hai?",
    "hook": "Is 10 included?",
    "score": 8,
-   "status": "approved",
+   "status": "made",
    "date": "2026-12-31",
-   "why": "Microsoft Learn BETWEEN page padha (30 Dec): inclusive; datetime ka time na ho to 12:00 AM, din wali rows chhoot jaati hain",
+   "why": "Laptop ne 31 Dec banaya: a-interview-20261231 (review)",
    "sources": [
     "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/between-transact-sql"
    ]
@@ -287,12 +287,39 @@
    "title": "Throw se bachne mein apne stumps gira diye",
    "hook": "Dodges the throw, hits his own stumps. OUT?",
    "score": 8,
-   "status": "approved",
+   "status": "made",
    "date": "2026-12-31",
-   "why": "2f quiz format; Law 35.2 lords.org (c27); ledger/queue mein nahi",
+   "why": "Laptop ne 31 Dec banaya: a-cricket-20261231",
    "sources": [
     "https://lawsofcricket.lords.org/laws-of-cricket/appeals-dismissals/hit-wicket"
    ]
+  },
+  {
+   "id": "rec-rohit264",
+   "ch": "cricket",
+   "kind": "record",
+   "title": "4 pe catch chhoota, phir 264",
+   "hook": "Dropped on 4. How many did he end with?",
+   "score": 9,
+   "status": "approved",
+   "date": "2027-01-01",
+   "why": "2f.1b big-name number quiz; Guinness + Outlook (Nov 2026) + ESPNcricinfo",
+   "sources": [
+    "https://www.guinnessworldrecords.com/world-records/64447-most-runs-scored-by-a-player-in-a-one-day-international-male",
+    "https://www.outlookindia.com/sports/cricket/on-this-day-rohit-sharma-264-run-innings-india-vs-sri-lanka-odi-record-november-13-2014-eden-gardens"
+   ]
+  },
+  {
+   "id": "iv-myth-next",
+   "ch": "interview",
+   "kind": "myth",
+   "title": "Myth-buster: agla interview sawaal 'X nahi hota'",
+   "hook": "This is NOT what you think",
+   "score": 7,
+   "status": "check",
+   "date": "2027-01-02",
+   "why": "Insta 'base64 encrypted nahi hota' 1,158 views (REPORT 31 Dec): myth-buster chala; agla topic chunke Microsoft/official docs se pakka karo",
+   "sources": []
   }
  ]
 }
