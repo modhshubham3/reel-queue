@@ -49,11 +49,16 @@
   ],
   "_why_hold": "16 Dec: owner ko format kamzor laga (scroll-stop nahi). Ye ids YouTube aur Insta dono pe nahi jayengi jab tak list se hataye nahi.",
   "_why_hold_kahani": "28 Dec: owner ne Kahani ki baaki reels pause karne ko bola (naya 'roz ki cheez' format test: Maggi, Parle-G). Wapas chalu: 28 Dec se pehle ki kahani ids hold se hatao.",
-  "_why_auto_at": "25 Dec: owner ne bola 'auto post karna hai sab' (Gabba rap). Time aane pe khud post, rokna ho to Studio mein Nahi.",
+  "_why_auto_at": "25 Dec: owner ne bola 'auto post karna hai sab' (Gabba rap). Time aane pe khud post, rokna ho to Studio mein Nahi. 2 Jan: owner ne India v Zimbabwe ki 5 videos ke time khud diye (22:00, 23:00, 07:00, 09:00, 12:00).",
   "auto_at": {
     "x-cricket-gabba-rap1": "2026-12-25 08:30",
     "x-cricket-gabba-rap2": "2026-12-26 08:30",
-    "x-cricket-gabba-film": "2027-01-01 17:22"
+    "x-cricket-gabba-film": "2027-01-01 17:22",
+    "a-cricket-rohit-264": "2027-01-02 22:00",
+    "a-cricket-number-10": "2027-01-02 23:00",
+    "a-cricket-award-eden": "2027-01-03 07:00",
+    "a-cricket-duo-eden": "2027-01-03 09:00",
+    "a-cricket-kohli-eden66": "2027-01-03 12:00"
   },
   "yt_only": [],
   "_why_desc_redo": "Live YouTube video ka description queue.csv ke naye text se badlo. id: naye text ka ek khaas tukda (wo aane tak bot rukta hai, phir ek baar karta hai).",
