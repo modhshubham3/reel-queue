@@ -20,6 +20,11 @@
  ],
  "log": [
   {
+   "at": "2027-01-02 22:58",
+   "title": "Bade naam ki 10 videos ka order",
+   "note": "Topic aur main points taiyar (kahani-reels plans/ORDER_NAAM.md). Laptop WTC ki 8 ke baad karega"
+  },
+  {
    "at": "2027-01-02 22:44",
    "title": "WTC aur Test ki 8 videos ki awaaz ready",
    "note": "Facts jaanche, awaaz aur caption ka samay laptop ko bheja. Ab laptop video bana raha hai"
@@ -213,11 +218,6 @@
    "at": "2026-12-23",
    "title": "Roz ka plan (planner run)",
    "note": "world.json 8 khabrein, ideas.json update, TODAY.md 24 Dec (Law 35.2)"
-  },
-  {
-   "at": "2026-12-23",
-   "title": "Studio: laptop ke sawaal aur phone notification",
-   "note": "ask.py, 6 type ke notification"
   }
  ]
 }
