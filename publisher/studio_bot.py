@@ -432,9 +432,19 @@ def ig_redo_run():
         return
 IG_LIVE_AT = {}
 
+def order_refresh():
+    """yt_order.json (post ke time, hold) seedha GitHub se, bina bot update ke. 2 Jan: GitHub API jawab na de to naya time laptop tak nahi pahunchta tha."""
+    try:
+        r = requests.get(f"{RAW}/publisher/yt_order.json?t={int(time.time())}", timeout=30); r.raise_for_status(); new = json.loads(r.content.decode("utf-8-sig"))
+        if isinstance(new, dict) and "auto_at" in new and new != order_cfg():
+            tmp = HERE / "yt_order.json.tmp"; tmp.write_bytes(r.content); tmp.replace(HERE / "yt_order.json"); log("yt_order.json: naye time aa gaye")
+    except Exception as e: log(f"yt_order refresh: {str(e)[:120]}")
+
 def auto_at_loop():
-    time.sleep(40)
+    time.sleep(40); k = 0
     while True:      # har minute, download se alag: badi file aa rahi ho to bhi time pe post
+        if k % 4 == 0: order_refresh()
+        k += 1
         try: auto_at_run(); desc_redo_run(); ig_redo_run()
         except Exception as e: log(f"auto_at: {str(e)[:150]}")
         time.sleep(60)
