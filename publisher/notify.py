@@ -68,7 +68,7 @@ def command(cmd):
         o = read(ORDER, {})
         if a[1] == "stop": write(ORDER, {**o, "on": False})
         elif a[1] == "open": run_order(force=True)
-        elif a[1] == "start" and len(a) == 3 and not (o.get("on") and time.time() - o.get("beat", 0) < 5400):   # chalte kaam pe dobara tap = kuch nahi
+        elif a[1] == "start" and len(a) == 3 and not (o.get("on") and o.get("done", 0) < o.get("n", 0) and time.time() - o.get("beat", 0) < 5400):   # chalte kaam pe dobara tap = kuch nahi
             n = min(50, max(1, int(a[2])))
             keep = o.get("done", 0) if o.get("n") == n and o.get("done", 0) < n else 0      # roka hua wapas shuru = wahin se
             write(ORDER, {"n": n, "done": keep, "on": True, "at": int(time.time()), "beat": 0})
